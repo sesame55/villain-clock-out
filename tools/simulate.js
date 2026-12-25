@@ -1,0 +1,56 @@
+// 模擬隨手玩：看過關率，以及失敗是不是集中在同一個角色。
+// 執行：node tools/simulate.js [其他版本的 index.html] [--games 1000] [--seed 1]
+// 這是程式亂玩，不等於真人的難度。
+const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:util');
+const NAME=['石像','哥布林','小鬼'],SLIPS=[0,.1,.2,.3];
+
+function loadEngine(file=path.join(__dirname,'..','index.html')){
+  const code=fs.readFileSync(file,'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/);
+  if(!code)throw new Error(`${file} 裡找不到 <script id="engine">`);
+  const mod={exports:{}};new Function('module',code[1])(mod);return mod.exports;
+}
+// 可以指定種子的亂數（mulberry32），同一個種子每次結果都一樣
+const random=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=(list,rnd)=>list[Math.floor(rnd()*list.length)];
+const shuffle=(list,rnd)=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list};
+
+// 玩一回合。每人動一次或不動，順序隨機。
+// 預告說誰會被抓，就先讓誰躲開；他自己躲不掉，就讓同事先動，等他們讓路。
+// 輪到的人：
+// 1. 先刪掉「現在結束回合就有人被抓」的動作；全都這樣的話，至少自己不要被抓；再不行就不動。
+// 2. 剩下的動作裡，選離出口最近的。一樣近就隨機。
+// 3. 有 slip 的機率不管遠近，隨便選一個。
+function playTurn(G,s,slip,rnd){
+  const far=(x,i)=>x.e[i]===G.OUT?0:G.D[x.e[i]][G.EXIT],caught=x=>x.over?-1:G.heroes(x).caught;
+  const all=i=>[s,...G.moves(s,i).map(m=>m.s)],safe=i=>all(i).filter(x=>caught(x)<0);
+  let wait=shuffle([0,1,2],rnd);
+  while(wait.length&&!s.over){
+    const who=caught(s),i=wait.includes(who)&&safe(who).length?who:wait.find(x=>x!==who)??who;
+    wait=wait.filter(x=>x!==i);
+    let ok=safe(i);if(!ok.length)ok=all(i).filter(x=>caught(x)!==i);if(!ok.length)continue;
+    if(rnd()>=slip){const near=Math.min(...ok.map(x=>far(x,i)));ok=ok.filter(x=>far(x,i)===near)}
+    s=pick(ok,rnd);
+  }
+  return s;
+}
+// 玩一局，回傳結束時的局面
+function playGame(G,slip,rnd){let s=G.start();while(!s.over){s=playTurn(G,s,slip,rnd);if(!s.over)s=G.endTurn(s).s}return s}
+
+function simulate(G,{games=1000,seed=1,slip=0}={}){
+  const r={games,win:0,caught:[0,0,0],late:0,turns:0};
+  for(let g=0;g<games;g++){const s=playGame(G,slip,random(seed+g)),o=s.over;if(o.type==='win'){r.win++;r.turns+=s.t}else if(o.type==='caught')r.caught[o.who]++;else r.late++}
+  return r;
+}
+
+if(require.main===module){
+  const {values:v,positionals:[file]}=parseArgs({allowPositionals:true,options:{games:{type:'string',default:'1000'},seed:{type:'string',default:'1'}}});
+  const games=+v.games,seed=+v.seed;
+  if(!Number.isInteger(games)||games<1||!Number.isInteger(seed)){console.error('--games 要是正整數，--seed 要是整數');process.exit(1)}
+  const G=loadEngine(file),pct=n=>(n/games*100).toFixed(1)+'%';
+  // 中文字在終端機佔兩格，補空白時要算進去
+  const cell=t=>' '.repeat(Math.max(1,12-[...t].reduce((n,c)=>n+(c>'\u2e7f'?2:1),0)))+t,row=a=>console.log(a.map(cell).join(''));
+  console.log(`每列 ${games} 局，種子 ${seed}，期限 ${G.LAST} 回合。程式亂玩，不等於真人的難度。\n`);
+  row(['亂走機率','過關',...NAME.map(n=>n+'被抓'),'超時','過關回合']);
+  for(const slip of SLIPS){const r=simulate(G,{games,seed,slip});row([slip*100+'%',pct(r.win),...r.caught.map(pct),pct(r.late),r.win?(r.turns/r.win).toFixed(1):'—'])}
+}
+module.exports={loadEngine,random,playTurn,playGame,simulate,SLIPS};

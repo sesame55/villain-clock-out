@@ -25,6 +25,8 @@
 |---|---|
 | `index.html` | 整個遊戲。`<script id="engine">` 是規則，不碰畫面；下一段 `<script>` 是畫面和操作 |
 | `tests/rules.test.js` | 規則與關卡檢查，需要 Node.js 18 以上，沒有其他相依套件 |
+| `tests/simulate.test.js` | 模擬程式的檢查 |
+| `tools/simulate.js` | 讓程式亂玩很多局，看過關率和失敗原因。需要 Node.js 18.3 以上 |
 | `docs/設計紀錄.md` | 規則為什麼長這樣、試玩回饋、還沒做的事 |
 | `AGENTS.md` | 給 AI 協作者的規則 |
 
@@ -33,6 +35,24 @@
 ```
 node --test
 ```
+
+## 模擬
+
+改規則或地圖後，用這個看難度有沒有跑掉：
+
+```
+node tools/simulate.js
+```
+
+每一列是一種亂走機率，從「每步都往出口走」到「三成的動作亂選」。同一個種子每次結果都一樣，可以用 `--seed` 和 `--games` 換種子和局數。
+
+要跟其他版本比較，就在後面加上那個版本的檔案：
+
+```
+node tools/simulate.js 舊版.html
+```
+
+這是程式亂玩，不等於真人的難度。
 
 ## 來源與授權
 
