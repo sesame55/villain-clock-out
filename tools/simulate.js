@@ -32,9 +32,9 @@ function playTurn(G,s,slip,rnd){
   let wait=shuffle([0,1,2],rnd);
   while(wait.length&&!s.over){
     const who=caught(s),i=wait.includes(who)&&safe(who).length?who:wait.find(x=>x!==who&&!(x===1&&s.nap))??wait.find(x=>x!==who)??who;
-    if(i===1&&G.drops?.(s,1)&&G.heroes(s).aim===1&&G.D[s.p][s.e[1]]<=4&&rnd()<.5)s=G.step(s,1,G.DROP);
+    if(i===1&&G.drops?.(s,1)&&G.heroes(s).each.some((x,k)=>x.aim===1&&G.D[s.p[k]][s.e[1]]<=4)&&rnd()<.5)s=G.step(s,1,G.DROP);
     wait=wait.filter(x=>x!==i);
-    if(i===1&&G.calls?.(s).size){const a=G.heroes(s).aim;if(a>=0&&G.D[s.p][s.e[a]]<=4&&rnd()<.5){const x=G.step(s,1,pick([...G.calls(s).values()],rnd));if(caught(x)<0){s=x;continue}}}
+    if(i===1&&G.calls?.(s).size){const near=G.heroes(s).each.some((x,k)=>x.aim>=0&&G.D[s.p[k]][s.e[x.aim]]<=4);if(near&&rnd()<.5){const x=G.step(s,1,pick([...G.calls(s).values()],rnd));if(caught(x)<0){s=x;continue}}}
     let ok=safe(i);if(!ok.length)ok=all(i).filter(x=>caught(x)!==i);if(!ok.length)continue;
     const tap=ok.filter(x=>x.rung&&!s.rung);if(tap.length&&rnd()<.5){s=pick(tap,rnd);continue}
     if(rnd()>=slip){const near=Math.min(...ok.map(x=>far(x,i)));ok=ok.filter(x=>far(x,i)===near)}

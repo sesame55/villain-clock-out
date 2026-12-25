@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>反派的下班時間</title>
-<meta name="claude:search" content="反派的下班時間，六關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員、請蝙蝠總機打電話把人支開，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
+<meta name="claude:search" content="反派的下班時間，七關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員、請蝙蝠總機打電話把人支開，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
 :root{color-scheme:light;--sun:#f6a35c;--ink:#2e1833;--plum:#43264a;--deep:#2a1530;--floor:#f3d6a6;--bus:#ffd12e;--red:#c9213a;--paper:#fff3dc}
@@ -29,11 +29,11 @@ main{--pad:6px;height:100%;padding:8px;display:grid;gap:8px;grid-template:"head"
 #mini,#gone{transition:transform .7s ease-in-out}
 .ring circle{fill:none;stroke:#ffd12e;stroke-width:7;animation:ring 1s ease-out infinite}.ring circle:nth-child(2){animation-delay:.15s}.ring circle:nth-child(3){animation-delay:.3s}@keyframes ring{0%{opacity:0}30%{opacity:1}100%{opacity:.15}}@media(prefers-reduced-motion:reduce){.ring circle{animation:none}}
 .u{transition:transform var(--t) linear}
-#wow{fill:var(--red);stroke:#fff;stroke-width:9;stroke-linejoin:round;paint-order:stroke}
-#wow>g{transform-box:fill-box;transform-origin:50% 100%;animation:wow 1.3s ease-out both}
+.wow{fill:var(--red);stroke:#fff;stroke-width:9;stroke-linejoin:round;paint-order:stroke}
+.wow>g{transform-box:fill-box;transform-origin:50% 100%;animation:wow 1.3s ease-out both}
 @keyframes wow{0%{transform:translateY(26px) scale(.2)}14%{transform:translateY(-12px) scale(1.25)}26%{transform:none}38%{transform:translateY(-6px)}48%,85%{transform:none;opacity:1}100%{transform:none;opacity:0}}
 .toss{transform-box:fill-box;transform-origin:50% 60%;animation:toss .4s ease-out}@keyframes toss{from{transform:translateY(-34px) rotate(-70deg) scale(.3)}60%{transform:rotate(8deg) scale(1.12)}}@media(prefers-reduced-motion:reduce){.toss{animation:none}}
-@media(prefers-reduced-motion:reduce){#wow>g{animation:wow0 1.3s steps(1) both}@keyframes wow0{100%{opacity:0}}}
+@media(prefers-reduced-motion:reduce){.wow>g{animation:wow0 1.3s steps(1) both}@keyframes wow0{100%{opacity:0}}}
 .tap{cursor:pointer}
 #bus{transition:transform 1.4s ease-in}
 #head{grid-area:head;display:flex;align-items:center;gap:6px}
@@ -98,7 +98,7 @@ dialog li{margin:2px 0}
 dialog .close{display:block;width:100%;margin-top:12px}
 #keys{font-size:14px;margin-top:8px}
 @media(hover:none),(max-width:400px),(max-height:360px){#keys{display:none}}
-@media(max-width:350px){#say{height:calc(4.2em + 10px)}#say.long{height:calc(4.2*15px + 10px);font-size:14px}#acts{grid-template-columns:repeat(3,44px) minmax(0,1fr)}#acts button{font-size:14px}#acts #undo,#acts #hint{font-size:13px;padding:0;letter-spacing:-.5px}h1{font-size:16px}}
+@media(max-width:350px){dialog ul{font-size:14px}#say{height:calc(4.2em + 10px)}#say.long{height:calc(4.2*15px + 10px);font-size:14px}#acts{grid-template-columns:repeat(3,44px) minmax(0,1fr)}#acts button{font-size:14px}#acts #undo,#acts #hint{font-size:13px;padding:0;letter-spacing:-.5px}h1{font-size:16px}}
 @media(orientation:landscape){
   main{grid-template:"fit side" minmax(0,1fr)/minmax(0,calc((var(--h) - 28px)*1.0227 + 12px)) clamp(290px,30vw,360px);justify-content:center;gap:12px}
   #side{grid-area:side;display:grid;gap:8px;align-content:center}
@@ -139,7 +139,10 @@ dialog .close{display:block;width:100%;margin-top:12px}
         <symbol id="art-cleaner-sleep" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="31" ry="6" fill="#2a1530" opacity=".35"/><path d="M84 40L74 82" stroke="#c98a3a" stroke-width="5" stroke-linecap="round"/><path d="M66 79h16l5 12H62z" fill="#f0e6d8"/><path d="M70 81l-2 9M75 81v9M80 81l2 9" stroke="#b9a98c" stroke-width="2"/><path d="M28 72q20-10 42 0l3 19H24z" fill="#f4e3c8"/><path d="M33 74h30l4 17H28z" fill="#2f8f78"/><path d="M33 74h10l-3 17H28z" fill="#23705e"/><path d="M29 60q0-10 20-10t20 10q1 20-20 20T29 60z" fill="#fff0d8"/><g transform="rotate(-9 50 50)"><path d="M4 60Q10 26 47 25q40 1 46 35-20 8-44 8T4 60z" fill="#e2652b"/><path d="M4 60Q10 26 47 25 22 38 26 67 12 65 4 60z" fill="#b8472a"/><g fill="#fff3dc"><ellipse cx="37" cy="38" rx="9" ry="6"/><ellipse cx="66" cy="41" rx="8" ry="6"/><ellipse cx="50" cy="54" rx="8" ry="5"/><ellipse cx="20" cy="54" rx="6" ry="5"/><ellipse cx="81" cy="56" rx="6" ry="4"/></g></g><path d="M37 71q4 4 8 0M53 70q4 4 8 0" stroke="#5a3140" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="76" rx="3.5" ry="3" fill="#a8524a"/></symbol>
         <symbol id="art-bat" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="28" ry="5" fill="#2a1530" opacity=".35"/><path d="M36 80h12v11H33zM53 80h12l3 11H53z" fill="#3a2348"/><path d="M27 34L23 4l21 18zM73 34l4-30-21 18z" fill="#5d3f7d"/><path d="M29 24l-2-14 11 11zM71 24l2-14-11 11z" fill="#b04a68"/><path d="M23 46Q23 17 50 17t27 29q0 38-27 38T23 46z" fill="#75539c"/><path d="M23 46Q23 17 50 17q-15 11-14 35 1 20 9 32-22-2-22-38z" fill="#5d3f7d"/><path d="M30 60Q12 54 7 82l11-5 6 9 9-8 9 9 8-27zM70 60q18-6 23 22l-11-5-6 9-9-8-9 9-8-27z" fill="#8c68b6"/><path d="M30 60Q12 54 7 82l11-5 6 9 6-26z" fill="#75539c"/><path d="M31 41h38q0 19-19 19T31 41z" fill="#ffd12e"/><path d="M50 41q5 9 0 17-5-8 0-17z" fill="#2e1833"/><path d="M28 41h44" stroke="#3a2348" stroke-width="5" stroke-linecap="round"/><path d="M24 40Q24 13 50 13t26 27" stroke="#e8dfd6" stroke-width="5.5" fill="none"/><rect x="16" y="35" width="13" height="20" rx="6" fill="#4d4756"/><rect x="71" y="35" width="13" height="20" rx="6" fill="#4d4756"/><path d="M25 37v16M75 37v16" stroke="#e8dfd6" stroke-width="4"/><path d="M78 54q-3 12-16 11" stroke="#e8dfd6" stroke-width="3.5" fill="none"/><circle cx="61" cy="65" r="4" fill="#4d4756"/></symbol>
         <symbol id="art-imp" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="23" ry="5" fill="#2a1530" opacity=".35"/><path d="M66 74q18 2 17-15l7 5-6-14-9 11 5-1q0 9-14 7z" fill="#b13a5b"/><path d="M41 78h7v12h-9zM53 78h7l2 12h-9z" fill="#8a2a48"/><path d="M28 60h16v22H30q-5-10-2-22z" fill="#f0a21f"/><path d="M38 60q12-7 25 0l2 21H37z" fill="#4b3a86"/><path d="M31 34q-9-9-5-20 5 9 14 12zM69 34q9-9 5-20-5 9-14 12z" fill="#fff0cf"/><path d="M27 43q0-20 23-20t23 20-23 20-23-20z" fill="#ee6a7f"/><path d="M27 43q0-20 23-20-12 7-11 38-12-5-12-18z" fill="#d04c68"/><circle cx="42" cy="42" r="5.5" fill="#fff"/><circle cx="60" cy="42" r="5.5" fill="#fff"/><circle cx="44" cy="43" r="2.6"/><circle cx="62" cy="43" r="2.6"/><path d="M41 51q10 9 20 0z" fill="#5d1730"/><path d="M45 52l3 4 2-4z" fill="#fff"/></symbol>
-        <g id="heroes-body"><path d="M12 52q10-8 21 0l3 36H8z" fill="#2c4fa3"/><circle cx="22" cy="46" r="10" fill="#f2c79c"/><path d="M14 49q8 16 17 0l-3 16-6 5-6-5z" fill="#f4efe6"/><path d="M5 41q17-8 35 0-9-4-11-10L20 10q-4 12-5 22-1 6-10 9z" fill="#3a66cc"/><path d="M40 40v48" stroke="#7a4d24" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="38" r="5" fill="#7fe3ff"/><path d="M66 54q10-7 20 0l5 33H62z" fill="#2f7d4f"/><circle cx="76" cy="46" r="10" fill="#f2c79c"/><path d="M65 47q-1-14 11-14t12 15l4 9q-6 0-8-12-8 1-12-4-1 5-7 6z" fill="#e8b93e"/><path d="M93 44q9 20-2 38" stroke="#7a4d24" stroke-width="4" fill="none"/><path d="M37 58q13-9 26 0l4 32H33z" fill="#c9213a"/><path d="M39 60h22v25H39z" fill="#b9c0cc"/><path d="M37 47q0-18 13-18t13 18v11H37z" fill="#d6dbe4"/><path d="M37 47q0-18 13-18-7 6-6 29h-7z" fill="#a9b0bf"/><path d="M42 45h17v5H42z" fill="#2a1530"/><path d="M49 30q-1-14 14-13-6 4-8 13z" fill="#c9213a"/><path d="M43 65h17v12l-8 9-9-9z" fill="#3a66cc" stroke="#fff" stroke-width="2"/></g>
+        <g id="heroes-body"><g id="body-mage"><path d="M12 52q10-8 21 0l3 36H8z" fill="#2c4fa3"/><circle cx="22" cy="46" r="10" fill="#f2c79c"/><path d="M14 49q8 16 17 0l-3 16-6 5-6-5z" fill="#f4efe6"/><path d="M5 41q17-8 35 0-9-4-11-10L20 10q-4 12-5 22-1 6-10 9z" fill="#3a66cc"/><path d="M40 40v48" stroke="#7a4d24" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="38" r="5" fill="#7fe3ff"/></g><g id="body-archer"><path d="M66 54q10-7 20 0l5 33H62z" fill="#2f7d4f"/><circle cx="76" cy="46" r="10" fill="#f2c79c"/><path d="M65 47q-1-14 11-14t12 15l4 9q-6 0-8-12-8 1-12-4-1 5-7 6z" fill="#e8b93e"/><path d="M93 44q9 20-2 38" stroke="#7a4d24" stroke-width="4" fill="none"/></g><g id="body-knight"><path d="M37 58q13-9 26 0l4 32H33z" fill="#c9213a"/><path d="M39 60h22v25H39z" fill="#b9c0cc"/><path d="M37 47q0-18 13-18t13 18v11H37z" fill="#d6dbe4"/><path d="M37 47q0-18 13-18-7 6-6 29h-7z" fill="#a9b0bf"/><path d="M42 45h17v5H42z" fill="#2a1530"/><path d="M49 30q-1-14 14-13-6 4-8 13z" fill="#c9213a"/><path d="M43 65h17v12l-8 9-9-9z" fill="#3a66cc" stroke="#fff" stroke-width="2"/></g></g>
+        <symbol id="art-knight" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="28" ry="6" fill="#2a1530" opacity=".35"/><use href="#body-knight" transform="translate(-4 -7) scale(1.08)"/></symbol>
+        <symbol id="art-mage" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="28" ry="6" fill="#2a1530" opacity=".35"/><use href="#body-mage" transform="translate(25 -2) scale(1.05)"/></symbol>
+        <symbol id="art-archer" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="28" ry="6" fill="#2a1530" opacity=".35"/><use href="#body-archer" transform="translate(-61 -32) scale(1.4)"/></symbol>
         <symbol id="art-heroes" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="90" rx="43" ry="8" fill="#2a1530" opacity=".35"/><use href="#heroes-body"/></symbol>
         <symbol id="art-heroes-count" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="90" rx="43" ry="8" fill="#2a1530" opacity=".35"/><use href="#heroes-body"/><path d="M22 88q4-16 14-13 6-13 15-9 11-5 14 8 11-2 13 14z" fill="#ffd12e"/><path d="M32 82h9M46 75h9M58 83h9M45 86h9" stroke="#c98a12" stroke-width="4" stroke-linecap="round"/></symbol>
         <symbol id="art-chest" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="84" rx="36" ry="7" fill="#2a1530" opacity=".35"/><path d="M16 50h68v32H16z" fill="#8d4d22"/><path d="M16 50h22v32H16z" fill="#743c19"/><path d="M16 50q0-24 22-24h24q22 0 22 24z" fill="#a9602c"/><path d="M24 30q4-4 14-4h24q9 0 14 4z" fill="#c67a3d"/><path d="M12 46h76v8H12zM28 27h8v55h-8zM64 27h8v55h-8z" fill="#ffc62e"/><path d="M43 44h14v18H43z" fill="#ffe27a"/><circle cx="50" cy="52" r="3.4" fill="#5b3212"/></symbol>
@@ -175,9 +178,11 @@ dialog .close{display:block;width:100%;margin-top:12px}
       <li>石像這回合沒動，冒險者就當他是雕像：不追他，也不抓他。</li>
       <li data-need="Z">清潔員在睡覺，有同事走到旁邊就會醒，馬上能走。睡著的時候，冒險者以為他只是一朵蘑菇，不追也不抓。</li>
       <li data-need="C">站在寶箱旁邊點寶箱，就能推一格。推完這回合就不能再走。</li>
-      <li>冒險者每回合走兩格，追最近的人。頭上跳出驚嘆號，就是換目標了。</li>
-      <li data-need="C">寶箱在金色範圍內被看到，他們就會去開，開完要停一回合。</li>
-      <li data-need="m">兩台有框的電腦連在一起。站在旁邊點一台，另一台就會響，冒險者會先去開會，到了要停一回合。整關只能用一次，按完這回合就不能再走。</li>
+      <li data-need="P">冒險者每回合走兩格，追最近的人。頭上跳出驚嘆號，就是換目標了。</li>
+      <li data-need="K">冒險者各走一格，追最近的人。泡泡是他要去找誰，驚嘆號是換目標了。</li>
+      <li data-need="C" data-not="K">寶箱在金色範圍內被看到，他們就會去開，開完要停一回合。</li>
+      <li data-need="K">騎士在金色範圍內會去開寶箱，法師聽到電腦響會去開會，都要停一回合。弓箭手只追人。</li>
+      <li data-need="m">兩台有框的電腦連在一起。站在旁邊點一台，另一台就會響，<span data-need="P">冒險者會先去開會，到了要停一回合。</span>整關只能用一次，按完這回合就不能再走。</li>
       <li data-need="V">總機在哪裡都能讓電腦響：選總機，再點有框的電腦。冒險者會先過去開會，到了要停一回合。每台只能響一次，打完這回合就不能再走。</li>
       <li data-need="*">哥布林可以把文件撒在腳下：點他兩次就會撒。用掉一步，還能接著走，整關只能撒一次。冒險者踩到會停下來撿，要停一回合。</li>
       <li data-need="^&gt;v&lt;">單向門只能順著箭頭走，冒險者和寶箱也一樣。</li>
@@ -186,7 +191,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
 <script id="engine">
 // 規則引擎：不碰畫面，測試程式也直接用這一段。
 // 關卡。地圖都是 9×7，出口一定在右上角，因為公車和出口的圖畫在那裡。
-// # 牆　. 地板　X 出口　G 石像　B 哥布林　I 小鬼　P 冒險者　C 寶箱（可以沒有）　^ > v < 單向門，只能順著箭頭走　M 電腦（裝在牆上）　Z 睡著的清潔員、V 蝙蝠總機（代替哥布林上場，一樣是 1 號員工）
+// # 牆　. 地板　X 出口　G 石像　B 哥布林　I 小鬼　P 冒險者　K 騎士、W 法師、A 弓箭手（分頭行動的關卡用這三個代替 P）　C 寶箱（可以沒有）　^ > v < 單向門，只能順著箭頭走　M 電腦（裝在牆上）　Z 睡著的清潔員、V 蝙蝠總機（代替哥布林上場，一樣是 1 號員工）
 // 電腦有兩種玩法：平常要放兩台，站在旁邊按一台，另一台會響，整關一次。有總機的關卡可以放好幾台，只有總機能讓它們響，每台一次
 // last 是期限，papers 是哥布林能撒幾次文件，fast 是最快回合數，demo 是示範走法：每回合的動作（員工, 方向 0上1右2下3左，4 是撒文件，5 以上是總機讓第幾台電腦響）
 const LEVELS=[
@@ -202,12 +207,16 @@ const LEVELS=[
     demo:[[[2,1],[2,2],[2,2],[0,0]],[[0,1],[2,1],[2,1],[2,2]],[[0,1],[2,2],[2,2],[1,0],[1,0]],[[1,0],[1,0],[2,0]],[[0,1],[1,1],[1,1],[2,0],[2,0],[2,1]],[[0,1],[1,0],[1,0],[2,1],[2,0],[2,0]]]},
   {last:10,fast:7,map:["V..#....X",".#I###.#.","....G..#.","###M##.##",".....P...",".#.###.##","...M....."],
     demo:[[[1,6]],[[0,1],[1,1],[1,1]],[[0,1],[1,2],[1,2]],[[0,0],[1,1],[1,1]],[[0,0],[1,1],[1,1],[2,2],[2,1],[2,1]],[[0,1],[1,0],[1,0],[2,1],[2,1],[2,0]],[[0,1],[1,1],[1,1],[2,0],[2,1],[2,1]]]},
+  {last:11,fast:8,map:[".....MG#X",".#I#.#.#.",".#.#.B..K",".#####.##",".M.#.#.C.","##.#.#W#.",".A......."],
+    demo:[[[0,3],[1,1],[2,0],[2,1],[2,1]],[[0,2],[1,3],[2,2],[2,2]],[],[[1,1],[1,1],[0,2],[2,1]],[[1,1],[1,0],[0,1],[2,1]],[[0,1],[1,0],[2,1]],[[0,0],[2,1]],[[0,0],[2,0],[2,0]]]},
 ];
 const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
-  const W=9,H=7,SPEED=[1,2,3],STEP=2,SEE=4,REST=1,OUT=-1,DROP=4,CALL=5;
+  const W=9,H=7,SPEED=[1,2,3],SEE=4,REST=1,OUT=-1,DROP=4,CALL=5;
   const at=ch=>{for(let r=0;r<H;r++){const c=MAP[r].indexOf(ch);if(c>=0)return r*W+c}};
   const wall=i=>'#M'.includes(MAP[i/W|0][i%W]),EXIT=at('X');
-  const DIR=[[-1,0],[0,1],[1,0],[0,-1]],NAPS=at('Z')!==undefined,CALLS=at('V')!==undefined;
+  const DIR=[[-1,0],[0,1],[1,0],[0,-1]],NAPS=at('Z')!==undefined,CALLS=at('V')!==undefined,SPLIT=at('K')!==undefined;
+  // 冒險者。平常是一整隊，一次走 2 格，寶箱和開會都會分心；分頭行動時三個人各走 1 格，騎士愛寶箱，法師會去開會，弓箭手只追人
+  const HEROES=SPLIT?[{at:at('K'),step:1,chest:true},{at:at('W'),step:1,meet:true},{at:at('A'),step:1}]:[{at:at('P'),step:2,chest:true,meet:true}];
   // 單向門的方向；不是門就是 -1
   const door=i=>'^>v<'.indexOf(MAP[i/W|0][i%W]),shut=(i,d)=>door(i)>=0&&door(i)!==d;
   // 從 i 往 d 的隔壁格，出界回傳 -1；near 連牆也算走不過去
@@ -224,10 +233,11 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
   for(let a=0;a<W*H;a++){const d=Array(W*H).fill(99);if(!wall(a)){d[a]=0;const q=[a];for(const u of q)for(let k=0;k<4;k++){const v=go(u,k);if(v>=0&&d[v]===99){d[v]=d[u]+1;q.push(v)}}}D.push(d)}
   // 兩格是不是緊鄰，中間沒有牆
   const beside=(a,b)=>[0,1,2,3].some(d=>near(a,d)===b);
-  // nap 是清潔員還在睡；ring 是正在響的電腦，rung 是已經按過了，meet 是冒險者停下來的原因是開會（不是數錢）；bag 是還能撒幾次文件，mess 是撒在哪一格，pick 是停下來的原因是撿文件；used 是總機打過哪幾台，第 k 台記在第 k 個位元
-  const start=()=>({e:[at('G'),at('B')??at('Z')??at('V'),at('I')],m:[...SPEED],c:at('C')??-1,o:-1,p:at('P'),seen:false,rest:0,ring:-1,rung:false,meet:false,bag:PAPERS,mess:-1,pick:false,nap:NAPS,used:0,t:1,push:0,off:[0,0,0],over:null});
+  // p、rest、why 是每位冒險者在哪一格、還要停幾回合、為什麼停（cash 數錢、meet 開會、pick 撿文件），順序跟 HEROES 一樣
+  // nap 是清潔員還在睡；ring 是正在響的電腦，rung 是已經按過了；bag 是還能撒幾次文件，mess 是撒在哪一格；used 是總機打過哪幾台，第 k 台記在第 k 個位元
+  const start=()=>({e:[at('G'),at('B')??at('Z')??at('V'),at('I')],m:[...SPEED],c:at('C')??-1,o:-1,p:HEROES.map(h=>h.at),seen:false,rest:HEROES.map(()=>0),why:HEROES.map(()=>''),ring:-1,rung:false,bag:PAPERS,mess:-1,nap:NAPS,used:0,t:1,push:0,off:[0,0,0],over:null});
   // off 是每個人在第幾回合上車，0 是還沒上車；只給結算的打卡單看，不影響規則
-  const copy=s=>({...s,e:[...s.e],m:[...s.m],off:[...s.off||[0,0,0]]});
+  const copy=s=>({...s,e:[...s.e],m:[...s.m],p:[...s.p],rest:[...s.rest],why:[...s.why],off:[...s.off||[0,0,0]]});
   // 員工走一步、推一格、按電腦、撒文件或打電話；不合法回傳 null。可以擠過同事，但不能停在同一格（由 reach 把關）
   function step(s,i,d){
     if(s.over||s.e[i]===OUT||s.m[i]<1||i===1&&s.nap)return null;
@@ -237,9 +247,9 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
     if(d>=CALL){const k=d-CALL;if(i!==1||!CALLS||s.ring>=0||k>=PCS.length||s.used>>k&1)return null;const n=copy(s);n.m[1]=0;n.used|=1<<k;n.ring=PCS[k];return n}
     const pc=PCS.indexOf(side(s.e[i],d));
     if(pc>=0){if(s.rung||CALLS)return null;const n=copy(s);n.m[i]=0;n.rung=true;n.ring=PCS[1-pc];return n}
-    const v=go(s.e[i],d);if(v<0||v===s.p)return null;
+    const v=go(s.e[i],d);if(v<0||s.p.includes(v))return null;
     const n=copy(s);
-    if(v===s.c){const w=go(v,d);if(w<0||w===EXIT||w===s.p||w===s.mess||s.e.includes(w))return null;n.c=w;n.m[i]=0;n.push++}
+    if(v===s.c){const w=go(v,d);if(w<0||w===EXIT||s.p.includes(w)||w===s.mess||s.e.includes(w))return null;n.c=w;n.m[i]=0;n.push++}
     else n.m[i]--;
     n.e[i]=v;
     // 同事走到睡著的清潔員旁邊，他就醒了，馬上能走
@@ -253,7 +263,7 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
     const out=new Map();if(s.e[i]===OUT||s.over||i===1&&s.nap)return out;
     const q=[[s.e[i],[]]],seen=new Set([s.e[i]]);
     for(const [u,path] of q){if(path.length>=s.m[i]||u===EXIT)continue;
-      for(let d=0;d<4;d++){const v=go(u,d);if(v<0||seen.has(v)||v===s.p||v===s.c)continue;seen.add(v);if(!s.e.includes(v))out.set(v,[...path,d]);q.push([v,[...path,d]])}}
+      for(let d=0;d<4;d++){const v=go(u,d);if(v<0||seen.has(v)||s.p.includes(v)||v===s.c)continue;seen.add(v);if(!s.e.includes(v))out.set(v,[...path,d]);q.push([v,[...path,d]])}}
     return out;
   }
   const pushDir=(s,i)=>{if(s.c<0||s.e[i]===OUT)return -1;for(let d=0;d<4;d++)if(go(s.e[i],d)===s.c&&step(s,i,d))return d;return -1};
@@ -272,32 +282,38 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
     const list=[...reach(s,i).values()],d=pushDir(s,i);if(d>=0)list.push([d]);for(const k of presses(s,i).values())list.push([k]);if(drops(s,i))list.push([DROP]);if(i===1)for(const k of calls(s).values())list.push([k]);
     return list.map(path=>({path,s:path.reduce((x,k)=>step(x,i,k),s)}));
   }
-  // 冒險者的回合
+  // 冒險者的回合，照 HEROES 的順序一個一個動。each 是每一位做了什麼；caught 是誰被抓，by 是誰抓到的，好幾個人都抓到時算第一個
   function heroes(s0){
-    const s=copy(s0),r={path:[],caught:-1,opened:false,aim:null,rest:false,met:false,slip:false},hide=i=>unseen(s0,i);
+    const s=copy(s0),r={caught:-1,by:-1,each:[]};
+    HEROES.forEach((_,k)=>{const x=hunt(s,k,i=>unseen(s0,i));r.each.push(x);if(x.caught>=0&&r.caught<0){r.caught=x.caught;r.by=k}});
+    return{s,...r};
+  }
+  // 第 k 位冒險者動一次，直接改 s
+  function hunt(s,k,hide){
+    const me=HEROES[k],r={path:[],caught:-1,opened:false,aim:null,rest:false,met:false,slip:false},halt=why=>{s.rest[k]=REST;s.why[k]=why;return r};
     // 看到寶箱就一直記得；寶箱被推到走不過去的地方才放棄
-    const look=()=>{const d=s.c<0?99:D[s.p][s.c];s.seen=d<99&&(s.seen||d<=SEE)};
-    if(s.rest){s.rest--;s.meet=s.meet&&s.rest>0;s.pick=s.pick&&s.rest>0;r.rest=true;return{s,...r}}
+    const look=()=>{if(!me.chest)return;const d=s.c<0?99:D[s.p[k]][s.c];s.seen=d<99&&(s.seen||d<=SEE)};
+    if(s.rest[k]){if(!--s.rest[k])s.why[k]='';r.rest=true;return r}
     // 電腦響了就先去開會，寶箱和人都先不管；走不到就不理它
-    const seats=s.ring<0?[]:desk(s.ring).filter(v=>D[s.p][v]<99),meet=()=>{s.ring=-1;s.rest=REST;s.meet=r.met=true;r.aim='meet';return{s,...r}};
-    if(!seats.length)s.ring=-1;else if(seats.includes(s.p))return meet();
-    for(let k=0;k<STEP;k++){
-      look();let goal=-1;
-      if(s.ring>=0){goal=seats.reduce((a,b)=>D[s.p][b]<D[s.p][a]?b:a);r.aim='meet'}
-      else if(s.seen&&s.c>=0){goal=s.c;r.aim='chest'}
-      else{let b=99;s.e.forEach((x,i)=>{if(x!==OUT&&!hide(i)&&D[s.p][x]<b){b=D[s.p][x];goal=x;r.aim=i}})}
+    const seats=!me.meet||s.ring<0?[]:desk(s.ring).filter(v=>D[s.p[k]][v]<99),meet=()=>{s.ring=-1;r.met=true;r.aim='meet';return halt('meet')};
+    if(seats.length){if(seats.includes(s.p[k]))return meet()}else if(me.meet)s.ring=-1;
+    for(let n=0;n<me.step;n++){
+      look();let goal=-1;const p=s.p[k];
+      if(seats.length){goal=seats.reduce((a,b)=>D[p][b]<D[p][a]?b:a);r.aim='meet'}
+      else if(me.chest&&s.seen&&s.c>=0){goal=s.c;r.aim='chest'}
+      else{let b=99;s.e.forEach((x,i)=>{if(x!==OUT&&!hide(i)&&D[p][x]<b){b=D[p][x];goal=x;r.aim=i}})}
       if(goal<0)break;
-      for(let d=0;d<4;d++){const v=go(s.p,d);if(v>=0&&D[v][goal]<D[s.p][goal]){s.p=v;break}}
-      r.path.push(s.p);
-      const hit=s.e.indexOf(s.p);if(hit>=0&&!hide(hit)){r.caught=hit;return{s,...r}}
-      if(s.ring>=0&&seats.includes(s.p))return meet();
-      if(s.p===s.c){s.o=s.c;s.c=-1;s.seen=false;s.rest=REST;r.opened=true;return{s,...r}}
-      if(s.p===s.mess){s.mess=-1;s.rest=REST;s.pick=r.slip=true;return{s,...r}}
+      // 冒險者可以擠在同一格，不會互相擋路
+      const q=s.p[k]=[0,1,2,3].map(d=>go(p,d)).find(v=>v>=0&&D[v][goal]<D[p][goal])??p;r.path.push(q);
+      const hit=s.e.indexOf(q);if(hit>=0&&!hide(hit)){r.caught=hit;return r}
+      if(seats.includes(q))return meet();
+      if(me.chest&&q===s.c){s.o=s.c;s.c=-1;s.seen=false;r.opened=true;return halt('cash')}
+      if(q===s.mess){s.mess=-1;r.slip=true;return halt('pick')}
     }
-    look();return{s,...r};
+    look();return r;
   }
   function endTurn(s0){
-    if(s0.over)return{s:s0,path:[]};
+    if(s0.over)return{s:s0,caught:-1,by:-1,each:[]};
     const r=heroes(s0),s=r.s;
     if(r.caught>=0)s.over={type:'caught',who:r.caught};
     else if(s.t>=LAST)s.over={type:'late'};
@@ -308,18 +324,25 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
   const need=(s,i)=>s.e[i]===OUT?0:Math.ceil((D[s.e[i]][EXIT]-s.m[i])/SPEED[i])+1,left=s=>LAST-s.t+1;
   // 從這個局面開始還有沒有辦法過關。回傳 true / false；超過時間回傳 null
   const memo=new Map();
-  const id=s=>s.t+'|'+s.e+'|'+s.c+'|'+s.p+'|'+(s.seen?1:0)+s.rest+'|'+s.ring+(s.rung?'*':'')+(PAPERS?'|'+s.bag+','+s.mess:'')+(s.nap?'z':'')+(CALLS?'|'+s.used:'');
+  const id=s=>s.t+'|'+s.e+'|'+s.c+'|'+s.p+'|'+(s.seen?1:0)+'|'+s.rest+'|'+s.ring+(s.rung?'*':'')+(PAPERS?'|'+s.bag+','+s.mess:'')+(s.nap?'z':'')+(CALLS?'|'+s.used:'');
+  // 回合中的局面換成一個數字，不含哥布林和小鬼還剩幾步。BETTER[k] 是剩的步數都不比 k 少的那些
+  const spot=s=>[s.e[0]+1,s.e[1]+1,s.e[2]+1,s.c+1,s.mess+1,s.ring+1].reduce((a,x)=>a*64+x,0)*256+(s.used*32+s.bag*8+(s.rung?4:0)+(s.nap?2:0)+s.m[0]);
+  const BETTER=Array.from({length:12},(_,k)=>Array.from({length:12},(_,j)=>j>>2>=k>>2&&(j&3)>=(k&3)?1<<j:0).reduce((a,b)=>a|b,0));
+  const late=s=>s.e.some((x,i)=>x!==OUT&&Math.ceil(D[x][EXIT]/SPEED[i])>=left(s));
   function canWin(s0,stop){
     if(s0.over)return s0.over.type==='win';
     const fresh=s0.m.every((x,i)=>x===SPEED[i]||s0.e[i]===OUT),k0=id(s0);
     if(fresh&&memo.has(k0))return memo.get(k0);
     for(let i=0;i<3;i++)if(need(s0,i)>left(s0)){if(fresh)memo.set(k0,false);return false}
     if(Date.now()>stop)return null;
-    const q=[s0],seen=new Set([s0.e+'|'+s0.c+'|'+s0.m]),next=new Map();
+    // 同一個局面，剩的步數比較多的一定不會比較差，所以比較少的就不用再看；結束回合的結果也只算一次
+    const q=[s0],seen=new Map([[spot(s0),1<<s0.m[1]*4+s0.m[2]]]),done=new Set(),next=new Map();
     for(const s of q){
       if(s.over){if(fresh)memo.set(k0,true);return true}
-      const r=endTurn(s);if(!r.s.over){const k=id(r.s);if(!next.has(k)){let far=0;r.s.e.forEach((x,i)=>{if(x!==OUT)far+=D[x][EXIT]*(i?1:3)});next.set(k,[far,r.s])}}
-      for(let i=0;i<3;i++)for(const {s:n} of moves(s,i)){const k=n.e+'|'+n.c+'|'+n.m+(n.rung?'*':'')+(PAPERS?'|'+n.bag+','+n.mess:'')+(n.nap?'z':'')+(CALLS?'|'+n.used:'');if(!seen.has(k)){seen.add(k);q.push(n)}}
+      const at=spot(s);
+      // 下回合起不管怎麼走都趕不上的，就不用再算冒險者怎麼動
+      if(!done.has(at)&&!late(s)){done.add(at);const r=endTurn(s);if(!r.s.over){const k=id(r.s);if(!next.has(k)){let far=0;r.s.e.forEach((x,i)=>{if(x!==OUT)far+=D[x][EXIT]*(i?1:3)});next.set(k,[far,r.s])}}}
+      for(let i=0;i<3;i++)for(const {s:n} of moves(s,i)){const k=spot(n),had=seen.get(k)||0;if(had&BETTER[n.m[1]*4+n.m[2]])continue;seen.set(k,had|1<<n.m[1]*4+n.m[2]);q.push(n)}
     }
     for(const [,n] of [...next.values()].sort((a,b)=>a[0]-b[0])){const w=canWin(n,stop);if(w===null)return null;if(w){if(fresh)memo.set(k0,true);return true}}
     if(fresh)memo.set(k0,false);return false;
@@ -331,7 +354,7 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
     for(let j=0;j<=k&&canWin(past[j],now+ms);j++)ok=j;
     return ok;
   }
-  return{MAP,W,H,SPEED,SEE,LAST,OUT,EXIT,PCS,PAPERS,DROP,NAPS,CALLS,CALL,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,calls,drops,moves,statue,unseen,heroes,endTurn,need,left,canWin,lastSafe};
+  return{MAP,W,H,SPEED,HEROES,SPLIT,SEE,LAST,OUT,EXIT,PCS,PAPERS,DROP,NAPS,CALLS,CALL,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,calls,drops,moves,statue,unseen,heroes,endTurn,need,left,canWin,lastSafe};
 };
 const GAMES=LEVELS.map(makeGame);
 if(typeof module!=='undefined')module.exports={LEVELS,GAMES,makeGame};
@@ -363,6 +386,9 @@ const INFO=[
   {name:'總機加班中',intro:'冒險者要上來了！選總機，再點有框的電腦，他在哪裡都能打過去，把人叫走。',push:0,extra:'',
     hint:['總機不用走到電腦旁邊。電腦一響，冒險者就會放下大家，先過去那裡開會。','中間那台太近，冒險者一下就回來了。打最下面那台，他們要走很遠。','總機第 1 回合就打。石像最慢，趁這時候先走，最晚第 5 回合要出發。小鬼最後走也來得及。'],
     props:{'0,3':'plant','1,1':'cabinet','1,3':'papers','1,4':'lamp','1,5':'cabinet','1,7':'plant','2,7':'papers','3,0':'lamp','3,1':'cabinet','3,2':'plant','3,3':'monitor','3,4':'papers','3,5':'plant','3,7':'cabinet','3,8':'lamp','5,1':'plant','5,3':'cabinet','5,4':'papers','5,5':'lamp','5,7':'plant','5,8':'cabinet','6,3':'monitor'}},
+  {name:'分頭行動',intro:'冒險者拆開行動了！騎士愛寶箱，法師愛開會，弓箭手只追人。',push:0,extra:'',
+    hint:['每個人頭上的泡泡，畫著他要去找誰。騎士走近就會看到寶箱，自己把出口前面讓開。','石像左邊就是電腦。按下去，左下那台會響，法師就要繞很遠去開會。','石像按完先別動，等騎士走過去再下來，最晚第 6 回合要出發。弓箭手很慢，不用怕他。'],
+    props:{'0,5':'monitor','0,7':'plant','1,1':'cabinet','1,3':'lamp','1,5':'papers','1,7':'cabinet','2,1':'papers','2,3':'plant','3,1':'lamp','3,2':'cabinet','3,4':'papers','3,5':'plant','3,7':'lamp','3,8':'papers','4,1':'monitor','4,3':'cabinet','4,5':'lamp','5,0':'plant','5,3':'papers','5,5':'cabinet','5,7':'plant'}},
 ];
 const BYE=['石像上車了，公車往下沉了一點。','哥布林上車了，文件還抱著。','小鬼上車了，還搶到靠窗的位子。'];
 // 1 號員工每關可以換人，進關卡時由 load 換上
@@ -374,14 +400,18 @@ const bestKey=k=>'g38best2'+(k?'-'+(k+1):''),cleared=k=>{try{return !!localStora
 
 // ---- 動作 ----
 // 畫面上會動的東西，後面的蓋在前面上：代號、靜態圖、x、y、寬、走一格要幾毫秒
-const UNITS=[['uo','chest-open',6,4,88,180],['uc','chest',6,4,88,180],['u0','golem-statue',-4,-18,108,320],['u1','goblin',6,-4,88,190],['u2','imp',6,-4,88,140],['up','heroes',-6,-18,112,230]];
-const PACE=Object.fromEntries(UNITS.map(u=>[u[0],u[5]]));
+const UNITS=[['uo','chest-open',6,4,88,180],['uc','chest',6,4,88,180],['u0','golem-statue',-4,-18,108,320],['u1','goblin',6,-4,88,190],['u2','imp',6,-4,88,140]];
+// 冒險者走在最前面：平常一整隊是一個單位，分頭行動時是三個。順序跟規則裡的 HEROES 一樣
+const SQUAD=[['h0','heroes',-6,-18,112,230]],TRIO=[['h0','knight',2,-10,96,230],['h1','mage',2,-10,96,230],['h2','archer',2,-10,96,230]],FOE=['騎士','法師','弓箭手'];
+const ABOUT=['騎士看到寶箱就會去開，平常追最近的人。','法師聽到電腦響就會去開會，平常追最近的人。','弓箭手不理寶箱，也不去開會，只追最近的人。'];
+let foes=SQUAD;
+const units=()=>[...UNITS,...foes],PACE=id=>units().find(u=>u[0]===id)[5];
 // 每個單位有哪些動作圖，檔名是 anim- 加上這裡的名字
-const FILMS={uo:['chest-open'],u0:['golem-walk','golem-freeze'],u1:['goblin-walk','cleaner-walk','bat-walk'],u2:['imp-walk','imp-push'],up:['heroes-walk','heroes-count']};
+const FILMS={uo:['chest-open'],u0:['golem-walk','golem-freeze'],u1:['goblin-walk','cleaner-walk','bat-walk'],u2:['imp-walk','imp-push'],h0:['heroes-walk','heroes-count','knight-walk'],h1:['mage-walk'],h2:['archer-walk']};
 const playing={},left={},still=id=>$(id).querySelector('use'),film=(id,name)=>$(id).querySelector(`[data-film="${name}"]`);
 // 動作圖是 4 格排成一列，每格 120×110：比靜態圖的 100×100 左、右、上各多 10，手腳伸出去才不會被切掉。先放好再藏起來，播放時才不會閃
 function films(){
-  for(const [id,art,x,y,w] of UNITS)for(const name of FILMS[id]||[]){
+  for(const [id,art,x,y,w] of units())for(const name of FILMS[id]||[]){
     if(!$('art-anim-'+name)||!$(id)||film(id,name))continue;
     still(id).insertAdjacentHTML('afterend',`<svg data-film="${name}" visibility="hidden" x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 100 100" overflow="visible">${$('art-'+art).querySelector('.shade')?.outerHTML||''}<svg x="-10" y="-10" width="120" height="110" viewBox="0 0 120 110"><use href="#art-anim-${name}"/></svg></svg>`);
   }
@@ -399,7 +429,7 @@ function stop(id){
   const p=playing[id];if(!p)return;clearInterval(p.timer);delete playing[id];
   still(id).removeAttribute('transform');still(id).setAttribute('visibility','inherit');film(id,p.name)?.setAttribute('visibility','hidden');
 }
-const stopAll=()=>UNITS.forEach(u=>stop(u[0]));
+const stopAll=()=>Object.keys(playing).forEach(stop);
 // 往左走就翻面，往上往下維持原本的方向
 const turn=(id,dx)=>{if(dx)left[id]=dx<0};
 
@@ -422,7 +452,7 @@ b+=`<path d="M800 0h100v100H800z" fill="#ffd98a"/><path d="M806-22h88V6h-88z" fi
 b+=`<g id="bus"><use href="#art-bus" x="552" y="-142" width="338" height="136"/><g id="seats"></g><rect x="560" y="-168" width="236" height="42" rx="8" fill="#2a1530"/><text x="678" y="-136" font-size="34" text-anchor="middle" fill="#ffd12e">末班車 18:00</text></g>`;
 b+='<rect y="0" width="900" height="710" fill="url(#glow)"/>';
 $('back').innerHTML=b;
-$('units').innerHTML=UNITS.map(([id,art,x,y,w,ms])=>`<g class="u" id="${id}" style="--t:${ms-10}ms"><g><use href="#art-${art}" x="${x}" y="${y}" width="${w}" height="${w}"/></g></g>`).join('');$('up').insertAdjacentHTML('beforeend','<g id="wow" transform="translate(50 -4)"></g>');
+$('units').innerHTML=units().map(([id,art,x,y,w,ms])=>`<g class="u" id="${id}" style="--t:${ms-10}ms"><g><use href="#art-${art}" x="${x}" y="${y}" width="${w}" height="${w}"/></g></g>`).join('');foes.forEach((_,k)=>$('h'+k).insertAdjacentHTML('beforeend',`<g class="wow" id="wow${k}" transform="translate(50 -4)"></g>`));
 let h='';for(let i=0;i<W*H;i++)if(!G.wall(i)||G.PCS.includes(i))h+=`<rect data-c="${i}" x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="transparent"/>`;
 $('hits').innerHTML=h;
 films();
@@ -435,16 +465,22 @@ const put=(id,c,show=true,dx=0)=>{const e=$(id);e.style.display=show?'':'none';i
 const look=(id,name)=>{still(id).setAttribute('href','#art-'+name);$(id).firstElementChild.setAttribute('transform',left[id]&&name!=='golem-statue'?'matrix(-1 0 0 1 100 0)':'')};
 // 角色旁邊的牌子，掛在腳下或頭上，不蓋住人。那一邊有別人或超出棋盤，就換另一邊；兩邊都不行就貼在自己腳上
 function tag(c,dx,text,under,hot){
-  const taken=v=>v>=W*H||v>=0&&(s.p===v||s.c===v||s.e.includes(v)),up=taken(c-W),down=taken(c+W),w=text.length*34+18;
-  if(s.p!==s.e[0])under=under?!down||up:up;// 兩個牌子在同一格時，固定一上一下
+  const taken=v=>v>=W*H||v>=0&&(s.p.includes(v)||s.c===v||s.e.includes(v)),up=taken(c-W),down=taken(c+W),w=text.length*34+18;
+  if(!s.p.includes(s.e[0]))under=under?!down||up:up;// 兩個牌子在同一格時，固定一上一下
   const x=Math.min(896-w/2,Math.max(4+w/2,X(c)+50+dx));
   return`<g transform="translate(${x} ${Y(c)+(under?down?84:104:-32)})"><rect x="${-w/2}" y="-21" width="${w}" height="42" rx="10" fill="${hot?'#ffd12e':'#fff3dc'}" stroke="${hot?'#2e1833':'#6f6a78'}" stroke-width="${hot?5:3}"/><text y="12" font-size="34" text-anchor="middle" fill="#2e1833">${text}</text></g>`;
 }
+// 擠在同一格的人（雕像、睡著的清潔員、分頭行動的冒險者）各往旁邊讓一點。回傳每個人要往右移多少
+function spread(){
+  const at={},dx={};s.e.forEach((c,i)=>{dx['u'+i]=0;if(c!==OUT)(at[c]??=[]).push('u'+i)});s.p.forEach((c,k)=>{(at[c]??=[]).push('h'+k)});
+  for(const l of Object.values(at))l.forEach((id,n)=>dx[id]=(n-(l.length-1)/2)*[0,0,44,34,26][l.length]);
+  return dx;
+}
 function draw(){
-  put('uc',s.c,s.c>=0);put('uo',s.o,s.o>=0);const same=s.p===s.e[0]?0:s.nap&&s.p===s.e[1]?1:-1;put('up',s.p,true,same<0?0:22);
-  s.e.forEach((c,i)=>put('u'+i,c,c!==OUT,same===i?-22:0));
-  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('u1',s.nap?'cleaner-sleep':SYM[1]);look('u2','imp');const cash=s.rest&&!s.meet&&!s.pick;look('up',cash?'heroes-count':'heroes');
-  if(cash&&!s.over)play('up','heroes-count',320,true);else if(playing.up?.name==='heroes-count')stop('up');
+  put('uc',s.c,s.c>=0);put('uo',s.o,s.o>=0);const dx=spread();s.p.forEach((p,k)=>put('h'+k,p,true,dx['h'+k]));
+  s.e.forEach((c,i)=>put('u'+i,c,c!==OUT,dx['u'+i]));
+  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('u1',s.nap?'cleaner-sleep':SYM[1]);look('u2','imp');const cash=!G.SPLIT&&s.why[0]==='cash';foes.forEach(([id,art])=>look(id,cash?'heroes-count':art));
+  if(cash&&!s.over)play('h0','heroes-count',320,true);else if(playing.h0?.name==='heroes-count')stop('h0');
   $('seats').innerHTML=[0,1,2].filter(i=>s.e[i]===OUT).map((i,k)=>`<use href="#art-${SYM[i]}" x="${SEAT[k]}" y="-134" width="52" height="52"/>`).join('');
   let m='',t='';
   // 電腦：還沒用過的畫框，選到的人按得到就變黃，響的時候有波紋
@@ -454,7 +490,7 @@ function draw(){
     if(s.ring===i)m+=`<g class="ring">${[42,58,74].map(q=>`<circle cx="${X(i)+50}" cy="${Y(i)+34}" r="${q}"/>`).join('')}</g>`+pc(i,84);
   }
   // 地上的文件。冒險者撿的時候還散在他們腳邊
-  const mess=s.mess>=0?s.mess:s.pick?s.p:-1,litter=mess<0?'':`<g transform="translate(${X(mess)} ${Y(mess)})"><use href="#art-papers-floor" width="100" height="100"${tossed?' class="toss"':''}/></g>`;
+  const mess=s.mess>=0?s.mess:s.p[s.why.indexOf('pick')]??-1,litter=mess<0?'':`<g transform="translate(${X(mess)} ${Y(mess)})"><use href="#art-papers-floor" width="100" height="100"${tossed?' class="toss"':''}/></g>`;
   if(s.over||busy)m+=litter;else{
     if(s.c>=0)for(let i=0;i<W*H;i++)if(!G.wall(i)&&i!==s.c&&i!==EXIT&&G.D[i][s.c]<=G.SEE)m+=`<path d="M${X(i)+50} ${Y(i)+41}l9 9-9 9-9-9z" fill="#c98a12"/>`;
     if(sel>=0){const c=s.e[sel];if(c!==OUT){m+=`<rect x="${X(c)+5}" y="${Y(c)+5}" width="90" height="90" rx="14" fill="#fff" opacity=".75"/>`;
@@ -462,12 +498,15 @@ function draw(){
       const d=G.pushDir(s,sel);if(d>=0){const v=G.go(s.c,d);m+=`<rect x="${X(s.c)+4}" y="${Y(s.c)+4}" width="92" height="92" rx="12" fill="#ffd12e" stroke="#fff" stroke-width="5"/>`;t+=`<g transform="translate(${(X(s.c)+X(v))/2+50} ${(Y(s.c)+Y(v))/2+50}) rotate(${d*90})"><path d="M0-26L22 2H9v20H-9V2h-13z" fill="#fff" stroke="#2e1833" stroke-width="5" stroke-linejoin="round"/></g>`}
       if(sel===1&&G.drops(s,1))t+=tag(c,0,armed?'再點一次':'撒文件',false,armed)}}
     m+=litter;const r=G.heroes(s);
-    if(r.path.length){let a=s.p,p=`M${X(a)+50} ${Y(a)+50}`;for(const c of r.path)p+=`L${X(c)+50} ${Y(c)+50}`;const z=r.path[r.path.length-1],y=r.path.length>1?r.path[r.path.length-2]:a,g=Math.atan2(Y(z)-Y(y),X(z)-X(y))*180/Math.PI;
+    r.each.forEach((x,k)=>{if(!x.path.length)return;let a=s.p[k],p=`M${X(a)+50} ${Y(a)+50}`;for(const c of x.path)p+=`L${X(c)+50} ${Y(c)+50}`;const z=x.path[x.path.length-1],y=x.path.length>1?x.path[x.path.length-2]:a,g=Math.atan2(Y(z)-Y(y),X(z)-X(y))*180/Math.PI;
       m+=`<path d="${p}" fill="none" stroke="#c9213a" stroke-width="13" stroke-linecap="round" stroke-dasharray="4 24"/>`;t+=`<g transform="translate(${X(z)+50} ${Y(z)+50}) rotate(${g})"><path d="M-14-20L18 0-14 20z" fill="#c9213a" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>`;
-      if(r.caught>=0)t+=`<rect x="${X(z)+4}" y="${Y(z)+4}" width="92" height="92" rx="16" fill="none" stroke="#c9213a" stroke-width="9"/>`}
-    if(s.e[0]!==OUT&&G.statue(s))t+=tag(s.e[0],same?0:-22,'雕像',true);
+      if(x.caught>=0)t+=`<rect x="${X(z)+4}" y="${Y(z)+4}" width="92" height="92" rx="16" fill="none" stroke="#c9213a" stroke-width="9"/>`});
+    // 分頭行動時，每個人頭上的泡泡畫著他要去找誰
+    if(G.SPLIT)r.each.forEach((x,k)=>{if(x.rest||x.aim===null)return;const c=s.p[k],l=c%W===W-1||dx['h'+k]<0&&c%W?-1:1,bx=X(c)+50+dx['h'+k]+l*40,by=Y(c)-8,art=x.aim==='chest'?'chest':x.aim==='meet'?'prop-monitor':SYM[x.aim];
+      t+=`<g transform="translate(${bx} ${by})"><circle cx="${-l*20}" cy="27" r="6" fill="#fff" stroke="#2e1833" stroke-width="3"/><circle r="27" fill="#fff" stroke="#2e1833" stroke-width="4"/><use href="#art-${art}" x="-23" y="${x.aim==='meet'?-19:-24}" width="46" height="46"/></g>`});
+    if(s.e[0]!==OUT&&G.statue(s))t+=tag(s.e[0],dx.u0,'雕像',true);
     if(s.nap)t+=tag(s.e[1],0,'睡著了',true);
-    if(s.rest)t+=tag(s.p,same<0?0:22,s.meet?'開會中':s.pick?'撿文件':'數錢中',false);
+    s.p.forEach((p,k)=>{if(s.rest[k])t+=tag(p,dx['h'+k],{meet:'開會中',pick:'撿文件',cash:'數錢中'}[s.why[k]],false)});
   }
   $('marks').innerHTML=m;$('top').innerHTML=t;
   $('time').textContent=s.over&&s.over.type==='late'?'18:00':clock(s.t);
@@ -482,14 +521,14 @@ function draw(){
   forecast();
 }
 const canTap=c=>s.e.includes(c)||(sel>=0&&(G.reach(s,sel).has(c)||(c===s.c&&G.pushDir(s,sel)>=0)||G.presses(s,sel).has(c)))||G.calls(s).has(c);
-// 冒險者換目標時，頭上跳出驚嘆號。eye 是上次盯著誰；null 是沒有目標，undefined 是剛退回來，這次不跳
-let eye=null;
-function wow(){$('wow').innerHTML='<g><path d="M-11-66h22l-5 42H-6z"/><circle cy="-9" r="10"/></g>'}
+// 冒險者換目標時，頭上跳出驚嘆號。eye 是每一位上次盯著誰；裡面的 null 是沒有目標，整個是 undefined 表示剛退回來，這次不跳
+let eye=[];
+function wow(k){$('wow'+k).innerHTML='<g><path d="M-11-66h22l-5 42H-6z"/><circle cy="-9" r="10"/></g>'}
 function forecast(){
-  const box=$('end'),r=s.over||busy?null:G.heroes(s);
-  if(r){const now=r.rest?null:r.aim;if(eye===undefined)$('wow').innerHTML='';else if(now!==null&&now!==eye)wow();eye=now}
+  const box=$('end'),r=s.over||busy?null:G.heroes(s),x=r?.each[0];
+  if(r)eye=r.each.map((y,k)=>{const now=y.rest?null:y.aim;if(eye===undefined)$('wow'+k).innerHTML='';else if(now!==null&&now!==eye[k])wow(k);return now});
   box.className=r&&r.caught>=0?'warn':'';
-  $('next').textContent=!r?'':r.caught>=0?`${NAME[r.caught]}會被抓到！`:r.rest?`冒險者在${s.meet?'開會':s.pick?'撿文件':'數錢'}，不會動`:r.aim===null?'冒險者找不到人，不會動':'冒險者：'+(r.aim==='meet'?'去開會':r.opened?'打開寶箱':r.slip?'停下來撿文件':r.aim==='chest'?'走向寶箱':'追'+NAME[r.aim]);
+  $('next').textContent=!r?'':r.caught>=0?`${NAME[r.caught]}會被抓到！`:G.SPLIT?'冒險者：各走一格':x.rest?`冒險者在${{meet:'開會',pick:'撿文件',cash:'數錢'}[s.why[0]]}，不會動`:x.aim===null?'冒險者找不到人，不會動':'冒險者：'+(x.aim==='meet'?'去開會':x.opened?'打開寶箱':x.slip?'停下來撿文件':x.aim==='chest'?'走向寶箱':'追'+NAME[x.aim]);
 }
 const say=t=>{$('line').textContent=t;$('say').className=t.length>36?'long':''};
 // 點兩次哥布林就撒文件。armed 是已經點過一次；tossed 是剛撒下去，要播飛散的動作
@@ -502,7 +541,7 @@ const nextSel=()=>{armed=false;const can=i=>s.e[i]!==OUT&&s.m[i]>0&&!(i===1&&s.n
 // ---- 動作 ----
 async function act(i,dirs,rec=true){
   const id=run;if(rec)past.push(G.copy(s));busy=true;
-  const u='u'+i,ms=PACE[u];
+  const u='u'+i,ms=PACE(u);
   for(const d of dirs){const n=G.step(s,i,d);if(!n)break;const pushed=n.push>s.push,rang=n.rung&&!s.rung||n.used!==s.used,drop=n.bag<s.bag,woke=s.nap&&!n.nap;s=n;turn(u,[0,1,0,-1][d]);
     if(rang){stop(u);draw();say(G.CALLS?'總機：「請立刻來開會！」電腦響了，冒險者要過去看看。':`${NAME[i]}按下電腦，另一台響了：「請立刻來開會！」`);await wait(320);if(id!==run)return;break}
     if(drop){stop(u);tossed=true;draw();tossed=false;say('哥布林：「哎呀，手滑！」文件撒了一地。');await wait(400);if(id!==run)return;break}
@@ -513,13 +552,29 @@ async function act(i,dirs,rec=true){
   if(s.over)return finish();
   nextSel();draw();
 }
+// 一位（或一整隊）冒險者這回合做了什麼：要緊的程度（小的先說）、要說的話。why 是他這回合開始前停下來的原因
+function news(x,why,who,they){
+  if(x.met)return[0,`${who}：「開會？怎麼沒有人？」${they}坐下來等。`];
+  if(x.slip)return[1,`${who}：「這些文件是不是很重要？」${they}停下來撿。`];
+  if(x.opened)return[2,`${who}：「有寶箱！」${they}停下來數錢。`];
+  if(x.rest)return[3,why==='pick'?`${who}把文件疊好，又想起正事了。`:why==='meet'?`${who}發現會議取消了，又想起正事。`:`${who}數完錢，又想起正事了。`];
+  if(x.aim==='meet')return[4,`${who}：「有人叫${G.SPLIT?'我':'我們'}去開會！」`];
+  if(x.aim==='chest')return[5,`${who}：「前面有寶箱！」`];
+  return x.aim===null?[7,s.nap&&s.e[0]===OUT?'冒險者四處張望，只看到一朵蘑菇。':'冒險者四處張望，只看到一尊雕像。']:[6,'冒險者往前逼近。'];
+}
+let told=[];// 每位冒險者上回合說的話
 async function end(rec=true){
   if(busy||s.over)return;const id=run;if(rec)past.push(G.copy(s));
-  busy=true;const r=G.endTurn(s),old=G.copy(s);
-  for(const c of r.path){turn('up',X(c)-X(s.p));if(c!==s.p)play('up','heroes-walk',PACE.up/2,true);s=G.copy(old);s.p=c;if(c===old.c){s.c=-1;s.o=c;play('uo','chest-open',130,false)}draw();await wait(PACE.up);if(id!==run)return}
-  stop('up');if(!r.path.length)await wait(200);if(id!==run)return;
+  busy=true;const r=G.endTurn(s),old=G.copy(s),far=Math.max(0,...r.each.map(x=>x.path.length)),was=[...s.p];
+  // 三個人分頭走時，同時動，不用一個等一個
+  for(let n=0;n<far;n++){s=G.copy(old);s.p=[...was];
+    r.each.forEach((x,k)=>{const c=x.path[n],h='h'+k;if(c===undefined)return stop(h);turn(h,X(c)-X(was[k]));if(c!==was[k])play(h,foes[k][1]+'-walk',PACE(h)/2,true);s.p[k]=was[k]=c});
+    if(r.each.some((x,k)=>x.opened&&was[k]===old.c)){s.c=-1;s.o=old.c;play('uo','chest-open',130,false)}
+    draw();await wait(PACE('h0'));if(id!==run)return}
+  foes.forEach(f=>stop(f[0]));if(!far)await wait(200);if(id!==run)return;
   s=r.s;busy=false;if(s.over)return finish();
-  say(r.met?'冒險者：「開會？怎麼沒有人？」他們坐下來等。':r.slip?'冒險者：「這些文件是不是很重要？」他們停下來撿。':r.rest&&old.pick?'冒險者把文件疊好，又想起正事了。':r.rest&&old.meet?'冒險者發現會議取消了，又想起正事。':r.aim==='meet'?'冒險者：「有人叫我們去開會！」':r.opened?'冒險者：「有寶箱！」他們停下來數錢。':r.rest?(s.rest?'冒險者還在數錢。':'冒險者數完錢，又想起正事了。'):r.aim==='chest'?'冒險者：「前面有寶箱！」':r.aim===null?s.nap&&s.e[0]===OUT?'冒險者四處張望，只看到一朵蘑菇。':'冒險者四處張望，只看到一尊雕像。':'冒險者往前逼近。');
+  // 分頭行動時一次會發生好幾件事，只說最要緊的一件。同一個人剛說過的話往後排，換別人說
+  const talk=r.each.map((x,k)=>{const [rank,t]=news(x,old.why[k],G.SPLIT?FOE[k]:'冒險者',G.SPLIT?'他':'他們');return[told[k]===t?rank+9:rank,told[k]=t]});say(talk.sort((a,b)=>a[0]-b[0])[0][1]);
   if(s.e[0]!==OUT&&!G.statue(old))play('u0','golem-freeze',100,false);// 動過的石像，新回合開始時趕快裝回雕像
   sel=-1;nextSel();draw();
 }
@@ -543,11 +598,11 @@ try{solver=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';on
 function rescue(k){const b=$('or');if(!b)return;if(k<0||k===past.length-1){b.remove();return}
   b.disabled=false;b.textContent=`回到 ${clock(past[k].t)}，那時還有救`;b.onclick=()=>{run++;stat.undo++;eye=undefined;s=past[k];past.length=k;$('over').hidden=true;sel=-1;nextSel();say('回到最後一個還有救的時候。下一步換個走法。');draw()}}
 function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;eye=undefined;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
-function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=s.nap?2:1;armed=false;eye=null;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
+function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=s.nap?2:1;armed=false;eye=[];told=[];$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
 function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}${cleared(k)?'<i>✓</i>':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=`第 ${level+1} 關 ▾`}
 const ROAD=296;
 function road(){$('road').innerHTML=`<path d="M30-60H388" stroke="#6d4a72" stroke-width="16" stroke-linecap="round"/><g transform="translate(62 0)"><rect id="gone" x="0" y="-68" width="${ROAD}" height="16" fill="#d98242"/><path d="M0-60h-32" stroke="#d98242" stroke-width="16" stroke-linecap="round"/>${Array.from({length:G.LAST},(_,i)=>`<circle cx="${(i+1)*ROAD/G.LAST}" cy="-60" r="5.5"/>`).join('')}</g><path d="M402-52v-44" stroke="#fff3dc" stroke-width="5" stroke-linecap="round"/><rect x="390" y="-102" width="24" height="20" rx="5" fill="#fff3dc"/><path d="M396-92h12" stroke="#c9213a" stroke-width="6"/><use id="mini" href="#art-bus" x="27" y="-97" width="70" height="28"/>`}
-function load(k){level=k;G=GAMES[k];info=INFO[k];WHO[1]=SYM[1]=UNITS[3][1]=G.NAPS?'cleaner':G.CALLS?'bat':'goblin';[NAME[1],LINES[1],BYE[1]]=ONE[WHO[1]];crew();stat={undo:0,again:0};hinted=0;document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=![...e.dataset.need].some(c=>(G.MAP.join('')+(G.PAPERS?'*':'')+(G.PCS.length&&!G.CALLS?'m':'')).includes(c)));road();scene();levels();reset(false)}
+function load(k){level=k;G=GAMES[k];info=INFO[k];WHO[1]=SYM[1]=UNITS[3][1]=G.NAPS?'cleaner':G.CALLS?'bat':'goblin';[NAME[1],LINES[1],BYE[1]]=ONE[WHO[1]];foes=G.SPLIT?TRIO:SQUAD;crew();stat={undo:0,again:0};hinted=0;const has=[...G.MAP.join('')+(G.PAPERS?'*':'')+(G.PCS.length&&!G.CALLS?'m':'')],any=x=>!!x&&[...x].some(c=>has.includes(c));document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=!any(e.dataset.need)||any(e.dataset.not));road();scene();levels();reset(false)}
 async function show(){
   reset(false);demo=true;const id=run;draw();
   for(let k=0;k<LEVELS[level].demo.length;k++){for(const [i,d] of LEVELS[level].demo[k]){sel=i;await wait(200);if(id!==run)return;await act(i,[d],false);if(id!==run)return}
@@ -565,7 +620,7 @@ function arrow(d){
   if(p)act(sel,p);else if(s.e.includes(v)&&s.m[sel])say(`前面是${NAME[s.e.indexOf(v)]}，步數不夠，擠不過去。`);
 }
 
-$('hits').addEventListener('click',ev=>{const c=+ev.target.dataset.c;if(Number.isNaN(c)||busy||demo||s.over)return;const i=s.e.indexOf(c);if(i>=0)return pick(i);if(G.CALLS&&G.PCS.includes(c))return dial(c);if(sel<0)return;
+$('hits').addEventListener('click',ev=>{const c=+ev.target.dataset.c;if(Number.isNaN(c)||busy||demo||s.over)return;const i=s.e.indexOf(c);if(i>=0)return pick(i);if(G.SPLIT&&s.p.includes(c))return say(ABOUT[s.p.indexOf(c)]);if(G.CALLS&&G.PCS.includes(c))return dial(c);if(sel<0)return;
   if(c===s.c){const d=G.pushDir(s,sel);if(d>=0)return act(sel,[d]);return say(`要站在寶箱旁邊，而且另一邊是空的，才推得動。`)}
   if(G.PCS.includes(c)){const d=G.presses(s,sel).get(c);return d===undefined?say(noPress()):act(sel,[d])}
   const p=G.reach(s,sel).get(c);if(p)act(sel,p);else if(G.door(c)>=0)say(`這扇單向門只能往${'上右下左'[G.door(c)]}走。`)});
@@ -581,8 +636,8 @@ document.addEventListener('keydown',ev=>{if(ev.ctrlKey||ev.metaKey||ev.altKey||d
 
 // 動作圖寫在這段程式後面，等整頁讀完再放進場景
 addEventListener('DOMContentLoaded',films);
-function boot(d){load(INFO[d.level]?d.level:0);if(d.stat)stat=d.stat;hinted=d.hinted||0;draw();if((d.v===2||d.v===3)&&d.s&&!d.s.over){s=d.s;past=d.past||[];sel=-1;nextSel();draw()}}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>demo||busy?{v:3,level,stat,hinted}:{v:3,level,s,past,stat,hinted});
+function boot(d){load(INFO[d.level]?d.level:0);if(d.stat)stat=d.stat;hinted=d.hinted||0;draw();if(d.v===4&&d.s&&!d.s.over){s=d.s;past=d.past||[];sel=-1;nextSel();draw()}}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>demo||busy?{v:4,level,stat,hinted}:{v:4,level,s,past,stat,hinted});
 hot?.ready?hot.ready(d=>boot(d||{})):boot(hot?.data||{});
 }
 </script>

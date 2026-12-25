@@ -13,7 +13,8 @@ LEVELS.forEach((level,k)=>{
   test(n+'地圖大小對，每種角色各一個，出口在右上角，沒有總機的關卡電腦兩台一組',()=>{
     assert.equal(level.map.length,G.H);assert.ok(level.map.every(r=>r.length===G.W));
     const count=ch=>level.map.join('').split(ch).length-1;
-    for(const ch of 'GIPX')assert.equal(count(ch),1,ch);
+    for(const ch of 'GIX')assert.equal(count(ch),1,ch);
+    assert.ok(count('P')===1&&!/[KWA]/.test(level.map.join(''))||count('P')===0&&[...'KWA'].every(ch=>count(ch)===1),'冒險者是一整隊，或是騎士、法師、弓箭手各一個');
     assert.equal(count('B')+count('Z')+count('V'),1,'哥布林、清潔員和總機只會有一個');
     assert.ok(count('C')<=1);assert.ok(G.CALLS?count('M')>=1&&count('M')<=3:[0,2].includes(count('M')));
     for(const pc of G.PCS)assert.ok([0,1,2,3].some(d=>G.go(pc,d)>=0),'電腦旁邊要站得了人');
@@ -29,7 +30,7 @@ LEVELS.forEach((level,k)=>{
     const wall=[...Array(G.W*G.H).keys()].find(G.wall);
     for(let i=0;i<3;i++)for(let c=0;c<G.W*G.H;c++){if(G.wall(c)||c===G.EXIT||G.D[c][G.EXIT]===99)continue;
       const e=[G.OUT,G.OUT,G.OUT];e[i]=c;let cur=new Set([c]),turns=0,done=false;const seen=new Set(cur);
-      while(!done){turns++;const next=new Set();for(const x of cur)for(const v of G.reach({...G.start(),nap:false,e:e.map((y,k)=>k===i?x:y),c:-1,p:wall},i).keys()){if(v===G.EXIT)done=true;if(!seen.has(v)){seen.add(v);next.add(v)}}cur=next}
+      while(!done){turns++;const next=new Set();for(const x of cur)for(const v of G.reach({...G.start(),nap:false,e:e.map((y,k)=>k===i?x:y),c:-1,p:[wall]},i).keys()){if(v===G.EXIT)done=true;if(!seen.has(v)){seen.add(v);next.add(v)}}cur=next}
       assert.equal(G.need({...G.start(),e},i),turns,`${i} 從 ${c}`)}
   });
   test(n+'照示範走，從頭到尾都不會寫「趕不上」',()=>{
@@ -50,7 +51,7 @@ test('第 1 關：完全不推寶箱就過不了',()=>{
     cur=[...next.values()].filter(s=>s.e.every((x,i)=>x===G.OUT||Math.ceil(G.D[x][G.EXIT]/G.SPEED[i])<=G.LAST-t))}
 });
 test('石像沒動不會被抓，動了就會',()=>{
-  const s={...G.start(),e:[at(0,4),G.OUT,at(5,0)],p:at(0,3)};
+  const s={...G.start(),e:[at(0,4),G.OUT,at(5,0)],p:[at(0,3)]};
   assert.equal(G.heroes(s).caught,-1);assert.equal(G.heroes(G.step(s,0,1)).caught,0);
 });
 test('可以擠過同事，但不能停在同一格',()=>{
@@ -76,15 +77,15 @@ test('單向門只能順著箭頭走',()=>{
   assert.equal(T.D[at(0,2)][at(0,4)],2);assert.equal(T.D[at(0,4)][at(0,2)],99);
 });
 test('冒險者不能逆著單向門追人',()=>{
-  const s={...T.start(),e:[T.OUT,at(0,2),T.OUT],p:at(0,4),c:-1},r=T.heroes(s);
-  assert.equal(r.caught,-1);assert.equal(r.s.p,at(0,4));assert.equal(r.aim,null);
+  const s={...T.start(),e:[T.OUT,at(0,2),T.OUT],p:[at(0,4)],c:-1},r=T.heroes(s);
+  assert.equal(r.caught,-1);assert.equal(r.s.p[0],at(0,4));assert.equal(r.each[0].aim,null);
 });
 test('寶箱可以順著推過單向門，不能逆著推',()=>{
-  const s={...T.start(),e:[T.OUT,T.OUT,at(0,1)],p:at(2,8),c:at(0,2)},n=T.step(s,2,1);assert.equal(n.c,at(0,3));
+  const s={...T.start(),e:[T.OUT,T.OUT,at(0,1)],p:[at(2,8)],c:at(0,2)},n=T.step(s,2,1);assert.equal(n.c,at(0,3));
   assert.equal(T.step({...s,e:[T.OUT,T.OUT,at(0,5)],c:at(0,4)},2,3),null);
 });
 test('寶箱推到走不過去的地方，冒險者就放棄',()=>{
-  const s={...T.start(),e:[T.OUT,at(0,6),T.OUT],p:at(0,5),c:at(0,2),seen:true},r=T.heroes(s);
+  const s={...T.start(),e:[T.OUT,at(0,6),T.OUT],p:[at(0,5)],c:at(0,2),seen:true},r=T.heroes(s);
   assert.equal(r.s.seen,false);assert.equal(r.caught,1);
 });
 test('第 2 關：不走單向門就過不了',()=>{
@@ -102,16 +103,16 @@ test('按電腦會用掉剩下的步數，另一台會響，而且只能按一�
   assert.equal(M.step({...s,m:[1,0,3]},1,2),null,'沒有步數就不能按');
 });
 test('冒險者聽到電腦響就先去開會，不追人也不理寶箱，到了停一回合',()=>{
-  let s={...M.start(),e:alone(2,at(2,2)),p:at(2,5),c:at(2,3),seen:true,ring:at(5,7),rung:true};
-  let r=M.heroes(s);assert.equal(r.aim,'meet');assert.equal(r.s.p,at(2,7));assert.equal(r.caught,-1);
-  r=M.heroes(r.s);assert.equal(r.s.p,at(4,7));assert.ok(r.met&&r.s.meet);assert.equal(r.s.ring,-1);assert.equal(r.s.rest,1);
-  r=M.heroes(r.s);assert.ok(r.rest);assert.equal(r.path.length,0);assert.equal(r.s.meet,false);
+  let s={...M.start(),e:alone(2,at(2,2)),p:[at(2,5)],c:at(2,3),seen:true,ring:at(5,7),rung:true};
+  let r=M.heroes(s);assert.equal(r.each[0].aim,'meet');assert.equal(r.s.p[0],at(2,7));assert.equal(r.caught,-1);
+  r=M.heroes(r.s);assert.equal(r.s.p[0],at(4,7));assert.ok(r.each[0].met&&r.s.why[0]==='meet');assert.equal(r.s.ring,-1);assert.equal(r.s.rest[0],1);
+  r=M.heroes(r.s);assert.ok(r.each[0].rest);assert.equal(r.each[0].path.length,0);assert.equal(r.s.why[0],'');
 });
 test('去開會的路上有人擋著，還是會被抓',()=>{
-  const s={...M.start(),e:alone(2,at(2,6)),p:at(2,5),ring:at(5,7),rung:true};assert.equal(M.heroes(s).caught,2);
+  const s={...M.start(),e:alone(2,at(2,6)),p:[at(2,5)],ring:at(5,7),rung:true};assert.equal(M.heroes(s).caught,2);
 });
 test('已經站在響的電腦旁邊，就當場開會；走不到的電腦不理它',()=>{
-  const s={...M.start(),e:alone(1,at(0,3)),p:at(4,7),ring:at(5,7),rung:true},r=M.heroes(s);assert.ok(r.met);assert.equal(r.path.length,0);
+  const s={...M.start(),e:alone(1,at(0,3)),p:[at(4,7)],ring:at(5,7),rung:true},r=M.heroes(s);assert.ok(r.each[0].met);assert.equal(r.each[0].path.length,0);
   const T=makeGame({last:9,map:['GBIP....X','#########','........C','##M######','.........','######M##','.........']}),x=T.heroes({...T.start(),e:[T.OUT,at(0,2),T.OUT],ring:at(3,2),rung:true});
   assert.equal(x.s.ring,-1);assert.equal(x.caught,1);
 });
@@ -134,8 +135,8 @@ test('只有哥布林能撒文件，用掉一步，還能接著走，整關一�
 test('沒有文件的關卡不能撒',()=>{for(const g of GAMES)if(!g.PAPERS)assert.ok(!g.drops(g.start(),1))});
 test('冒險者踩到文件就停下來撿，停一回合，撿完文件就沒了',()=>{
   const s={...F.start(),e:[F.OUT,at(2,3),F.OUT],c:-1,mess:at(2,1),bag:0};
-  let r=F.heroes(s);assert.ok(r.slip);assert.equal(r.s.p,at(2,1));assert.equal(r.path.length,1);assert.equal(r.caught,-1);assert.ok(r.s.pick);assert.equal(r.s.mess,-1);
-  r=F.heroes(r.s);assert.ok(r.rest);assert.equal(r.path.length,0);assert.equal(r.s.pick,false);
+  let r=F.heroes(s);assert.ok(r.each[0].slip);assert.equal(r.s.p[0],at(2,1));assert.equal(r.each[0].path.length,1);assert.equal(r.caught,-1);assert.equal(r.s.why[0],'pick');assert.equal(r.s.mess,-1);
+  r=F.heroes(r.s);assert.ok(r.each[0].rest);assert.equal(r.each[0].path.length,0);assert.equal(r.s.why[0],'');
   assert.equal(F.heroes(r.s).caught,1,'撿完會繼續追');
 });
 test('哥布林還站在文件上，冒險者走到一樣會抓到他',()=>{
@@ -160,8 +161,8 @@ test('隔著牆不會吵醒清潔員',()=>{
   const s={...Z.start(),e:[at(0,0),at(0,4),at(2,5)]};assert.ok(Z.step(s,2,3).nap);
 });
 test('冒險者不追也不抓睡著的清潔員，醒了就會追',()=>{
-  const s={...Z.start(),e:[Z.OUT,at(2,2),at(2,6)]},r=Z.heroes(s);assert.equal(r.aim,2);assert.equal(r.caught,-1);assert.equal(r.s.p,at(2,2),'可以從他旁邊擠過去');
-  assert.equal(Z.heroes({...s,nap:false}).caught,1);assert.equal(Z.heroes({...s,e:[Z.OUT,at(2,2),Z.OUT]}).aim,null);
+  const s={...Z.start(),e:[Z.OUT,at(2,2),at(2,6)]},r=Z.heroes(s);assert.equal(r.each[0].aim,2);assert.equal(r.caught,-1);assert.equal(r.s.p[0],at(2,2),'可以從他旁邊擠過去');
+  assert.equal(Z.heroes({...s,nap:false}).caught,1);assert.equal(Z.heroes({...s,e:[Z.OUT,at(2,2),Z.OUT]}).each[0].aim,null);
 });
 test('有哥布林的關卡沒有人在睡覺',()=>{GAMES.forEach((g,k)=>assert.equal(g.start().nap,LEVELS[k].map.join('').includes('Z')))});
 test('第 5 關：清潔員最晚第 7 回合要醒，跟提示寫的一樣',()=>{
@@ -181,8 +182,8 @@ test('總機在哪裡都能讓電腦響，用掉剩下的步數，每台一次',
 });
 test('有總機的關卡，站在電腦旁邊也按不響',()=>{const s=V.start();for(let i=0;i<3;i++)assert.equal(V.presses(s,i).size,0);assert.equal(V.step(s,1,2),null)});
 test('總機打的電話，冒險者會過去開會，停一回合，之後還能打別台',()=>{
-  let s=V.step(V.start(),1,CALL+2);let r=V.endTurn(s);assert.equal(r.aim,'meet');assert.equal(r.s.p,at(2,6));
-  r=V.endTurn(r.s);r=V.endTurn(r.s);assert.equal(r.s.p,at(4,7));assert.ok(r.met);assert.equal(r.s.ring,-1);assert.equal(r.s.rest,1);
+  let s=V.step(V.start(),1,CALL+2);let r=V.endTurn(s);assert.equal(r.each[0].aim,'meet');assert.equal(r.s.p[0],at(2,6));
+  r=V.endTurn(r.s);r=V.endTurn(r.s);assert.equal(r.s.p[0],at(4,7));assert.ok(r.each[0].met);assert.equal(r.s.ring,-1);assert.equal(r.s.rest[0],1);
   assert.deepEqual([...V.calls(r.s).keys()],[at(1,1),at(5,4)]);
 });
 test('沒有總機的關卡不能打電話',()=>{for(const g of GAMES)if(!g.CALLS)assert.equal(g.calls(g.start()).size,0)});

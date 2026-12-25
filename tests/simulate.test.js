@@ -9,7 +9,7 @@ test('同一個種子結果一樣，而且每局都有結果',()=>{
   assert.equal(a.win+a.late+a.caught.reduce((x,y)=>x+y),50);
 });
 test('不亂走時，哥布林會等石像讓路再躲開',()=>{
-  const s={...G.start(),t:3,e:[at(0,5),at(0,3),at(3,2)],p:at(0,2)};
+  const s={...G.start(),t:3,e:[at(0,5),at(0,3),at(3,2)],p:[at(0,2)]};
   assert.equal(G.heroes(s).caught,1,'這個局面要先有危險');
   for(let seed=1;seed<=50;seed++)assert.equal(G.heroes(playTurn(G,s,0,random(seed))).caught,-1,`種子 ${seed} 沒躲開`);
 });
