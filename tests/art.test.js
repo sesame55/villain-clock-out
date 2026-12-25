@@ -6,7 +6,7 @@ const art=JSON.parse(html.match(/<script id="art" type="application\/json">([\s\
 
 test('遊戲、交接文件和換圖工具的圖片清單一致',()=>{
   const names=text=>[...new Set(text)].sort();
-  const doc=names([...read('docs/美術交接.md').matchAll(/^\| `([a-z-]+)\.png` \|/gm)].map(m=>m[1]));
+  const doc=names([...read('docs/美術交接.md').matchAll(/^\| `([a-z-]+)\.png` \|/gm)].map(m=>m[1]).filter(n=>!n.startsWith('anim-')));// 動作分解圖還沒有播放的程式
   const py=read('tools/art.py'),tool=names([...[...py.matchAll(/^ {4}'([a-z-]+)': /gm)].map(m=>m[1]),'skyline',...['win','late','golem','goblin','imp'].map(k=>'end-'+k)]);
   assert.deepEqual(doc,slots);assert.deepEqual(tool,slots);
 });

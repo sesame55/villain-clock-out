@@ -31,8 +31,9 @@
 | `tests/art.test.js` | 檢查圖片清單有沒有對上 |
 | `tools/art.py` | 把 `art/` 的原圖放進遊戲。需要 Python 3 和 Pillow |
 | `docs/設計紀錄.md` | 規則為什麼長這樣、試玩回饋、還沒做的事 |
-| `docs/美術交接.md` | 給 ChatGPT 的美術規格：要畫哪些圖、尺寸、怎麼交 |
-| `docs/美術參考/` | 目前畫面和角色的參考圖 |
+| `docs/美術交接.md` | Claude 和 ChatGPT 共用的交接文件：進度、造型、圖片清單、規格和往來紀錄 |
+| `docs/美術參考/` | 目前畫面、暫用圖和手機大小的檢查圖 |
+| `art/` | 美術原圖，來源記在 `art/來源.md` |
 | `AGENTS.md` | 給 AI 協作者的規則 |
 
 ## 檢查
@@ -75,5 +76,6 @@ python3 tools/art.py
 ## 來源與授權
 
 - 構想：`game-dev-notes` 的 0038，由 ChatGPT 提案；規則調整、程式和 SVG 圖由 Claude 製作。
+- 美術原圖：ChatGPT ImageGen 生成，提示文字記在 `art/來源.md`。目前只有定裝圖，還沒放進遊戲。
 - 字型：[Huninn](https://fonts.google.com/specimen/Huninn)，從 Google Fonts 載入，沒有放進儲存庫。
 - 本專案授權：未註明。
