@@ -62,7 +62,7 @@ node tools/simulate.js 舊版.html
 
 ## 換圖
 
-現在畫面上的都是程式畫的暫用圖。把美術原圖照 [`docs/美術交接.md`](docs/美術交接.md) 的檔名放進 `art/`，再執行：
+角色和寶箱已經換成正式的美術，桌面擺設、城市和公車還是程式畫的暫用圖。把美術原圖照 [`docs/美術交接.md`](docs/美術交接.md) 的檔名放進 `art/`，再執行：
 
 ```
 pip install pillow
@@ -75,7 +75,7 @@ python3 tools/art.py
 
 ## 來源與授權
 
-- 構想：`game-dev-notes` 的 0038，由 ChatGPT 提案；規則調整、程式和 SVG 圖由 Claude 製作。
-- 美術原圖：ChatGPT ImageGen 生成，提示文字記在 `art/來源.md`。目前只有定裝圖，還沒放進遊戲。
+- 構想：`game-dev-notes` 的 0038，由 ChatGPT 提案；規則調整、程式和 SVG 暫用圖由 Claude 製作。
+- 美術原圖：ChatGPT ImageGen 生成，提示文字記在 `art/來源.md`。角色、寶箱和哥布林走路已經放進遊戲；定裝圖只供參考。
 - 字型：[Huninn](https://fonts.google.com/specimen/Huninn)，從 Google Fonts 載入，沒有放進儲存庫。
 - 本專案授權：未註明。
