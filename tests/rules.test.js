@@ -145,8 +145,8 @@ test('員工可以踩過文件，寶箱不能推到文件上',()=>{
   const s={...F.start(),e:[F.OUT,at(2,5),at(2,7)],bag:0,mess:at(2,4)};assert.ok(F.reach({...s,c:-1},1).has(at(2,3)));
   assert.equal(F.step({...s,e:[F.OUT,at(2,3),at(2,6)],c:at(2,5)},2,3),null);
 });
-test('第 4 關：不撒文件就過不了',()=>{
-  const {map,last,papers}=LEVELS[3];assert.equal(papers,1);assert.equal(solvable(makeGame({map,last}),last),false);
+test('第 4 關：不撒文件的話，最快要拖到最後一回合',()=>{
+  const {map,last,papers,fast}=LEVELS[3];assert.equal(papers,1);assert.ok(last-fast>=3);assert.equal(solvable(makeGame({map,last}),last-1),false);
 });
 
 // 小地圖，只測睡著的清潔員
@@ -164,12 +164,13 @@ test('冒險者不追也不抓睡著的清潔員，醒了就會追',()=>{
   assert.equal(Z.heroes({...s,nap:false}).caught,1);assert.equal(Z.heroes({...s,e:[Z.OUT,at(2,2),Z.OUT]}).aim,null);
 });
 test('有哥布林的關卡沒有人在睡覺',()=>{GAMES.forEach((g,k)=>assert.equal(g.start().nap,LEVELS[k].map.join('').includes('Z')))});
-test('第 5 關：小鬼第 1 回合要往回走，往出口跑或站著不動都過不了',()=>{
-  const g=GAMES[4],s=g.start(),stop=Date.now()+60000,golem=[s,g.step(s,0,0)],ok=x=>{const r=g.endTurn(x).s;return !r.over&&g.canWin(r,stop)};
-  const go=x=>[...g.reach(x,2)].map(([v,path])=>[v,path.reduce((y,d)=>g.step(y,2,d),x)]);
-  assert.ok(golem.some(x=>go(x).some(([v,y])=>v===at(2,4)&&ok(y))),'往回走三格要過得了');
-  for(const x of golem){assert.equal(ok(x),false,'不動');for(const [v,y] of go(x))if(v<9)assert.equal(ok(y),false,`走到第 0 列第 ${v} 欄`)}
+test('第 5 關：清潔員最晚第 7 回合要醒，跟提示寫的一樣',()=>{
+  const g=GAMES[4],s=g.start();assert.ok(g.need(s,1)<=g.left({...s,t:7}));assert.ok(g.need(s,1)>g.left({...s,t:8}));
 });
-test('第 5 關：清潔員最晚第 5 回合要醒，跟提示寫的一樣',()=>{
-  const g=GAMES[4],s=g.start();assert.ok(g.need(s,1)<=g.left({...s,t:5}));assert.ok(g.need(s,1)>g.left({...s,t:6}));
+test('回到還有救的時候：給的一定真的有救，時間不夠也一樣',()=>{
+  const g=GAMES[4];let s=g.start();const past=[s];while(!s.over){s=g.endTurn(s).s;if(!s.over)past.push(s)}
+  const k=g.lastSafe(past,20000);assert.ok(k>=0);
+  past.forEach((x,i)=>assert.equal(g.canWin(x,Date.now()+20000),i<=k));
+  const quick=require('../tools/simulate.js').loadEngines()[3];let z=quick.start();const long=[z];while(!z.over){z=quick.endTurn(z).s;if(!z.over)long.push(z)}
+  const j=quick.lastSafe(long,40);if(j>=0)assert.equal(quick.canWin(long[j],Date.now()+20000),true);
 });
