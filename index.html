@@ -24,7 +24,9 @@ main{--pad:6px;height:100%;padding:8px;display:grid;gap:8px;grid-template:"head"
 #fit{grid-area:fit;container-type:size;display:grid;place-items:center}
 #stage{position:relative;background:var(--deep);border-radius:16px;padding:var(--pad);box-shadow:0 5px 0 #b8652f;width:min(100cqw,calc((100cqh - 2*var(--pad))*900/880 + 2*var(--pad)))}
 #board{display:block;width:100%;height:auto;border-radius:11px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#pips rect{fill:#6d4a72}#pips .used{fill:#d98242}#pips .now{fill:var(--bus)}
+#left{fill:#fff}#road circle{fill:#fff3dc}#road circle.used{fill:#8a4a1c}
+.hurry #left{fill:#ffb09c}.hurry #road circle:not(.used){fill:#ff8d74}
+#mini,#gone{transition:transform .7s ease-in-out}
 .ring circle{fill:none;stroke:#ffd12e;stroke-width:7;animation:ring 1s ease-out infinite}.ring circle:nth-child(2){animation-delay:.15s}.ring circle:nth-child(3){animation-delay:.3s}@keyframes ring{0%{opacity:0}30%{opacity:1}100%{opacity:.15}}@media(prefers-reduced-motion:reduce){.ring circle{animation:none}}
 .u{transition:transform var(--t) linear}
 .tap{cursor:pointer}
@@ -100,7 +102,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
   #say,#say.long{font-size:19px;height:calc(4.2*19px + 24px)}#acts #end{min-height:80px}#end b{font-size:27px}#next{font-size:18px}#crew{font-size:19px}#crew small{font-size:15px}
 }
 @media(orientation:landscape) and (max-height:559px){#card{max-width:620px;grid-template-columns:1fr 1fr;align-items:center}#card>*{grid-column:1}#card>#os,#card>#oa{grid-column:2}#os{grid-row:1/3}#oa{grid-row:3}#pic{grid-row:3}#card h2{font-size:26px}}
-@media(prefers-reduced-motion:reduce){.u,#bus{transition:none}}
+@media(prefers-reduced-motion:reduce){.u,#bus,#mini,#gone{transition:none}}
 </style>
 </head>
 <body>
@@ -130,7 +132,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
         <!-- 結局插圖沒有暫用圖，空的就不顯示 -->
         <symbol id="art-end-win" viewBox="0 0 300 200"></symbol><symbol id="art-end-late" viewBox="0 0 300 200"></symbol><symbol id="art-end-golem" viewBox="0 0 300 200"></symbol><symbol id="art-end-goblin" viewBox="0 0 300 200"></symbol><symbol id="art-end-imp" viewBox="0 0 300 200"></symbol>
       </defs>
-      <g id="back"></g><g id="marks"></g><g id="doors"></g><g id="hud"><rect x="12" y="-160" width="408" height="102" rx="18" fill="#2a1530" opacity=".93"/><text id="time" x="30" y="-99" font-size="58" fill="#ffd12e"></text><text id="left" x="402" y="-102" font-size="32" text-anchor="end" fill="#fff"></text><g id="pips"></g></g><g id="units"></g><g id="top"></g><g id="hits"></g>
+      <g id="back"></g><g id="marks"></g><g id="doors"></g><g id="hud"><rect x="12" y="-160" width="408" height="116" rx="18" fill="#2a1530" opacity=".93"/><text id="time" x="28" y="-108" font-size="54" fill="#ffd12e"></text><text id="left" x="404" y="-111" font-size="32" text-anchor="end"></text><g id="road"></g></g><g id="units"></g><g id="top"></g><g id="hits"></g>
     </svg>
     <div id="over" hidden><div id="card" role="dialog" aria-labelledby="ot"><div id="pic" aria-hidden="true"></div><h2 id="ot"></h2><p id="ob"></p><dl id="os"></dl><div id="oa"></div></div></div>
   </div></div>
@@ -397,8 +399,11 @@ function draw(){
   }
   $('marks').innerHTML=m;$('top').innerHTML=t;
   $('time').textContent=s.over&&s.over.type==='late'?'18:00':clock(s.t);
-  $('left').textContent=s.over?'':`還剩 ${G.LAST-s.t+1} 回合`;
-  [...$('pips').children].forEach((e,i)=>e.setAttribute('class',i<s.t-1?'used':i===s.t-1?'now':''));
+  // 小公車每回合往站牌開一格，前面還有幾個點就是還剩幾回合
+  const rest=s.over&&s.over.type==='late'?0:G.LAST-s.t+1,at=G.LAST-rest;
+  $('left').textContent=s.over?'':rest===1?'最後一回合':`還剩 ${rest} 回合`;$('hud').setAttribute('class',rest<4?'hurry':'');
+  $('mini').style.transform=`translateX(${at*ROAD/G.LAST}px)`;$('gone').style.transform=`scaleX(${at/G.LAST})`;
+  $('road').querySelectorAll('circle').forEach((e,i)=>e.setAttribute('class',i<at?'used':''));
   for(let i=0;i<3;i++){const out=s.e[i]===OUT;$('w'+i).setAttribute('aria-pressed',sel===i);$('w'+i).disabled=out;$('n'+i).textContent=out?'上車了':`每回合 ${G.SPEED[i]} 步`;$('d'+i).innerHTML=out?'':Array.from({length:G.SPEED[i]},(_,k)=>`<b class="${k<s.m[i]?'':'off'}"></b>`).join('')}
   $('undo').disabled=!past.length||busy||demo;$('end').disabled=busy||demo||!!s.over;$('hint').textContent=hinted<info.hint.length?`提示 ${hinted}/${info.hint.length}`:'看示範';$('hint').disabled=busy||demo;
   document.querySelectorAll('#hits rect').forEach(e=>e.classList.toggle('tap',!busy&&!demo&&canTap(+e.dataset.c)));
@@ -438,7 +443,7 @@ async function end(rec=true){
 }
 function finish(){
   stopAll();sel=-1;draw();const o=s.over,win=o.type==='win';
-  if(win)$('bus').style.transform='translateX(420px)';
+  if(win||o.type==='late')$('bus').style.transform='translateX(420px)';
   $('ot').textContent=win?'準時下班！':o.type==='late'?'末班車開走了':`${NAME[o.who]}被抓去加班`;
   const end='art-end-'+(win?'win':o.type==='late'?'late':['golem','goblin','imp'][o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
   let best=null;if(win&&!demo){try{best=+localStorage.getItem(bestKey(level))||99;best=Math.min(best,s.t);localStorage.setItem(bestKey(level),best)}catch{best=s.t}}
@@ -447,7 +452,7 @@ function finish(){
   $('os').innerHTML=rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   $('oa').innerHTML=(win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':''))+(win&&!demo&&INFO[level+1]?'<button class="go" id="on">下一關</button><button id="oz">再玩一次</button>':`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`);levels();
   if(!win&&solver)solver.postMessage({run,level,past});
-  setTimeout(()=>{if(!s.over)return;$('over').hidden=false;$('over').querySelector('button').focus({preventScroll:true})},win&&!calm?1100:450);
+  setTimeout(()=>{if(!s.over)return;$('over').hidden=false;$('over').querySelector('button').focus({preventScroll:true})},(win||o.type==='late')&&!calm?1100:450);
 }
 let solver=null;
 try{solver=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';onmessage=e=>postMessage({run:e.data.run,k:GAMES[e.data.level].lastSafe(e.data.past,6000)})'],{type:'text/javascript'})));solver.onmessage=e=>{if(e.data.run===run&&s.over)rescue(e.data.k)};solver.onerror=()=>rescue(-1)}catch{solver=null}
@@ -456,7 +461,9 @@ function rescue(k){const b=$('or');if(!b)return;if(k<0||k===past.length-1){b.rem
 function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
 function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=1;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
 function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}${cleared(k)?' ✓':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=`第 ${level+1} 關 ▾`}
-function load(k){level=k;G=GAMES[k];info=INFO[k];stat={undo:0,again:0};hinted=0;document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=![...e.dataset.need].some(c=>G.MAP.join('').includes(c)));const w=(372+6)/G.LAST;$('pips').innerHTML=Array.from({length:G.LAST},(_,i)=>`<rect x="${30+i*w}" y="-82" width="${w-6}" height="13" rx="5"/>`).join('');scene();levels();reset(false)}
+const ROAD=296;
+function road(){$('road').innerHTML=`<path d="M30-60H388" stroke="#6d4a72" stroke-width="16" stroke-linecap="round"/><g transform="translate(62 0)"><rect id="gone" x="0" y="-68" width="${ROAD}" height="16" fill="#d98242"/><path d="M0-60h-32" stroke="#d98242" stroke-width="16" stroke-linecap="round"/>${Array.from({length:G.LAST},(_,i)=>`<circle cx="${(i+1)*ROAD/G.LAST}" cy="-60" r="5.5"/>`).join('')}</g><path d="M402-52v-44" stroke="#fff3dc" stroke-width="5" stroke-linecap="round"/><rect x="390" y="-102" width="24" height="20" rx="5" fill="#fff3dc"/><path d="M396-92h12" stroke="#c9213a" stroke-width="6"/><use id="mini" href="#art-bus" x="27" y="-97" width="70" height="28"/>`}
+function load(k){level=k;G=GAMES[k];info=INFO[k];stat={undo:0,again:0};hinted=0;document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=![...e.dataset.need].some(c=>G.MAP.join('').includes(c)));road();scene();levels();reset(false)}
 async function show(){
   reset(false);demo=true;const id=run;draw();
   for(let k=0;k<LEVELS[level].demo.length;k++){for(const [i,d] of LEVELS[level].demo[k]){sel=i;await wait(200);if(id!==run)return;await act(i,[d],false);if(id!==run)return}
