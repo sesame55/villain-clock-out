@@ -33,6 +33,7 @@ main{--pad:6px;height:100%;padding:8px;display:grid;gap:8px;grid-template:"head"
 .wow>g{transform-box:fill-box;transform-origin:50% 100%;animation:wow 1.3s ease-out both}
 @keyframes wow{0%{transform:translateY(26px) scale(.2)}14%{transform:translateY(-12px) scale(1.25)}26%{transform:none}38%{transform:translateY(-6px)}48%,85%{transform:none;opacity:1}100%{transform:none;opacity:0}}
 .pow{transform-box:fill-box;transform-origin:50% 50%;animation:pow .6s ease-in-out infinite alternate}@keyframes pow{from{transform:scale(.75) rotate(-8deg)}to{transform:scale(1.05) rotate(8deg)}}@media(prefers-reduced-motion:reduce){.pow{animation:none}}
+.nudge{animation:nudge .5s ease-in-out 3}@keyframes nudge{50%{transform:scale(1.04);box-shadow:0 0 0 5px #fff,0 4px 0 #b98709}}@media(prefers-reduced-motion:reduce){.nudge{animation:none;outline:4px solid #fff}}
 .toss{transform-box:fill-box;transform-origin:50% 60%;animation:toss .4s ease-out}@keyframes toss{from{transform:translateY(-34px) rotate(-70deg) scale(.3)}60%{transform:rotate(8deg) scale(1.12)}}@media(prefers-reduced-motion:reduce){.toss{animation:none}}
 @media(prefers-reduced-motion:reduce){.wow>g{animation:wow0 1.3s steps(1) both}@keyframes wow0{100%{opacity:0}}}
 .tap{cursor:pointer}
@@ -89,8 +90,9 @@ h1{font-size:18px;flex:1;white-space:nowrap}
 #oa{display:flex;gap:8px;flex-wrap:wrap}
 #pic:empty{display:none}
 #pic svg{display:block;width:100%;max-height:clamp(60px,calc(var(--h) - 475px),calc(var(--h)*.3));border-radius:10px}
-#card button,dialog .close{flex:1 1 120px;background:var(--plum);color:#fff;padding:0 12px}
-#card button.go,dialog .close{background:var(--bus);color:var(--ink)}
+#card button,dialog .close,.pair button{flex:1 1 120px;background:var(--plum);color:#fff;padding:0 12px}
+#card button.go,.pair .go,dialog .close{background:var(--bus);color:var(--ink)}
+.pair{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pair+.close{background:#ffc48a}#tip{min-height:2.8em;line-height:1.4}
 dialog{border:0;border-radius:18px;background:var(--paper);color:var(--ink);padding:16px 18px;width:min(560px,calc(100vw - 20px));max-width:none;max-height:calc(var(--h) - 20px);box-shadow:0 6px 0 #14081a}
 dialog::backdrop{background:#2a1530b8}
 dialog h2{font-size:22px;margin-bottom:6px}
@@ -191,6 +193,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
       <li data-need="*">哥布林可以把文件撒在腳下：點他兩次就會撒。用掉一步，還能接著走，整關只能撒一次。冒險者踩到會停下來撿，要停一回合。</li>
       <li data-need="^&gt;v&lt;">單向門只能順著箭頭走，冒險者和寶箱也一樣。</li>
     </ul><p id="keys">鍵盤：1、2、3 選人，方向鍵移動，E 結束回合，Z 退一步<span data-need="V">，4、5 讓電腦響（從上到下）</span></p><button class="close">知道了</button></dialog>
+<dialog id="help" aria-labelledby="helpT"><h2 id="helpT">要看示範嗎？</h2><p id="tip" aria-live="polite"></p><div class="pair"><button id="one" class="go"></button><button id="full">看完整示範</button></div><button class="close" autofocus>我自己來</button></dialog>
 <dialog id="menu" aria-labelledby="menuT"><h2 id="menuT">選關</h2><div class="levels"></div><button class="close">回到遊戲</button></dialog>
 <script id="engine">
 // 規則引擎：不碰畫面，測試程式也直接用這一段。
@@ -216,7 +219,7 @@ const LEVELS=[
   {last:11,fast:8,map:[".#.....#X",".#.#####.","......G..","##.#.#.#.","...#.#..P",".#D#.###.",".#I#B..#."],
     demo:[[[0,1],[1,0],[1,0],[2,0]],[[1,0],[1,0],[2,0],[2,0],[2,0]],[[1,2],[2,1]],[[0,1],[2,3],[2,2]],[[0,0],[1,0],[1,1]],[[0,0],[1,1],[1,1],[2,0],[2,1],[2,1]],[[1,1],[1,0],[2,1],[2,1],[2,1]],[[1,0],[2,1],[2,0],[2,0]]]},
 ];
-const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
+const makeGame=({map:MAP,last:LAST,papers:PAPERS=0,demo:DEMO=[]})=>{
   const W=9,H=7,SPEED=[1,2,3],SEE=4,REST=1,FIGHT=3,OUT=-1,DROP=4,CALL=5;
   const at=ch=>{for(let r=0;r<H;r++){const c=MAP[r].indexOf(ch);if(c>=0)return r*W+c}};
   const wall=i=>'#M'.includes(MAP[i/W|0][i%W]),EXIT=at('X');
@@ -368,7 +371,38 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
     for(let j=0;j<=k&&canWin(past[j],now+ms);j++)ok=j;
     return ok;
   }
-  return{MAP,W,H,SPEED,HEROES,SPLIT,BOSS,SEE,FIGHT,LAST,OUT,EXIT,PCS,PAPERS,DROP,NAPS,CALLS,CALL,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,calls,drops,roll,fighting,moves,statue,unseen,heroes,endTurn,need,left,canWin,lastSafe};
+  // 從這個局面要過關，下一步做什麼。回傳 {i,path} 是第 i 位員工做這個動作，{end:true} 是這回合不用再動，null 是已經沒救，undefined 是來不及算完
+  // 還走在示範的路線上，就照示範，因為那是挑過、看得懂的走法。走岔了才現算：先找最快幾回合過得了，再從那種走法裡挑動作最少的
+  let script=null;
+  const spotNow=s=>id(s)+'|'+s.m;
+  function readDemo(){
+    script=new Map();let s=start();
+    for(const turn of DEMO){
+      turn.forEach(([i,d],j)=>{const path=[d];if(d<DROP)for(const [k,e] of turn.slice(j+1)){if(k!==i||e>=DROP)break;path.push(e)}script.set(spotNow(s),{i,path});s=step(s,i,d)});
+      if(!s.over){script.set(spotNow(s),{end:true});s=endTurn(s).s}
+    }
+  }
+  function advise(s0,ms){
+    const stop=Date.now()+ms,room=left(s0);if(s0.over)return null;
+    if(!script)readDemo();const known=script.get(spotNow(s0));if(known)return known;
+    for(let n=Math.max(...[0,1,2].map(i=>need(s0,i)));n<=room;n++){
+      const s={...copy(s0),t:LAST-n+1},w=canWin(s,n<room?Math.min(stop,Date.now()+ms*.1):stop);
+      if(w)return firstMove(s,Date.now()+ms*.1);if(w===null&&n===room)return undefined;
+    }
+    return null;
+  }
+  // s0 確定過得了關。照動作從少到多，找第一個做完還過得了的；時間到了，就用求解時已經知道過得了的
+  function firstMove(s0,stop){
+    const key=s=>(spot(s)*4+s.m[1])*4+s.m[2],q=[[s0,{end:true}]],seen=new Set([key(s0)]),ends=[],had=new Set();
+    for(const [s,act] of q){
+      if(s.over)return act;
+      const r=endTurn(s).s,k=id(r);if(!r.over&&!had.has(k)){had.add(k);ends.push([r,k,act])}
+      for(let i=0;i<3;i++)for(const {path,s:n} of moves(s,i)){const j=key(n);if(!seen.has(j)){seen.add(j);q.push([n,act.end?{i,path}:act])}}
+    }
+    for(const [r,,act] of ends){if(Date.now()>stop)break;if(canWin(r,Math.min(stop,Date.now()+150)))return act}
+    return ends.find(([,k])=>memo.get(k))?.[2];
+  }
+  return{MAP,W,H,SPEED,HEROES,SPLIT,BOSS,SEE,FIGHT,LAST,OUT,EXIT,PCS,PAPERS,DROP,NAPS,CALLS,CALL,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,calls,drops,roll,fighting,moves,statue,unseen,heroes,endTurn,need,left,canWin,lastSafe,advise};
 };
 const GAMES=LEVELS.map(makeGame);
 if(typeof module!=='undefined')module.exports={LEVELS,GAMES,makeGame};
@@ -411,7 +445,7 @@ const BYE=['石像上車了，公車往下沉了一點。','哥布林上車了�
 // 1 號員工每關可以換人，進關卡時由 load 換上
 const ONE={goblin:[NAME[1],LINES[1],BYE[1]],cleaner:['清潔員',['我剛剛只是閉目養神。','地板還沒乾，慢慢走。','今天的垃圾明天再倒。'],'清潔員上車了，一坐下又睡著了。'],bat:['總機',['您好，請問要轉接哪裡？','耳機戴一整天，耳朵好痛。','下班後的電話我都不接。'],'總機上車了，手機馬上關靜音。']};
 const clock=t=>'17:'+(59-G.LAST+t);
-let level=0,G=GAMES[0],info=INFO[0],s,sel,past,stat,busy=false,hinted=0,demo=false,run=0;
+let level=0,G=GAMES[0],info=INFO[0],s,sel,past,stat,busy=false,hinted=0,demo=false,run=0,aid=0;// aid 是這一局看了幾次下一步
 // 每一關的最佳回合數，存在瀏覽器裡
 const bestKey=k=>'g38best2'+(k?'-'+(k+1):''),cleared=k=>{try{return !!localStorage.getItem(bestKey(k))}catch{return false}};
 
@@ -613,22 +647,27 @@ function finish(){
   if(win||o.type==='late')$('bus').style.transform='translateX(420px)';
   $('ot').textContent=win?'準時下班！':o.type==='late'?'末班車開走了':`${NAME[o.who]}被抓去加班`;
   const end='art-end-'+(win?'win':o.type==='late'?'late':WHO[o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
-  let best=null;if(win&&!demo){try{best=+localStorage.getItem(bestKey(level))||99;best=Math.min(best,s.t);localStorage.setItem(bestKey(level),best)}catch{best=s.t}}
+  let best=null;if(win&&!demo){// 看過下一步的那一局算過關，但不算最佳紀錄。99 是還沒有紀錄
+    const mine=aid?99:s.t;try{best=Math.min(+localStorage.getItem(bestKey(level))||99,mine);localStorage.setItem(bestKey(level),best)}catch{best=mine}}
   $('ob').textContent=win?(demo?'這是其中一種最快的走法。換你試試看。':(s.t===LEVELS[level].fast?`${s.t} 回合，這一關最快就是這樣。`:`用了 ${s.t} 回合，最快可以 ${LEVELS[level].fast} 回合。`)+(s.push>info.push?info.extra:'')):o.type==='late'?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':'冒險者說只是想問路。可以退一步，換個走法。';
   $('oh').innerHTML=`<span>下班打卡單</span><span>第 ${level+1} 關　${info.name}</span>`;
   $('slip').innerHTML=NAME.map((n,i)=>{const out=s.e[i]===OUT,bad=o.type==='late'?'沒搭上':o.who===i?'加班':'';
     return `<li><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span>${n}</span>${out?`<time>${s.off?.[i]?clock(s.off[i]):'上車了'}</time><b>準時</b>`:`<time class="no">${bad?'沒打卡':'還在公司'}</time>${bad?`<b class="bad">${bad}</b>`:''}`}</li>`}).join('');
-  $('os').innerHTML=(demo?[]:[`${s.t} 回合`,...(G.BOSS||G.MAP.join('').includes('C')?[`推${G.BOSS?'魔王':'寶箱'} ${s.push} 次`]:[]),`退一步 ${stat.undo} 次`,`重來 ${stat.again} 次`,`看提示 ${hinted} 個`,...(best?[`你的最佳 ${best} 回合`]:[])]).map(x=>`<span>${x}</span>`).join('');
+  $('os').innerHTML=(demo?[]:[`${s.t} 回合`,...(G.BOSS||G.MAP.join('').includes('C')?[`推${G.BOSS?'魔王':'寶箱'} ${s.push} 次`]:[]),`退一步 ${stat.undo} 次`,`重來 ${stat.again} 次`,`看提示 ${hinted} 個`,...(aid?[`看下一步 ${aid} 次`]:[]),...(best&&best<99?[`你的最佳 ${best} 回合`]:[])]).map(x=>`<span>${x}</span>`).join('');
   $('oa').innerHTML=(win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':''))+(win&&!demo&&INFO[level+1]?'<button class="go" id="on">下一關</button><button id="oz">再玩一次</button>':`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`);levels();
   if(!win&&solver)solver.postMessage({run,level,past});
   setTimeout(()=>{if(!s.over)return;$('over').hidden=false;$('over').querySelector('button').focus({preventScroll:true})},(win||o.type==='late')&&!calm?1100:450);
 }
 let solver=null;
-try{solver=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';onmessage=e=>postMessage({run:e.data.run,k:GAMES[e.data.level].lastSafe(e.data.past,6000)})'],{type:'text/javascript'})));solver.onmessage=e=>{if(e.data.run===run&&s.over)rescue(e.data.k)};solver.onerror=()=>rescue(-1)}catch{solver=null}
+// 兩種工作：輸了找還有救的那一步（k）；玩到一半問下一步（tip），已經沒救的話也一起找 k
+const think=(G,s,past,ms)=>{const tip=G.advise(s,ms);return{tip,k:tip===null?G.lastSafe(past,ms):-1}};
+try{solver=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';const think='+think+';onmessage=({data:d})=>{const G=GAMES[d.level];postMessage(d.ask?{ask:d.ask,...think(G,d.s,d.past,5000)}:{run:d.run,k:G.lastSafe(d.past,6000)})}'],{type:'text/javascript'})));solver.onmessage=({data:d})=>{if(d.ask)answer(d);else if(d.run===run&&s.over)rescue(d.k)};solver.onerror=()=>{rescue(-1);answer({ask:asked,tip:undefined})}}catch{solver=null}
 function rescue(k){const b=$('or');if(!b)return;if(k<0||k===past.length-1){b.remove();return}
-  b.disabled=false;b.textContent=`回到 ${clock(past[k].t)}，那時還有救`;b.onclick=()=>{run++;stat.undo++;eye=undefined;s=past[k];past.length=k;$('over').hidden=true;sel=-1;nextSel();say('回到最後一個還有救的時候。下一步換個走法。');draw()}}
+  b.disabled=false;b.textContent=when(k);b.onclick=()=>back(k)}
+const when=k=>past[k].t===s.t&&s.over?.type!=='late'?'退回這回合剛才，那時還有救':`回到 ${clock(past[k].t)}，那時還有救`;
+function back(k){run++;stopAll();stat.undo++;eye=undefined;s=past[k];past.length=k;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('回到最後一個還有救的時候。下一步換個走法。');draw()}
 function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;eye=undefined;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
-function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=s.nap?2:1;armed=false;eye=[];told=[];$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
+function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=s.nap?2:1;armed=false;eye=[];told=[];aid=0;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
 function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}${cleared(k)?'<i>✓</i>':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=`第 ${level+1} 關 ▾`}
 const ROAD=296;
 function road(){$('road').innerHTML=`<path d="M30-60H388" stroke="#6d4a72" stroke-width="16" stroke-linecap="round"/><g transform="translate(62 0)"><rect id="gone" x="0" y="-68" width="${ROAD}" height="16" fill="#d98242"/><path d="M0-60h-32" stroke="#d98242" stroke-width="16" stroke-linecap="round"/>${Array.from({length:G.LAST},(_,i)=>`<circle cx="${(i+1)*ROAD/G.LAST}" cy="-60" r="5.5"/>`).join('')}</g><path d="M402-52v-44" stroke="#fff3dc" stroke-width="5" stroke-linecap="round"/><rect x="390" y="-102" width="24" height="20" rx="5" fill="#fff3dc"/><path d="M396-92h12" stroke="#c9213a" stroke-width="6"/><use id="mini" href="#art-bus" x="27" y="-97" width="70" height="28"/>`}
@@ -638,7 +677,28 @@ async function show(){
   for(let k=0;k<LEVELS[level].demo.length;k++){for(const [i,d] of LEVELS[level].demo[k]){sel=i;await wait(200);if(id!==run)return;await act(i,[d],false);if(id!==run)return}
     if(s.over)return;await wait(450);if(id!==run)return;await end(false);if(id!==run)return}
 }
-function hint(){if(busy||demo)return;if(hinted<info.hint.length){say('提示：'+info.hint[hinted++]);draw()}else show()}
+// 提示看完以後，可以只看下一步，或從頭看完整示範。打開視窗就先開始算，算好才能按
+let asked=0;
+function hint(){
+  if(busy||demo||s.over)return;if(hinted<info.hint.length){say('提示：'+info.hint[hinted++]);return draw()}
+  const b=$('one');b.hidden=false;b.disabled=true;b.textContent='正在算下一步';$('tip').textContent='可以只看下一步，再換你接手。完整示範會從頭開始，現在玩到的進度就沒了。';$('help').showModal();
+  const ask=++asked;if(solver)solver.postMessage({ask,level,s,past});else setTimeout(()=>answer({ask,...think(G,s,past,1500)}),50);
+}
+function answer({ask,tip,k}){
+  const b=$('one');if(ask!==asked||!$('help').open)return;b.disabled=false;
+  if(tip){b.textContent='只看下一步';b.onclick=()=>{$('help').close();one(tip)};b.focus()}
+  else if(tip===null&&k>=0){$('tip').textContent='照現在的局面，已經過不了關了。要先退回去，才有下一步可以走。';b.textContent=when(k);b.onclick=()=>{$('help').close();back(k)};b.focus()}
+  else{$('tip').textContent=tip===null?'照現在的局面，已經過不了關了。可以退一步，或是看完整示範。':'這個局面太複雜，算不出下一步。可以退一步，或是看完整示範。';b.hidden=true}
+}
+// 替玩家走一步：先選到那個人，停一下再動，看得出來是誰。可以退一步
+async function one({i,path}){
+  aid++;const from=s,id=run;
+  if(i===undefined){say(s.m.every((x,k)=>x===G.SPEED[k])?'示範：這回合誰都不用動，等冒險者走過來。按「結束回合」。':'示範：這回合不用再動了，按「結束回合」。');draw();$('end').classList.add('nudge');return}
+  demo=true;sel=i;armed=false;draw();await wait(450);if(id!==run)return;demo=false;
+  await act(i,path);if(id!==run||s.over)return;
+  const what=s.push>from.push?`推了${G.BOSS?'魔王':'寶箱'}`:s.rung&&!from.rung?'按了電腦':s.used!==from.used?'打了電話':s.bag<from.bag?'撒了文件':from.nap&&!s.nap?'去叫醒清潔員':s.e[i]===OUT?'上車了':`走了 ${path.length} 格`;
+  say(`示範：${NAME[i]}${what}。接下來換你，不想這樣走就退一步。`);
+}
 const noPush=()=>G.fighting(s)?'冒險者正在打王，現在推不動。':`要站在${G.BOSS?'魔王':'寶箱'}旁邊，而且另一邊是空的，才推得動。`;
 const noPress=c=>G.CALLS?s.e[1]===OUT?'總機已經下班了，沒有人打電話。':s.ring>=0?'電話還在響。等冒險者到了，才能再打。':s.used>>G.PCS.indexOf(c)&1?'這台已經響過了，換一台。':'總機這回合沒有步數了，下回合再打。':s.rung?'這兩台電腦只能用一次，已經用過了。':'要站在電腦旁邊，而且還有步數，才按得到。';
 // 總機打電話。選到別人的時候點電腦，先換成選總機，再點一次才打，免得誤觸
@@ -660,15 +720,15 @@ $('menuBtn').onclick=()=>$('menu').showModal();$('helpBtn').onclick=()=>$('how')
 // 按關閉或點視窗外面都能關
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',ev=>{if(ev.target===d||ev.target.className==='close')d.close()}));
 $('crew').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b&&!demo)pick(+b.dataset.i)});
-$('end').onclick=()=>end();$('undo').onclick=undo;$('again').onclick=()=>reset();$('hint').onclick=hint;
+$('end').onclick=()=>end();$('undo').onclick=undo;$('again').onclick=()=>reset();$('hint').onclick=hint;$('full').onclick=()=>{$('help').close();show()};
 $('oa').addEventListener('click',ev=>{if(ev.target.id==='ou')undo();if(ev.target.id==='oz')reset();if(ev.target.id==='on')load(level+1)});
 document.addEventListener('keydown',ev=>{if(ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('dialog[open]'))return;const k=ev.key,a=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k);
   if(a>=0){ev.preventDefault();arrow(a)}else if('123'.includes(k)&&!demo){if(!ev.repeat)pick(+k-1)}else if('456'.includes(k)&&G.CALLS){if(!ev.repeat&&!demo&&!busy&&!s.over){const c=G.PCS[k-4];if(c!==undefined)dial(c)}}else if(k==='e'||k==='E'){if(!demo)end()}else if(k==='z'||k==='Z')undo()});
 
 // 動作圖寫在這段程式後面，等整頁讀完再放進場景
 addEventListener('DOMContentLoaded',films);
-function boot(d){load(INFO[d.level]?d.level:0);if(d.stat)stat=d.stat;hinted=d.hinted||0;draw();if(d.v===4&&d.s&&!d.s.over){s=d.s;past=d.past||[];sel=-1;nextSel();draw()}}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>demo||busy?{v:4,level,stat,hinted}:{v:4,level,s,past,stat,hinted});
+function boot(d){load(INFO[d.level]?d.level:0);if(d.stat)stat=d.stat;hinted=d.hinted||0;aid=d.aid||0;draw();if(d.v===4&&d.s&&!d.s.over){s=d.s;past=d.past||[];sel=-1;nextSel();draw()}}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>demo||busy?{v:4,level,stat,hinted}:{v:4,level,s,past,stat,hinted,aid});
 hot?.ready?hot.ready(d=>boot(d||{})):boot(hot?.data||{});
 }
 </script>
