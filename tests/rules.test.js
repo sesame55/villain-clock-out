@@ -10,12 +10,12 @@ const DOOR=/[\^>v<]/g;
 
 LEVELS.forEach((level,k)=>{
   const G=GAMES[k],n=`第 ${k+1} 關：`;
-  test(n+'地圖大小對，每種角色各一個，出口在右上角，電腦兩台一組',()=>{
+  test(n+'地圖大小對，每種角色各一個，出口在右上角，沒有總機的關卡電腦兩台一組',()=>{
     assert.equal(level.map.length,G.H);assert.ok(level.map.every(r=>r.length===G.W));
     const count=ch=>level.map.join('').split(ch).length-1;
     for(const ch of 'GIPX')assert.equal(count(ch),1,ch);
-    assert.equal(count('B')+count('Z'),1,'哥布林和清潔員只會有一個');
-    assert.ok(count('C')<=1);assert.ok([0,2].includes(count('M')));
+    assert.equal(count('B')+count('Z')+count('V'),1,'哥布林、清潔員和總機只會有一個');
+    assert.ok(count('C')<=1);assert.ok(G.CALLS?count('M')>=1&&count('M')<=3:[0,2].includes(count('M')));
     for(const pc of G.PCS)assert.ok([0,1,2,3].some(d=>G.go(pc,d)>=0),'電腦旁邊要站得了人');
     assert.equal(G.EXIT,G.W-1);
   });
@@ -166,6 +166,34 @@ test('冒險者不追也不抓睡著的清潔員，醒了就會追',()=>{
 test('有哥布林的關卡沒有人在睡覺',()=>{GAMES.forEach((g,k)=>assert.equal(g.start().nap,LEVELS[k].map.join('').includes('Z')))});
 test('第 5 關：清潔員最晚第 7 回合要醒，跟提示寫的一樣',()=>{
   const g=GAMES[4],s=g.start();assert.ok(g.need(s,1)<=g.left({...s,t:7}));assert.ok(g.need(s,1)>g.left({...s,t:8}));
+});
+
+// 小地圖，只測總機。電腦在 (1,1)、(5,4)、(5,7)
+const V=makeGame({last:9,map:['GV......X','#M#####.#','I...P....','#######.#','.........','####M##M#','.........']}),CALL=V.CALL;
+test('總機在哪裡都能讓電腦響，用掉剩下的步數，每台一次',()=>{
+  const s=V.start();assert.deepEqual([...V.calls(s)],[[at(1,1),CALL],[at(5,4),CALL+1],[at(5,7),CALL+2]]);
+  const n=V.step(s,1,CALL+1);assert.equal(n.ring,at(5,4));assert.equal(n.m[1],0);assert.equal(n.e[1],s.e[1]);assert.equal(s.used,0,'原本的局面不受影響');
+  assert.equal(V.calls({...n,m:[1,2,3]}).size,0,'還在響的時候不能再打');
+  assert.deepEqual([...V.calls({...n,ring:-1,m:[1,2,3]}).keys()],[at(1,1),at(5,7)]);
+  assert.equal(V.calls({...s,m:[1,0,3]}).size,0,'沒有步數就不能打');assert.equal(V.calls({...s,e:[s.e[0],V.OUT,s.e[2]]}).size,0,'下班了就不能打');
+  assert.equal(V.step(s,0,CALL),null);assert.equal(V.step(s,2,CALL),null);assert.equal(V.step(s,1,CALL+3),null);
+  assert.ok(V.moves(s,1).some(x=>x.path[0]===CALL+2));
+});
+test('有總機的關卡，站在電腦旁邊也按不響',()=>{const s=V.start();for(let i=0;i<3;i++)assert.equal(V.presses(s,i).size,0);assert.equal(V.step(s,1,2),null)});
+test('總機打的電話，冒險者會過去開會，停一回合，之後還能打別台',()=>{
+  let s=V.step(V.start(),1,CALL+2);let r=V.endTurn(s);assert.equal(r.aim,'meet');assert.equal(r.s.p,at(2,6));
+  r=V.endTurn(r.s);r=V.endTurn(r.s);assert.equal(r.s.p,at(4,7));assert.ok(r.met);assert.equal(r.s.ring,-1);assert.equal(r.s.rest,1);
+  assert.deepEqual([...V.calls(r.s).keys()],[at(1,1),at(5,4)]);
+});
+test('沒有總機的關卡不能打電話',()=>{for(const g of GAMES)if(!g.CALLS)assert.equal(g.calls(g.start()).size,0)});
+test('第 6 關：不打電話，或是只打中間那台，都過不了',()=>{
+  const {map,last}=LEVELS[5];let k=0;assert.equal(GAMES[5].PCS.length,2);
+  assert.equal(solvable(makeGame({last,map:map.map(r=>r.replace(/M/g,'#'))}),last),false);
+  assert.equal(solvable(makeGame({last,map:map.map(r=>r.replace(/M/g,m=>k++===1?'#':m))}),last),false);k=0;
+  assert.equal(solvable(makeGame({last,map:map.map(r=>r.replace(/M/g,m=>k++===0?'#':m))}),last),true,'只打下面那台過得了');
+});
+test('第 6 關：石像最晚第 5 回合要出發，跟提示寫的一樣',()=>{
+  const g=GAMES[5],s=g.start();assert.ok(g.need(s,0)<=g.left({...s,t:5}));assert.ok(g.need(s,0)>g.left({...s,t:6}));
 });
 test('回到還有救的時候：給的一定真的有救，時間不夠也一樣',()=>{
   const g=GAMES[4];let s=g.start();const past=[s];while(!s.over){s=g.endTurn(s).s;if(!s.over)past.push(s)}
