@@ -23,10 +23,12 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `index.html` | 整個遊戲。`<script id="engine">` 是規則，不碰畫面；下一段 `<script>` 是畫面和操作 |
+| `index.html` | 整個遊戲。`<script id="engine">` 是規則，不碰畫面；下一段 `<script>` 是畫面和操作；最後的 `<script id="art">` 是美術圖片，由工具產生 |
 | `tests/rules.test.js` | 規則與關卡檢查，需要 Node.js 18 以上，沒有其他相依套件 |
 | `tests/simulate.test.js` | 模擬程式的檢查 |
 | `tools/simulate.js` | 讓程式亂玩很多局，看過關率和失敗原因。需要 Node.js 18.3 以上 |
+| `tests/art.test.js` | 檢查圖片清單有沒有對上 |
+| `tools/art.py` | 把 `art/` 的原圖放進遊戲。需要 Python 3 和 Pillow |
 | `docs/設計紀錄.md` | 規則為什麼長這樣、試玩回饋、還沒做的事 |
 | `docs/美術交接.md` | 給 ChatGPT 的美術規格：要畫哪些圖、尺寸、怎麼交 |
 | `docs/美術參考/` | 目前畫面和角色的參考圖 |
@@ -55,6 +57,19 @@ node tools/simulate.js 舊版.html
 ```
 
 這是程式亂玩，不等於真人的難度。
+
+## 換圖
+
+現在畫面上的都是程式畫的暫用圖。把美術原圖照 [`docs/美術交接.md`](docs/美術交接.md) 的檔名放進 `art/`，再執行：
+
+```
+pip install pillow
+python3 tools/art.py
+```
+
+它會去背、裁切、縮小，把圖寫進 `index.html`，並列出有問題的圖。還沒有的圖會繼續用暫用圖，所以可以一張一張換。
+
+位置或大小不對時，改 `tools/art.py` 開頭的數字。公車的車窗位置在 `index.html` 的 `SEAT`。
 
 ## 來源與授權
 
