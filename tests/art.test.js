@@ -18,3 +18,10 @@ test('放進遊戲的圖都有位置，而且是 WebP',()=>{
 test('遊戲用到的圖都存在',()=>{
   for(const [,name] of html.matchAll(/href="#art-([a-z-]+)"/g))assert.ok(slots.includes(name),`找不到 ${name}`);
 });
+test('桌面擺設都在牆上；電腦只放在能按、能打的位置，不當擺設',()=>{
+  const mod={exports:{}};new Function('module',html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1])(mod);
+  const INFO=new Function('return '+html.match(/^const INFO=(\[[\s\S]*?^\]);/m)[1])();assert.equal(INFO.length,mod.exports.GAMES.length);
+  INFO.forEach(({props},k)=>{const G=mod.exports.GAMES[k],pcs=[];
+    for(const [at,what] of Object.entries(props)){const [r,c]=at.split(',').map(Number),i=r*G.W+c;assert.ok(G.wall(i),`第 ${k+1} 關 ${at} 不是牆`);if(what==='monitor')pcs.push(i)}
+    assert.deepEqual(pcs.sort((a,b)=>a-b),[...G.PCS],`第 ${k+1} 關有不能用的電腦`)});
+});
