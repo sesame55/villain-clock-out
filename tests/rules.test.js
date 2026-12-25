@@ -10,9 +10,12 @@ const DOOR=/[\^>v<]/g;
 
 LEVELS.forEach((level,k)=>{
   const G=GAMES[k],n=`第 ${k+1} 關：`;
-  test(n+'地圖大小對，每種角色各一個，出口在右上角',()=>{
+  test(n+'地圖大小對，每種角色各一個，出口在右上角，電腦兩台一組',()=>{
     assert.equal(level.map.length,G.H);assert.ok(level.map.every(r=>r.length===G.W));
-    for(const ch of 'GBIPCX')assert.equal(level.map.join('').split(ch).length,2,ch);
+    const count=ch=>level.map.join('').split(ch).length-1;
+    for(const ch of 'GBIPX')assert.equal(count(ch),1,ch);
+    assert.ok(count('C')<=1);assert.ok([0,2].includes(count('M')));
+    for(const pc of G.PCS)assert.ok([0,1,2,3].some(d=>G.go(pc,d)>=0),'電腦旁邊要站得了人');
     assert.equal(G.EXIT,G.W-1);
   });
   test(n+'示範走法合法，而且是最快的',()=>{
@@ -70,4 +73,34 @@ test('寶箱推到走不過去的地方，冒險者就放棄',()=>{
 test('第 2 關：不走單向門就過不了',()=>{
   const {map,last}=LEVELS[1];assert.ok(DOOR.test(map.join('')));
   assert.equal(solvable(makeGame({last,map:map.map(r=>r.replace(DOOR,'#'))}),last),false);
+});
+
+// 小地圖，只測電腦。上面那台在 (1,1)，右下那台在 (5,7)
+const M=makeGame({last:9,map:['GB......X','#M#####.#','I...P....','#######.#','.........','#######M#','C........']});
+const alone=(i,c)=>[0,1,2].map(k=>k===i?c:M.OUT);
+test('按電腦會用掉剩下的步數，另一台會響，而且只能按一次',()=>{
+  const s={...M.start(),e:alone(1,at(0,1))};assert.deepEqual([...M.presses(s,1)],[[at(1,1),2]]);
+  const n=M.step(s,1,2);assert.equal(n.ring,at(5,7));assert.equal(n.m[1],0);assert.equal(n.e[1],at(0,1));
+  assert.equal(M.step({...n,m:[1,2,3]},1,2),null);assert.equal(M.presses({...n,m:[1,2,3]},1).size,0);
+  assert.equal(M.step({...s,m:[1,0,3]},1,2),null,'沒有步數就不能按');
+});
+test('冒險者聽到電腦響就先去開會，不追人也不理寶箱，到了停一回合',()=>{
+  let s={...M.start(),e:alone(2,at(2,2)),p:at(2,5),c:at(2,3),seen:true,ring:at(5,7),rung:true};
+  let r=M.heroes(s);assert.equal(r.aim,'meet');assert.equal(r.s.p,at(2,7));assert.equal(r.caught,-1);
+  r=M.heroes(r.s);assert.equal(r.s.p,at(4,7));assert.ok(r.met&&r.s.meet);assert.equal(r.s.ring,-1);assert.equal(r.s.rest,1);
+  r=M.heroes(r.s);assert.ok(r.rest);assert.equal(r.path.length,0);assert.equal(r.s.meet,false);
+});
+test('去開會的路上有人擋著，還是會被抓',()=>{
+  const s={...M.start(),e:alone(2,at(2,6)),p:at(2,5),ring:at(5,7),rung:true};assert.equal(M.heroes(s).caught,2);
+});
+test('已經站在響的電腦旁邊，就當場開會；走不到的電腦不理它',()=>{
+  const s={...M.start(),e:alone(1,at(0,3)),p:at(4,7),ring:at(5,7),rung:true},r=M.heroes(s);assert.ok(r.met);assert.equal(r.path.length,0);
+  const T=makeGame({last:9,map:['GBIP....X','#########','........C','##M######','.........','######M##','.........']}),x=T.heroes({...T.start(),e:[T.OUT,at(0,2),T.OUT],ring:at(3,2),rung:true});
+  assert.equal(x.s.ring,-1);assert.equal(x.caught,1);
+});
+test('石像按了電腦就算動過，不再是雕像',()=>{
+  const s={...M.start(),e:alone(0,at(0,1))};assert.ok(M.statue(s));assert.ok(!M.statue(M.step(s,0,2)));
+});
+test('第 3 關：不按電腦就過不了',()=>{
+  const {map,last}=LEVELS[2];assert.equal(solvable(makeGame({last,map:map.map(r=>r.replace(/M/g,'#'))}),last),false);
 });

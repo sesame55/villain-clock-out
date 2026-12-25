@@ -21,6 +21,7 @@ const shuffle=(list,rnd)=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(r
 // 1. 先刪掉「現在結束回合就有人被抓」的動作；全都這樣的話，至少自己不要被抓；再不行就不動。
 // 2. 剩下的動作裡，選離出口最近的。一樣近就隨機。
 // 3. 有 slip 的機率不管遠近，隨便選一個。
+// 旁邊剛好有還沒按過的電腦，有一半機率會先按下去。真人看到能按的東西多半會試。
 function playTurn(G,s,slip,rnd){
   const far=(x,i)=>x.e[i]===G.OUT?0:G.D[x.e[i]][G.EXIT],caught=x=>x.over?-1:G.heroes(x).caught;
   const all=i=>[s,...G.moves(s,i).map(m=>m.s)],safe=i=>all(i).filter(x=>caught(x)<0);
@@ -29,6 +30,7 @@ function playTurn(G,s,slip,rnd){
     const who=caught(s),i=wait.includes(who)&&safe(who).length?who:wait.find(x=>x!==who)??who;
     wait=wait.filter(x=>x!==i);
     let ok=safe(i);if(!ok.length)ok=all(i).filter(x=>caught(x)!==i);if(!ok.length)continue;
+    const tap=ok.filter(x=>x.rung&&!s.rung);if(tap.length&&rnd()<.5){s=pick(tap,rnd);continue}
     if(rnd()>=slip){const near=Math.min(...ok.map(x=>far(x,i)));ok=ok.filter(x=>far(x,i)===near)}
     s=pick(ok,rnd);
   }

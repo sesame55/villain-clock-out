@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>反派的下班時間</title>
-<meta name="claude:search" content="反派的下班時間，兩關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
+<meta name="claude:search" content="反派的下班時間，三關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
 :root{color-scheme:light;--sun:#f6a35c;--ink:#2e1833;--plum:#43264a;--deep:#2a1530;--floor:#f3d6a6;--bus:#ffd12e;--red:#c9213a;--paper:#fff3dc}
@@ -20,6 +20,7 @@ button:focus-visible,summary:focus-visible,svg:focus-visible{outline:3px solid #
 button:disabled{opacity:.45;cursor:default}
 #stage{position:relative;background:var(--deep);border-radius:20px;padding:10px;box-shadow:0 10px 0 #b8652f;width:100%;max-width:calc((100vh - 60px)*1.03);justify-self:center}
 #board{display:block;width:100%;height:auto;border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ring circle{fill:none;stroke:#ffd12e;stroke-width:7;animation:ring 1s ease-out infinite}.ring circle:nth-child(2){animation-delay:.15s}.ring circle:nth-child(3){animation-delay:.3s}@keyframes ring{0%{opacity:0}30%{opacity:1}100%{opacity:.15}}@media(prefers-reduced-motion:reduce){.ring circle{animation:none}}
 .u{transition:transform var(--t) linear}
 .tap{cursor:pointer}
 #bus{transition:transform 1.4s ease-in}
@@ -110,32 +111,39 @@ button:disabled{opacity:.45;cursor:default}
       <li>點員工，再點亮起的格子。每個人每回合的步數不同。</li>
       <li>員工可以從同事旁邊擠過去，但不能停在同一格。</li>
       <li>石像這回合沒動，冒險者就當他是雕像：不追他，也不抓他。</li>
-      <li>站在寶箱旁邊點寶箱，就能推一格。推完這回合就不能再走。</li>
-      <li>冒險者每回合走兩格，追最近的人。寶箱在金色範圍內被看到，他們就會去開，開完要停一回合。</li>
-      <li id="doorrule">單向門只能順著箭頭走，冒險者和寶箱也一樣。</li>
+      <li data-need="C">站在寶箱旁邊點寶箱，就能推一格。推完這回合就不能再走。</li>
+      <li>冒險者每回合走兩格，追最近的人。</li>
+      <li data-need="C">寶箱在金色範圍內被看到，他們就會去開，開完要停一回合。</li>
+      <li data-need="M">兩台有框的電腦連在一起。站在旁邊點一台，另一台就會響，冒險者會先去開會，到了要停一回合。整關只能用一次，按完這回合就不能再走。</li>
+      <li data-need="^&gt;v&lt;">單向門只能順著箭頭走，冒險者和寶箱也一樣。</li>
     </ul><p id="keys">鍵盤：1、2、3 選人，方向鍵移動，E 結束回合，Z 退一步</p></div>
   </section>
 </main>
 <script id="engine">
 // 規則引擎：不碰畫面，測試程式也直接用這一段。
 // 關卡。地圖都是 9×7，出口一定在右上角，因為公車和出口的圖畫在那裡。
-// # 牆　. 地板　X 出口　G 石像　B 哥布林　I 小鬼　P 冒險者　C 寶箱　^ > v < 單向門，只能順著箭頭走
+// # 牆　. 地板　X 出口　G 石像　B 哥布林　I 小鬼　P 冒險者　C 寶箱（可以沒有）　^ > v < 單向門，只能順著箭頭走　M 電腦（裝在牆上，要就放兩台）
 // last 是期限，fast 是最快回合數，demo 是示範走法：每回合的動作（員工, 方向 0上1右2下3左）
 const LEVELS=[
   {last:11,fast:8,map:["..BG....X",".#####.#.","P#...#.#.","##.#.#.#.",".#.#C..#.","I#.#.#.#.","...#....."],
     demo:[[[0,1],[2,2],[2,1]],[[0,1],[1,1],[2,1],[2,0],[2,0]],[[0,1],[1,1],[1,1],[2,0],[2,0],[2,1]],[[1,1],[1,1],[2,1],[2,2],[2,2]],[[1,1],[2,1],[2,1],[2,2]],[[2,2],[2,1],[2,1]],[[0,1],[2,0],[2,0],[2,0]],[[0,1],[2,0],[2,0],[2,0]]]},
   {last:10,fast:8,map:[".#.#...PX",".#.###.##","....G....","##.###^##",".#.......",".#C#.#.#B",".....#.#I"],
     demo:[[[0,1]],[],[],[[0,1],[1,0]],[[0,0],[1,3],[1,3],[2,0]],[[0,0],[1,0],[1,0],[2,0],[2,3],[2,3]],[[0,1],[1,0],[1,0],[2,0],[2,0],[2,0]],[[0,1],[1,1],[1,1],[2,0],[2,1],[2,1]]]},
+  {last:8,fast:6,map:[".#..G...X",".#.#.###.","...#.....",".#M#P###M","........B",".###.#.#I",".....#..."],
+    demo:[[[1,3],[1,3],[2,0],[2,0]],[[1,3],[1,3]],[[0,1],[1,0],[1,0],[2,3],[2,3],[2,3]],[[0,1],[1,0],[1,0],[2,3],[2,0],[2,0]],[[0,1],[1,1],[1,1],[2,0],[2,0],[2,1]],[[0,1],[1,1],[1,1],[2,1],[2,1],[2,1]]]},
 ];
 const makeGame=({map:MAP,last:LAST})=>{
   const W=9,H=7,SPEED=[1,2,3],STEP=2,SEE=4,REST=1,OUT=-1;
   const at=ch=>{for(let r=0;r<H;r++){const c=MAP[r].indexOf(ch);if(c>=0)return r*W+c}};
-  const wall=i=>MAP[i/W|0][i%W]==='#',EXIT=at('X');
+  const wall=i=>'#M'.includes(MAP[i/W|0][i%W]),EXIT=at('X');
   const DIR=[[-1,0],[0,1],[1,0],[0,-1]];
   // 單向門的方向；不是門就是 -1
   const door=i=>'^>v<'.indexOf(MAP[i/W|0][i%W]),shut=(i,d)=>door(i)>=0&&door(i)!==d;
-  // 從 i 往 d 的隔壁格，出界或是牆就回傳 -1
-  const near=(i,d)=>{const r=(i/W|0)+DIR[d][0],c=i%W+DIR[d][1],v=r*W+c;return r<0||c<0||r>=H||c>=W||wall(v)?-1:v};
+  // 從 i 往 d 的隔壁格，出界回傳 -1；near 連牆也算走不過去
+  const side=(i,d)=>{const r=(i/W|0)+DIR[d][0],c=i%W+DIR[d][1];return r<0||c<0||r>=H||c>=W?-1:r*W+c};
+  const near=(i,d)=>{const v=side(i,d);return v<0||wall(v)?-1:v};
+  // 電腦在牆上，兩台一組；desk 是電腦旁邊站得了人的格子
+  const PCS=[...Array(W*H).keys()].filter(i=>MAP[i/W|0][i%W]==='M'),desk=i=>[0,1,2,3].map(d=>near(i,d)).filter(v=>v>=0);
   // 隔壁有路，但是被單向門擋住
   const gated=(i,d)=>{const v=near(i,d);return v>=0&&(shut(i,d)||shut(v,d))};
   // 從 i 往 d 走一步會到哪一格；走不過去回傳 -1。員工、冒險者和寶箱都用這一條
@@ -143,11 +151,14 @@ const makeGame=({map:MAP,last:LAST})=>{
   // D[a][b]：從 a 走到 b 要幾步。有單向門時，來回的步數可能不同
   const D=[];
   for(let a=0;a<W*H;a++){const d=Array(W*H).fill(99);if(!wall(a)){d[a]=0;const q=[a];for(const u of q)for(let k=0;k<4;k++){const v=go(u,k);if(v>=0&&d[v]===99){d[v]=d[u]+1;q.push(v)}}}D.push(d)}
-  const start=()=>({e:[at('G'),at('B'),at('I')],m:[...SPEED],c:at('C'),o:-1,p:at('P'),seen:false,rest:0,t:1,push:0,over:null});
+  // ring 是正在響的電腦，rung 是已經按過了，meet 是冒險者停下來的原因是開會（不是數錢）
+  const start=()=>({e:[at('G'),at('B'),at('I')],m:[...SPEED],c:at('C')??-1,o:-1,p:at('P'),seen:false,rest:0,ring:-1,rung:false,meet:false,t:1,push:0,over:null});
   const copy=s=>({...s,e:[...s.e],m:[...s.m]});
-  // 員工走一步或推一格；不合法回傳 null。可以擠過同事，但不能停在同一格（由 reach 把關）
+  // 員工走一步、推一格或按電腦；不合法回傳 null。可以擠過同事，但不能停在同一格（由 reach 把關）
   function step(s,i,d){
     if(s.over||s.e[i]===OUT||s.m[i]<1)return null;
+    const pc=PCS.indexOf(side(s.e[i],d));
+    if(pc>=0){if(s.rung)return null;const n=copy(s);n.m[i]=0;n.rung=true;n.ring=PCS[1-pc];return n}
     const v=go(s.e[i],d);if(v<0||v===s.p)return null;
     const n=copy(s);
     if(v===s.c){const w=go(v,d);if(w<0||w===EXIT||w===s.p||s.e.includes(w))return null;n.c=w;n.m[i]=0;n.push++}
@@ -166,27 +177,34 @@ const makeGame=({map:MAP,last:LAST})=>{
     return out;
   }
   const pushDir=(s,i)=>{if(s.c<0||s.e[i]===OUT)return -1;for(let d=0;d<4;d++)if(go(s.e[i],d)===s.c&&step(s,i,d))return d;return -1};
+  // 現在按得到的電腦 → 方向
+  const presses=(s,i)=>new Map(s.e[i]===OUT?[]:[0,1,2,3].filter(d=>PCS.includes(side(s.e[i],d))&&step(s,i,d)).map(d=>[side(s.e[i],d),d]));
   // 石像這回合還沒動，就是雕像：不被追，也不被抓，冒險者可以從旁邊擠過去
   const statue=s=>s.m[0]===SPEED[0];
-  // 一位員工現在能做的每個完整動作：走到某格，或推寶箱
+  // 一位員工現在能做的每個完整動作：走到某格、推寶箱，或按電腦
   function moves(s,i){
-    const list=[...reach(s,i).values()],d=pushDir(s,i);if(d>=0)list.push([d]);
+    const list=[...reach(s,i).values()],d=pushDir(s,i);if(d>=0)list.push([d]);for(const k of presses(s,i).values())list.push([k]);
     return list.map(path=>({path,s:path.reduce((x,k)=>step(x,i,k),s)}));
   }
   // 冒險者的回合
   function heroes(s0){
-    const s=copy(s0),r={path:[],caught:-1,opened:false,aim:null,rest:false},hide=statue(s0);
+    const s=copy(s0),r={path:[],caught:-1,opened:false,aim:null,rest:false,met:false},hide=statue(s0);
     // 看到寶箱就一直記得；寶箱被推到走不過去的地方才放棄
     const look=()=>{const d=s.c<0?99:D[s.p][s.c];s.seen=d<99&&(s.seen||d<=SEE)};
-    if(s.rest){s.rest--;r.rest=true;return{s,...r}}
+    if(s.rest){s.rest--;s.meet=s.meet&&s.rest>0;r.rest=true;return{s,...r}}
+    // 電腦響了就先去開會，寶箱和人都先不管；走不到就不理它
+    const seats=s.ring<0?[]:desk(s.ring).filter(v=>D[s.p][v]<99),meet=()=>{s.ring=-1;s.rest=REST;s.meet=r.met=true;r.aim='meet';return{s,...r}};
+    if(!seats.length)s.ring=-1;else if(seats.includes(s.p))return meet();
     for(let k=0;k<STEP;k++){
       look();let goal=-1;
-      if(s.seen&&s.c>=0){goal=s.c;r.aim='chest'}
+      if(s.ring>=0){goal=seats.reduce((a,b)=>D[s.p][b]<D[s.p][a]?b:a);r.aim='meet'}
+      else if(s.seen&&s.c>=0){goal=s.c;r.aim='chest'}
       else{let b=99;s.e.forEach((x,i)=>{if(x!==OUT&&!(i===0&&hide)&&D[s.p][x]<b){b=D[s.p][x];goal=x;r.aim=i}})}
       if(goal<0)break;
       for(let d=0;d<4;d++){const v=go(s.p,d);if(v>=0&&D[v][goal]<D[s.p][goal]){s.p=v;break}}
       r.path.push(s.p);
       const hit=s.e.indexOf(s.p);if(hit>=0&&!(hit===0&&hide)){r.caught=hit;return{s,...r}}
+      if(s.ring>=0&&seats.includes(s.p))return meet();
       if(s.p===s.c){s.o=s.c;s.c=-1;s.seen=false;s.rest=REST;r.opened=true;return{s,...r}}
     }
     look();return{s,...r};
@@ -201,7 +219,7 @@ const makeGame=({map:MAP,last:LAST})=>{
   }
   // 從這個局面開始還有沒有辦法過關。回傳 true / false；超過時間回傳 null
   const memo=new Map();
-  const id=s=>s.t+'|'+s.e+'|'+s.c+'|'+s.p+'|'+(s.seen?1:0)+s.rest;
+  const id=s=>s.t+'|'+s.e+'|'+s.c+'|'+s.p+'|'+(s.seen?1:0)+s.rest+'|'+s.ring+(s.rung?'*':'');
   function canWin(s0,stop){
     if(s0.over)return s0.over.type==='win';
     const fresh=s0.m.every((x,i)=>x===SPEED[i]||s0.e[i]===OUT),k0=id(s0);
@@ -212,14 +230,14 @@ const makeGame=({map:MAP,last:LAST})=>{
     for(const s of q){
       if(s.over){if(fresh)memo.set(k0,true);return true}
       const r=endTurn(s);if(!r.s.over){const k=id(r.s);if(!next.has(k)){let far=0;r.s.e.forEach((x,i)=>{if(x!==OUT)far+=D[x][EXIT]*(i?1:3)});next.set(k,[far,r.s])}}
-      for(let i=0;i<3;i++)for(const {s:n} of moves(s,i)){const k=n.e+'|'+n.c+'|'+n.m;if(!seen.has(k)){seen.add(k);q.push(n)}}
+      for(let i=0;i<3;i++)for(const {s:n} of moves(s,i)){const k=n.e+'|'+n.c+'|'+n.m+(n.rung?'*':'');if(!seen.has(k)){seen.add(k);q.push(n)}}
     }
     for(const [,n] of [...next.values()].sort((a,b)=>a[0]-b[0])){const w=canWin(n,stop);if(w===null)return null;if(w){if(fresh)memo.set(k0,true);return true}}
     if(fresh)memo.set(k0,false);return false;
   }
   // past 裡最後一個還有救的局面；找不到或來不及算回傳 -1
   function lastSafe(past,ms){const stop=Date.now()+ms;for(let k=past.length-1;k>=0;k--){const w=canWin(past[k],stop);if(w===null)return -1;if(w)return k}return -1}
-  return{MAP,W,H,SPEED,SEE,LAST,OUT,EXIT,D,go,wall,door,gated,start,copy,step,reach,pushDir,moves,statue,heroes,endTurn,canWin,lastSafe};
+  return{MAP,W,H,SPEED,SEE,LAST,OUT,EXIT,PCS,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,moves,statue,heroes,endTurn,canWin,lastSafe};
 };
 const GAMES=LEVELS.map(makeGame);
 if(typeof module!=='undefined')module.exports={LEVELS,GAMES,makeGame};
@@ -239,6 +257,9 @@ const INFO=[
   {name:'單向門',intro:'冒險者堵在出口旁邊。單向門只能往上走，他們下不來。',push:0,extra:'不推寶箱也能過關，試試看。',
     hint:['先別急著往出口衝。讓冒險者離開出口，路才會空出來。','石像在走廊中間站著別動，冒險者會從他旁邊走過去，再被左下的寶箱引開。','等冒險者去開寶箱，哥布林和小鬼再從右下穿過單向門往上走。冒險者沒辦法從門下來抓人。'],
     props:{'0,1':'plant','0,3':'cabinet','1,1':'cabinet','1,3':'monitor','1,4':'papers','1,5':'monitor','1,7':'plant','1,8':'lamp','3,0':'lamp','3,1':'papers','3,3':'monitor','3,4':'cabinet','3,8':'monitor','4,1':'plant','5,3':'monitor','5,5':'cabinet','5,7':'lamp','6,5':'papers','6,7':'plant'}},
+  {name:'開會通知',intro:'冒險者擋在路口。兩台有框的電腦連在一起，按一台，另一台就會響。',push:0,extra:'',
+    hint:['冒險者聽到電腦響，會先去開會，顧不了抓人。按右邊那台，左邊那台就會響。','哥布林先往左讓開，小鬼再往上走兩格，按下右邊的電腦。冒險者就會往左走。','冒險者去開會時，哥布林和小鬼從中間的路口往上走。石像等他們離開路口再動。'],
+    props:{'0,1':'plant','1,1':'cabinet','1,3':'papers','1,5':'cabinet','1,6':'papers','1,7':'plant','2,3':'lamp','3,1':'plant','3,2':'monitor','3,3':'cabinet','3,5':'papers','3,6':'plant','3,7':'lamp','3,8':'monitor','5,1':'papers','5,2':'cabinet','5,3':'lamp','5,5':'plant','5,7':'cabinet','6,5':'papers'}},
 ];
 const BYE=['石像上車了，公車往下沉了一點。','哥布林上車了，文件還抱著。','小鬼上車了，還搶到靠窗的位子。'];
 const clock=t=>'17:'+(59-G.LAST+t);
@@ -297,7 +318,7 @@ b+=`<g id="bus"><use href="#art-bus" x="552" y="-142" width="338" height="136"/>
 b+='<rect y="0" width="900" height="710" fill="url(#glow)"/>';
 $('back').innerHTML=b;
 $('units').innerHTML=UNITS.map(([id,art,x,y,w,ms])=>`<g class="u" id="${id}" style="--t:${ms-10}ms"><g><use href="#art-${art}" x="${x}" y="${y}" width="${w}" height="${w}"/></g></g>`).join('');
-let h='';for(let i=0;i<W*H;i++)if(!G.wall(i))h+=`<rect data-c="${i}" x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="transparent"/>`;
+let h='';for(let i=0;i<W*H;i++)if(!G.wall(i)||G.PCS.includes(i))h+=`<rect data-c="${i}" x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="transparent"/>`;
 $('hits').innerHTML=h;
 films();
 }
@@ -316,10 +337,16 @@ function tag(c,dx,text,under){
 function draw(){
   put('uc',s.c,s.c>=0);put('uo',s.o,s.o>=0);const same=s.p===s.e[0];put('up',s.p,true,same?22:0);
   s.e.forEach((c,i)=>put('u'+i,c,c!==OUT,same&&!i?-22:0));
-  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('u1','goblin');look('u2','imp');look('up',s.rest?'heroes-count':'heroes');
-  if(s.rest&&!s.over)play('up','heroes-count',320,true);else if(playing.up?.name==='heroes-count')stop('up');
+  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('u1','goblin');look('u2','imp');const cash=s.rest&&!s.meet;look('up',cash?'heroes-count':'heroes');
+  if(cash&&!s.over)play('up','heroes-count',320,true);else if(playing.up?.name==='heroes-count')stop('up');
   $('seats').innerHTML=[0,1,2].filter(i=>s.e[i]===OUT).map((i,k)=>`<use href="#art-${SYM[i]}" x="${SEAT[k]}" y="-134" width="52" height="52"/>`).join('');
   let m='',t='';
+  // 電腦：還沒用過的畫框，選到的人按得到就變黃，響的時候有波紋
+  const near=!s.over&&!busy&&sel>=0?G.presses(s,sel):new Map(),pc=(i,w)=>`<use href="#art-prop-monitor" x="${X(i)+50-w/2}" y="${Y(i)+34-w/2}" width="${w}" height="${w}"/>`;
+  for(const i of G.PCS){
+    if(!s.rung)m+=`<rect x="${X(i)+5}" y="${Y(i)-3}" width="90" height="74" rx="12" fill="${near.has(i)?'#ffd12e':'#2a1530'}" stroke="#fff" stroke-width="5"${near.has(i)?'':' stroke-dasharray="11 8" fill-opacity=".35"'}/>`+pc(i,76);
+    if(s.ring===i)m+=`<g class="ring">${[42,58,74].map(q=>`<circle cx="${X(i)+50}" cy="${Y(i)+34}" r="${q}"/>`).join('')}</g>`+pc(i,84);
+  }
   if(!s.over&&!busy){
     if(s.c>=0)for(let i=0;i<W*H;i++)if(!G.wall(i)&&i!==s.c&&i!==EXIT&&G.D[i][s.c]<=G.SEE)m+=`<path d="M${X(i)+50} ${Y(i)+41}l9 9-9 9-9-9z" fill="#c98a12"/>`;
     if(sel>=0){const c=s.e[sel];if(c!==OUT){m+=`<rect x="${X(c)+5}" y="${Y(c)+5}" width="90" height="90" rx="14" fill="#fff" opacity=".75"/>`;
@@ -331,7 +358,7 @@ function draw(){
       if(r.caught>=0)t+=`<rect x="${X(z)+4}" y="${Y(z)+4}" width="92" height="92" rx="16" fill="none" stroke="#c9213a" stroke-width="9"/>`}
     if(s.seen&&s.c>=0)t+=`<g transform="translate(${X(s.p)+82} ${Y(s.p)+2})"><circle r="19" fill="#c9213a" stroke="#fff" stroke-width="4"/><path d="M0-10V3M0 9v1" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>`;
     if(s.e[0]!==OUT&&G.statue(s))t+=tag(s.e[0],same?-22:0,'雕像',true);
-    if(s.rest)t+=tag(s.p,same?22:0,'數錢中',false);
+    if(s.rest)t+=tag(s.p,same?22:0,s.meet?'開會中':'數錢中',false);
   }
   $('marks').innerHTML=m;$('top').innerHTML=t;
   $('time').textContent=s.over&&s.over.type==='late'?'18:00':clock(s.t);
@@ -342,13 +369,13 @@ function draw(){
   document.querySelectorAll('#hits rect').forEach(e=>e.classList.toggle('tap',!busy&&!demo&&canTap(+e.dataset.c)));
   forecast();
 }
-const canTap=c=>s.e.includes(c)||(sel>=0&&(G.reach(s,sel).has(c)||(c===s.c&&G.pushDir(s,sel)>=0)));
+const canTap=c=>s.e.includes(c)||(sel>=0&&(G.reach(s,sel).has(c)||(c===s.c&&G.pushDir(s,sel)>=0)||G.presses(s,sel).has(c)));
 function forecast(){
   const box=$('say');box.className='';
   if(s.over||busy){$('next').textContent='';return}
   const r=G.heroes(s);
   if(r.caught>=0){box.className='warn';$('next').textContent=`現在結束回合，${NAME[r.caught]}會被抓到。`}
-  else $('next').textContent=r.rest?'冒險者在數錢，這回合不會動。':r.opened?'冒險者下一步：打開寶箱。':r.aim==='chest'?'冒險者下一步：走向寶箱。':r.aim===null?'冒險者找不到人追，會留在原地。':`冒險者下一步：追${NAME[r.aim]}。`;
+  else $('next').textContent=r.rest?`冒險者在${s.meet?'開會':'數錢'}，這回合不會動。`:r.aim==='meet'?'冒險者下一步：去開會。':r.opened?'冒險者下一步：打開寶箱。':r.aim==='chest'?'冒險者下一步：走向寶箱。':r.aim===null?'冒險者找不到人追，會留在原地。':`冒險者下一步：追${NAME[r.aim]}。`;
 }
 const say=t=>$('line').textContent=t;
 const pick=i=>{if(s.over||busy||s.e[i]===OUT)return;sel=i;say(`${NAME[i]}：「${LINES[i][(s.t+past.length)%3]}」`);draw()};
@@ -358,7 +385,8 @@ const nextSel=()=>{if(sel>=0&&s.e[sel]!==OUT&&s.m[sel]>0)return;const k=[2,1,0].
 async function act(i,dirs,rec=true){
   const id=run;if(rec)past.push(G.copy(s));busy=true;
   const u='u'+i,ms=PACE[u];
-  for(const d of dirs){const n=G.step(s,i,d);if(!n)break;const pushed=n.push>s.push;s=n;turn(u,[0,1,0,-1][d]);
+  for(const d of dirs){const n=G.step(s,i,d);if(!n)break;const pushed=n.push>s.push,rang=n.rung&&!s.rung;s=n;turn(u,[0,1,0,-1][d]);
+    if(rang){stop(u);draw();say(`${NAME[i]}按下電腦，另一台響了：「請立刻來開會！」`);await wait(320);if(id!==run)return;break}
     // 走兩格剛好是一輪 4 格；石像慢，一格就走一輪。小鬼推寶箱有自己的動作，其他人用走路代替
     const shove=pushed&&i===2&&film(u,'imp-push');if(shove)play(u,'imp-push',90,false);else play(u,['golem','goblin','imp'][i]+'-walk',i?ms/2:ms/4,true);
     draw();if(pushed)say(`${NAME[i]}推動了寶箱。`);await wait(shove?360:ms);if(id!==run)return}
@@ -372,7 +400,7 @@ async function end(rec=true){
   for(const c of r.path){turn('up',X(c)-X(s.p));if(c!==s.p)play('up','heroes-walk',PACE.up/2,true);s=G.copy(old);s.p=c;if(c===old.c){s.c=-1;s.o=c;play('uo','chest-open',130,false)}draw();await wait(PACE.up);if(id!==run)return}
   stop('up');if(!r.path.length)await wait(200);if(id!==run)return;
   s=r.s;busy=false;if(s.over)return finish();
-  say(r.opened?'冒險者：「有寶箱！」他們停下來數錢。':r.rest?(s.rest?'冒險者還在數錢。':'冒險者數完錢，又想起正事了。'):r.aim==='chest'?'冒險者：「前面有寶箱！」':r.aim===null?'冒險者四處張望，只看到一尊雕像。':'冒險者往前逼近。');
+  say(r.met?'冒險者：「開會？怎麼沒有人？」他們坐下來等。':r.rest&&old.meet?'冒險者發現會議取消了，又想起正事。':r.aim==='meet'?'冒險者：「有人叫我們去開會！」':r.opened?'冒險者：「有寶箱！」他們停下來數錢。':r.rest?(s.rest?'冒險者還在數錢。':'冒險者數完錢，又想起正事了。'):r.aim==='chest'?'冒險者：「前面有寶箱！」':r.aim===null?'冒險者四處張望，只看到一尊雕像。':'冒險者往前逼近。');
   if(s.e[0]!==OUT&&!G.statue(old))play('u0','golem-freeze',100,false);// 動過的石像，新回合開始時趕快裝回雕像
   sel=-1;nextSel();draw();
 }
@@ -383,7 +411,7 @@ function finish(){
   const end='art-end-'+(win?'win':o.type==='late'?'late':['golem','goblin','imp'][o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
   let best=null;if(win&&!demo){try{best=+localStorage.getItem(bestKey(level))||99;best=Math.min(best,s.t);localStorage.setItem(bestKey(level),best)}catch{best=s.t}}
   $('ob').textContent=win?(demo?'這是其中一種最快的走法。換你試試看。':(s.t===LEVELS[level].fast?`${s.t} 回合，這一關最快就是這樣。`:`用了 ${s.t} 回合，最快可以 ${LEVELS[level].fast} 回合。`)+(s.push>info.push?info.extra:'')):o.type==='late'?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':'冒險者說只是想問路。可以退一步，換個走法。';
-  $('os').innerHTML=demo?'':[['回合',s.t],['推寶箱',s.push+' 次'],['退一步',stat.undo+' 次'],['重來',stat.again+' 次'],['看過提示',hinted+' 個']].concat(best?[['你的最佳',best+' 回合']]:[]).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('os').innerHTML=demo?'':[['回合',s.t],...(G.MAP.join('').includes('C')?[['推寶箱',s.push+' 次']]:[]),['退一步',stat.undo+' 次'],['重來',stat.again+' 次'],['看過提示',hinted+' 個']].concat(best?[['你的最佳',best+' 回合']]:[]).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
   $('oa').innerHTML=(win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':''))+(win&&!demo&&INFO[level+1]?'<button class="go" id="on">下一關</button><button id="oz">再玩一次</button>':`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`);levels();
   if(!win&&solver)solver.postMessage({run,level,past});
   setTimeout(()=>{if(!s.over)return;$('over').hidden=false;$('over').querySelector('button').focus({preventScroll:true})},win&&!calm?1100:450);
@@ -395,15 +423,16 @@ function rescue(k){const b=$('or');if(!b)return;if(k<0||k===past.length-1){b.rem
 function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
 function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=1;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
 function levels(){$('levels').innerHTML=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}${cleared(k)?' ✓':''}</button>`).join('')}
-function load(k){level=k;G=GAMES[k];info=INFO[k];stat={undo:0,again:0};hinted=0;$('doorrule').hidden=!G.MAP.some(r=>/[\^>v<]/.test(r));$('pips').innerHTML='<i></i>'.repeat(G.LAST);scene();levels();reset(false)}
+function load(k){level=k;G=GAMES[k];info=INFO[k];stat={undo:0,again:0};hinted=0;document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=![...e.dataset.need].some(c=>G.MAP.join('').includes(c)));$('pips').innerHTML='<i></i>'.repeat(G.LAST);scene();levels();reset(false)}
 async function show(){
   reset(false);demo=true;const id=run;draw();
   for(let k=0;k<LEVELS[level].demo.length;k++){for(const [i,d] of LEVELS[level].demo[k]){sel=i;await wait(200);if(id!==run)return;await act(i,[d],false);if(id!==run)return}
     if(s.over)return;await wait(450);if(id!==run)return;await end(false);if(id!==run)return}
 }
 function hint(){if(busy||demo)return;if(hinted<info.hint.length){say('提示：'+info.hint[hinted++]);draw()}else show()}
+const noPress=()=>s.rung?'這兩台電腦只能用一次，已經用過了。':'要站在電腦旁邊，而且還有步數，才按得到。';
 function arrow(d){
-  if(busy||demo||s.over||sel<0)return;const v=G.go(s.e[sel],d);if(v<0){if(G.gated(s.e[sel],d))say('單向門只能順著箭頭走。');return}
+  if(busy||demo||s.over||sel<0)return;const v=G.go(s.e[sel],d);if(v<0){const pc=G.side(s.e[sel],d);if(G.presses(s,sel).has(pc))act(sel,[d]);else if(G.PCS.includes(pc))say(noPress());else if(G.gated(s.e[sel],d))say('單向門只能順著箭頭走。');return}
   if(v===s.c){if(G.pushDir(s,sel)===d)act(sel,[d]);return}
   // 前面是同事時，直接擠到他後面最近的空格
   const p=[...G.reach(s,sel).values()].filter(p=>p[0]===d).sort((a,b)=>a.length-b.length)[0];
@@ -412,6 +441,7 @@ function arrow(d){
 
 $('hits').addEventListener('click',ev=>{const c=+ev.target.dataset.c;if(Number.isNaN(c)||busy||demo||s.over)return;const i=s.e.indexOf(c);if(i>=0)return pick(i);if(sel<0)return;
   if(c===s.c){const d=G.pushDir(s,sel);if(d>=0)return act(sel,[d]);return say(`要站在寶箱旁邊，而且另一邊是空的，才推得動。`)}
+  if(G.PCS.includes(c)){const d=G.presses(s,sel).get(c);return d===undefined?say(noPress()):act(sel,[d])}
   const p=G.reach(s,sel).get(c);if(p)act(sel,p);else if(G.door(c)>=0)say(`這扇單向門只能往${'上右下左'[G.door(c)]}走。`)});
 $('levels').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b&&+b.dataset.k!==level)load(+b.dataset.k)});
 $('crew').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b&&!demo)pick(+b.dataset.i)});
