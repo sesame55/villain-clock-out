@@ -39,17 +39,20 @@ h1{font-size:18px;flex:1;white-space:nowrap}
 #side>.levels{display:none}
 #say{grid-area:say;background:var(--paper);border-radius:12px;padding:0 12px;font-size:15px;line-height:1.4;height:calc(2.8em + 12px);display:grid;align-items:center;overflow:hidden}
 #say.long{font-size:13px;height:calc(2.8*15px + 12px)}
-#crew{grid-area:crew;container-type:size;align-self:center;height:100%;max-height:128px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#crew button{background:#ffc48a;padding:4px 6px;display:grid;grid-template-columns:44px auto;grid-template-rows:auto auto;align-content:center;justify-content:center;align-items:center;column-gap:6px;row-gap:3px;text-align:left}
+#crew{grid-area:crew;container-type:size;align-self:center;height:100%;max-height:176px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#crew button{background:#ffc48a;padding:4px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:left}
 #crew button[aria-pressed=true]{background:var(--paper);box-shadow:0 0 0 3px var(--ink)}
-#crew svg{width:44px;height:44px;grid-row:1/3}
-#crew small{font-size:13px;grid-column:2}
-#crew button:enabled small,#crew button:disabled .dots{display:none}
-.dots{display:flex;gap:4px;height:12px;align-items:center}
-.dots b{width:11px;height:11px;border-radius:50%;background:var(--ink)}
+.pic,.txt{display:grid;justify-items:center;gap:2px}.txt{justify-items:start}
+.pic svg{width:clamp(33px,calc(100cqh - 21px),46px);height:clamp(33px,calc(100cqh - 21px),46px)}
+#crew small{font-size:13px;white-space:nowrap}#crew small i{font-style:normal}
+#crew .tight,#crew .late{color:#fff;background:var(--ink);border-radius:6px;padding:0 4px;margin:0 -4px}#crew .late{background:var(--red)}
+.dots{display:flex;gap:3px;height:9px;align-items:center}
+.dots b{width:9px;height:9px;border-radius:50%;background:var(--ink)}
 .dots b.off{background:none;box-shadow:inset 0 0 0 2px #a8683d}
-@container (max-width:330px) and (max-height:103px){#crew button{grid-template-columns:34px auto;column-gap:4px;padding:4px;font-size:14px}#crew svg{width:34px;height:34px}.dots b{width:10px;height:10px}}
-@container (min-height:104px){#crew button{grid-template:none;justify-items:center;gap:2px}#crew svg{grid-row:auto;width:clamp(52px,52cqh,110px);height:clamp(52px,52cqh,110px)}#crew small{grid-column:auto}#crew button:enabled small{display:block}}
+@container (max-height:115px){#crew small i{display:none}}
+@container (max-width:390px) and (max-height:115px){#crew button{gap:6px;padding:4px 2px}#crew small{font-size:12px}.pic svg{width:36px;height:36px}}
+@container (max-width:330px) and (max-height:115px){#crew button{gap:5px;padding:4px 2px;font-size:14px}#crew small{word-spacing:-2.5px}#crew .tight,#crew .late{padding:0 2px;margin:0 -2px}.pic svg{width:32px;height:32px}}
+@container (min-height:116px){#crew button{flex-direction:column;gap:2px}.txt{justify-items:center;gap:1px}.pic svg{width:clamp(44px,calc(100cqh - 70px),110px);height:clamp(44px,calc(100cqh - 70px),110px)}.dots{gap:4px;height:12px}.dots b{width:11px;height:11px}}
 #acts{grid-area:acts;display:grid;grid-template-columns:repeat(3,52px) minmax(0,1fr);gap:6px;padding-bottom:4px}
 #acts button{background:var(--plum);color:#fff;padding:0 2px;font-size:15px}
 #acts #end{background:var(--bus);color:var(--ink);min-height:54px;box-shadow:0 4px 0 #b98709;order:9}
@@ -78,7 +81,7 @@ dialog ul{margin:0;padding-left:1.2em;font-size:15px;line-height:1.4}
 dialog li{margin:2px 0}
 dialog .close{display:block;width:100%;margin-top:12px}
 #keys{font-size:14px;margin-top:8px}
-@media(hover:none){#keys{display:none}}
+@media(hover:none),(max-width:400px){#keys{display:none}}
 @media(max-width:350px){#say{height:calc(4.2em + 10px)}#say.long{height:calc(4.2*15px + 10px);font-size:14px}#acts{grid-template-columns:repeat(3,44px) minmax(0,1fr)}#acts button{font-size:14px}#acts #undo{font-size:13px;padding:0;letter-spacing:-.5px}h1{font-size:16px}}
 @media(orientation:landscape){
   main{grid-template:"fit side" minmax(0,1fr)/minmax(0,calc((var(--h) - 28px)*1.0227 + 12px)) clamp(290px,30vw,360px);justify-content:center;gap:12px}
@@ -101,7 +104,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
   #side{gap:18px}#crew{height:204px}#head button,.levels button,#acts button{font-size:18px;min-height:52px}
   #say,#say.long{font-size:19px;height:calc(4.2*19px + 24px)}#acts #end{min-height:80px}#end b{font-size:27px}#next{font-size:18px}#crew{font-size:19px}#crew small{font-size:15px}
 }
-@media(orientation:landscape) and (max-height:559px){#card{max-width:620px;grid-template-columns:1fr 1fr;align-items:center}#card>*{grid-column:1}#card>#os,#card>#oa{grid-column:2}#os{grid-row:1/3}#oa{grid-row:3}#pic{grid-row:3}#card h2{font-size:26px}}
+@media(orientation:landscape) and (max-height:559px){#how{width:min(720px,calc(100vw - 20px))}#how ul{columns:2;column-gap:28px}#how li{break-inside:avoid}dialog{padding:12px 18px}dialog ul{font-size:14px}#keys{margin-top:4px}dialog .close{margin-top:8px}#card{max-width:620px;grid-template-columns:1fr 1fr;align-items:center}#card>*{grid-column:1}#card>#os,#card>#oa{grid-column:2}#os{grid-row:1/3}#oa{grid-row:3}#pic{grid-row:3}#card h2{font-size:26px}}
 @media(prefers-reduced-motion:reduce){.u,#bus,#mini,#gone{transition:none}}
 </style>
 </head>
@@ -147,6 +150,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
 <dialog id="how" aria-labelledby="howT"><h2 id="howT">怎麼玩</h2><ul>
       <li>三位員工都要在 18:00 前走到右上角的出口上車。</li>
       <li>點員工，再點亮起的格子。每個人每回合的步數不同。</li>
+      <li>員工卡上寫著最快再幾回合到出口。黑底是不能再拖，紅底是趕不上了，要退一步。</li>
       <li>員工可以從同事旁邊擠過去，但不能停在同一格。</li>
       <li>石像這回合沒動，冒險者就當他是雕像：不追他，也不抓他。</li>
       <li data-need="C">站在寶箱旁邊點寶箱，就能推一格。推完這回合就不能再走。</li>
@@ -254,6 +258,8 @@ const makeGame=({map:MAP,last:LAST})=>{
     else{s.t++;s.m=[...SPEED]}
     return r;
   }
+  // 這位員工連這回合在內，最少還要幾回合才到出口。沒算冒險者和寶箱擋路，所以只會低估；比剩下的回合多，就一定趕不上
+  const need=(s,i)=>s.e[i]===OUT?0:Math.ceil((D[s.e[i]][EXIT]-s.m[i])/SPEED[i])+1,left=s=>LAST-s.t+1;
   // 從這個局面開始還有沒有辦法過關。回傳 true / false；超過時間回傳 null
   const memo=new Map();
   const id=s=>s.t+'|'+s.e+'|'+s.c+'|'+s.p+'|'+(s.seen?1:0)+s.rest+'|'+s.ring+(s.rung?'*':'');
@@ -261,7 +267,7 @@ const makeGame=({map:MAP,last:LAST})=>{
     if(s0.over)return s0.over.type==='win';
     const fresh=s0.m.every((x,i)=>x===SPEED[i]||s0.e[i]===OUT),k0=id(s0);
     if(fresh&&memo.has(k0))return memo.get(k0);
-    for(let i=0;i<3;i++)if(s0.e[i]!==OUT&&Math.ceil((D[s0.e[i]][EXIT]-s0.m[i])/SPEED[i])>LAST-s0.t){if(fresh)memo.set(k0,false);return false}
+    for(let i=0;i<3;i++)if(need(s0,i)>left(s0)){if(fresh)memo.set(k0,false);return false}
     if(Date.now()>stop)return null;
     const q=[s0],seen=new Set([s0.e+'|'+s0.c+'|'+s0.m]),next=new Map();
     for(const s of q){
@@ -274,7 +280,7 @@ const makeGame=({map:MAP,last:LAST})=>{
   }
   // past 裡最後一個還有救的局面；找不到或來不及算回傳 -1
   function lastSafe(past,ms){const stop=Date.now()+ms;for(let k=past.length-1;k>=0;k--){const w=canWin(past[k],stop);if(w===null)return -1;if(w)return k}return -1}
-  return{MAP,W,H,SPEED,SEE,LAST,OUT,EXIT,PCS,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,moves,statue,heroes,endTurn,canWin,lastSafe};
+  return{MAP,W,H,SPEED,SEE,LAST,OUT,EXIT,PCS,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,moves,statue,heroes,endTurn,need,left,canWin,lastSafe};
 };
 const GAMES=LEVELS.map(makeGame);
 if(typeof module!=='undefined')module.exports={LEVELS,GAMES,makeGame};
@@ -359,7 +365,7 @@ let h='';for(let i=0;i<W*H;i++)if(!G.wall(i)||G.PCS.includes(i))h+=`<rect data-c
 $('hits').innerHTML=h;
 films();
 }
-$('crew').innerHTML=NAME.map((n,i)=>`<button id="w${i}" data-i="${i}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span>${n}</span><small id="n${i}"></small><span class="dots" id="d${i}"></span></button>`).join('');
+$('crew').innerHTML=NAME.map((n,i)=>`<button id="w${i}" data-i="${i}"><span class="pic"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span class="dots" id="d${i}"></span></span><span class="txt"><span>${n}</span><small id="n${i}"></small></span></button>`).join('');
 
 // ---- 畫面 ----
 const put=(id,c,show=true,dx=0)=>{const e=$(id);e.style.display=show?'':'none';if(show)e.style.transform=`translate(${X(c)+dx}px,${Y(c)}px)`};
@@ -404,7 +410,7 @@ function draw(){
   $('left').textContent=s.over?'':rest===1?'最後一回合':`還剩 ${rest} 回合`;$('hud').setAttribute('class',rest<4?'hurry':'');
   $('mini').style.transform=`translateX(${at*ROAD/G.LAST}px)`;$('gone').style.transform=`scaleX(${at/G.LAST})`;
   $('road').querySelectorAll('circle').forEach((e,i)=>e.setAttribute('class',i<at?'used':''));
-  for(let i=0;i<3;i++){const out=s.e[i]===OUT;$('w'+i).setAttribute('aria-pressed',sel===i);$('w'+i).disabled=out;$('n'+i).textContent=out?'上車了':`每回合 ${G.SPEED[i]} 步`;$('d'+i).innerHTML=out?'':Array.from({length:G.SPEED[i]},(_,k)=>`<b class="${k<s.m[i]?'':'off'}"></b>`).join('')}
+  for(let i=0;i<3;i++){const out=s.e[i]===OUT;$('w'+i).setAttribute('aria-pressed',sel===i);$('w'+i).disabled=out;const need=G.need(s,i),room=G.left(s)-need;$('n'+i).innerHTML=out?'上車了':room<0?'趕不上':`<i>最快</i>再 ${need} 回合`;$('n'+i).className=out||s.over||room>0?'':room?'late':'tight';$('d'+i).innerHTML=out?'':Array.from({length:G.SPEED[i]},(_,k)=>`<b class="${k<s.m[i]?'':'off'}"></b>`).join('')}
   $('undo').disabled=!past.length||busy||demo;$('end').disabled=busy||demo||!!s.over;$('hint').textContent=hinted<info.hint.length?`提示 ${hinted}/${info.hint.length}`:'看示範';$('hint').disabled=busy||demo;
   document.querySelectorAll('#hits rect').forEach(e=>e.classList.toggle('tap',!busy&&!demo&&canTap(+e.dataset.c)));
   forecast();

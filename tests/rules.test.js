@@ -23,6 +23,18 @@ LEVELS.forEach((level,k)=>{
     for(const turn of level.demo){for(const [i,d] of turn){s=G.step(s,i,d);assert.ok(s,'示範裡有不合法的動作')}if(!s.over)s=G.endTurn(s).s}
     assert.equal(s.over?.type,'win');assert.equal(s.t,level.fast);
   });
+  test(n+'「最快再幾回合」跟一個人實際走一遍一樣',()=>{
+    // 其他人不在、沒有寶箱、冒險者不動，每一格都從頭走到出口
+    const wall=[...Array(G.W*G.H).keys()].find(G.wall);
+    for(let i=0;i<3;i++)for(let c=0;c<G.W*G.H;c++){if(G.wall(c)||c===G.EXIT||G.D[c][G.EXIT]===99)continue;
+      const e=[G.OUT,G.OUT,G.OUT];e[i]=c;let cur=new Set([c]),turns=0,done=false;const seen=new Set(cur);
+      while(!done){turns++;const next=new Set();for(const x of cur)for(const v of G.reach({...G.start(),e:e.map((y,k)=>k===i?x:y),c:-1,p:wall},i).keys()){if(v===G.EXIT)done=true;if(!seen.has(v)){seen.add(v);next.add(v)}}cur=next}
+      assert.equal(G.need({...G.start(),e},i),turns,`${i} 從 ${c}`)}
+  });
+  test(n+'照示範走，從頭到尾都不會寫「趕不上」',()=>{
+    let s=G.start();const ok=()=>{for(let i=0;i<3;i++)assert.ok(G.need(s,i)<=level.fast-s.t+1)};ok();
+    for(const turn of level.demo){for(const [i,d] of turn){s=G.step(s,i,d);ok()}if(!s.over){s=G.endTurn(s).s;ok()}}
+  });
   test(n+`最快 ${level.fast} 回合過關`,()=>{assert.equal(solvable(G,level.fast),true);assert.equal(solvable(G,level.fast-1),false)});
 });
 test('第 1 關：完全不推寶箱就過不了',()=>{
