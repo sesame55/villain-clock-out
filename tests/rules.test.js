@@ -13,7 +13,8 @@ LEVELS.forEach((level,k)=>{
   test(n+'地圖大小對，每種角色各一個，出口在右上角，電腦兩台一組',()=>{
     assert.equal(level.map.length,G.H);assert.ok(level.map.every(r=>r.length===G.W));
     const count=ch=>level.map.join('').split(ch).length-1;
-    for(const ch of 'GBIPX')assert.equal(count(ch),1,ch);
+    for(const ch of 'GIPX')assert.equal(count(ch),1,ch);
+    assert.equal(count('B')+count('Z'),1,'哥布林和清潔員只會有一個');
     assert.ok(count('C')<=1);assert.ok([0,2].includes(count('M')));
     for(const pc of G.PCS)assert.ok([0,1,2,3].some(d=>G.go(pc,d)>=0),'電腦旁邊要站得了人');
     assert.equal(G.EXIT,G.W-1);
@@ -28,7 +29,7 @@ LEVELS.forEach((level,k)=>{
     const wall=[...Array(G.W*G.H).keys()].find(G.wall);
     for(let i=0;i<3;i++)for(let c=0;c<G.W*G.H;c++){if(G.wall(c)||c===G.EXIT||G.D[c][G.EXIT]===99)continue;
       const e=[G.OUT,G.OUT,G.OUT];e[i]=c;let cur=new Set([c]),turns=0,done=false;const seen=new Set(cur);
-      while(!done){turns++;const next=new Set();for(const x of cur)for(const v of G.reach({...G.start(),e:e.map((y,k)=>k===i?x:y),c:-1,p:wall},i).keys()){if(v===G.EXIT)done=true;if(!seen.has(v)){seen.add(v);next.add(v)}}cur=next}
+      while(!done){turns++;const next=new Set();for(const x of cur)for(const v of G.reach({...G.start(),nap:false,e:e.map((y,k)=>k===i?x:y),c:-1,p:wall},i).keys()){if(v===G.EXIT)done=true;if(!seen.has(v)){seen.add(v);next.add(v)}}cur=next}
       assert.equal(G.need({...G.start(),e},i),turns,`${i} 從 ${c}`)}
   });
   test(n+'照示範走，從頭到尾都不會寫「趕不上」',()=>{
@@ -146,4 +147,29 @@ test('員工可以踩過文件，寶箱不能推到文件上',()=>{
 });
 test('第 4 關：不撒文件就過不了',()=>{
   const {map,last,papers}=LEVELS[3];assert.equal(papers,1);assert.equal(solvable(makeGame({map,last}),last),false);
+});
+
+// 小地圖，只測睡著的清潔員
+const Z=makeGame({last:9,map:['G..Z..I.X','###.#####','P........','#########','.........','#########','.........']});
+test('清潔員睡著時不能動，同事走到旁邊就醒，馬上能走',()=>{
+  const s=Z.start();assert.ok(s.nap&&Z.NAPS);assert.equal(Z.reach(s,1).size,0);assert.equal(Z.moves(s,1).length,0);assert.equal(Z.step(s,1,1),null);
+  const far=Z.step(s,2,3);assert.ok(far.nap,'還隔一格，沒有醒');const n=Z.step(far,2,3);assert.equal(n.nap,false);assert.ok(s.nap,'原本的局面不受影響');
+  assert.ok(Z.step(n,1,2));assert.equal(Z.reach(n,1).size>0,true);
+});
+test('隔著牆不會吵醒清潔員',()=>{
+  const s={...Z.start(),e:[at(0,0),at(0,4),at(2,5)]};assert.ok(Z.step(s,2,3).nap);
+});
+test('冒險者不追也不抓睡著的清潔員，醒了就會追',()=>{
+  const s={...Z.start(),e:[Z.OUT,at(2,2),at(2,6)]},r=Z.heroes(s);assert.equal(r.aim,2);assert.equal(r.caught,-1);assert.equal(r.s.p,at(2,2),'可以從他旁邊擠過去');
+  assert.equal(Z.heroes({...s,nap:false}).caught,1);assert.equal(Z.heroes({...s,e:[Z.OUT,at(2,2),Z.OUT]}).aim,null);
+});
+test('有哥布林的關卡沒有人在睡覺',()=>{GAMES.forEach((g,k)=>assert.equal(g.start().nap,LEVELS[k].map.join('').includes('Z')))});
+test('第 5 關：小鬼第 1 回合要往回走，往出口跑或站著不動都過不了',()=>{
+  const g=GAMES[4],s=g.start(),stop=Date.now()+60000,golem=[s,g.step(s,0,0)],ok=x=>{const r=g.endTurn(x).s;return !r.over&&g.canWin(r,stop)};
+  const go=x=>[...g.reach(x,2)].map(([v,path])=>[v,path.reduce((y,d)=>g.step(y,2,d),x)]);
+  assert.ok(golem.some(x=>go(x).some(([v,y])=>v===at(2,4)&&ok(y))),'往回走三格要過得了');
+  for(const x of golem){assert.equal(ok(x),false,'不動');for(const [v,y] of go(x))if(v<9)assert.equal(ok(y),false,`走到第 0 列第 ${v} 欄`)}
+});
+test('第 5 關：清潔員最晚第 5 回合要醒，跟提示寫的一樣',()=>{
+  const g=GAMES[4],s=g.start();assert.ok(g.need(s,1)<=g.left({...s,t:5}));assert.ok(g.need(s,1)>g.left({...s,t:6}));
 });

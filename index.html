@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>反派的下班時間</title>
-<meta name="claude:search" content="反派的下班時間，四關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
+<meta name="claude:search" content="反派的下班時間，五關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
 :root{color-scheme:light;--sun:#f6a35c;--ink:#2e1833;--plum:#43264a;--deep:#2a1530;--floor:#f3d6a6;--bus:#ffd12e;--red:#c9213a;--paper:#fff3dc}
@@ -41,7 +41,7 @@ h1{font-size:18px;flex:1;white-space:nowrap}
 #head button,.levels button{background:#ffc48a;padding:0 10px;white-space:nowrap}
 .levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .levels button[aria-pressed=true]{background:var(--paper);box-shadow:0 0 0 3px var(--ink)}
-#side>.levels{display:none}
+#side>.levels{display:none}.levels button{position:relative}.levels i{position:absolute;right:5px;top:1px;font-size:12px;font-style:normal}
 #say{grid-area:say;background:var(--paper);border-radius:12px;padding:0 12px;font-size:15px;line-height:1.4;height:calc(2.8em + 12px);display:grid;align-items:center;overflow:hidden}
 #say.long{font-size:13px;height:calc(2.8*15px + 12px)}
 #crew{grid-area:crew;container-type:size;align-self:center;height:100%;max-height:176px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -111,13 +111,13 @@ dialog .close{display:block;width:100%;margin-top:12px}
 @media(orientation:landscape) and (min-height:560px){
   main{--pad:10px;padding:14px;gap:20px;grid-template-columns:minmax(0,calc((var(--h) - 48px)*1.0227 + 20px)) clamp(290px,30vw,360px)}
   #side{gap:14px}#crew{height:150px;max-height:none}
-  #side>.levels{display:grid}#menuBtn{display:none}
+  #side>.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}#side .levels button{padding:0 2px}#menuBtn{display:none}
   h1{font-size:clamp(26px,3vw,38px)}
   #say,#say.long{font-size:16px;height:calc(4.2*16px + 20px)}#acts #end{min-height:64px}#end b{font-size:22px}#next{font-size:15px}
 }
 @media(orientation:landscape) and (min-height:800px) and (min-width:1300px){
   main{grid-template-columns:minmax(0,calc((var(--h) - 48px)*1.0227 + 20px)) 440px;gap:28px}
-  #side{gap:18px}#crew{height:204px}#head button,.levels button,#acts button{font-size:18px;min-height:52px}
+  #side{gap:18px}#side>.levels{grid-template-columns:repeat(3,minmax(0,1fr))}#crew{height:204px}#head button,.levels button,#acts button{font-size:18px;min-height:52px}
   #say,#say.long{font-size:19px;height:calc(4.2*19px + 24px)}#acts #end{min-height:80px}#end b{font-size:27px}#next{font-size:18px}#crew{font-size:19px}#crew small{font-size:15px}
 }
 @media(orientation:landscape) and (max-height:559px){#how{width:min(720px,calc(100vw - 20px))}#how ul{columns:2;column-gap:28px}#how li{break-inside:avoid}dialog{padding:12px 18px}dialog ul{font-size:14px}#keys{margin-top:4px}dialog .close{margin-top:8px}#card{max-width:640px;grid-template-columns:1fr 1fr;gap:24px}#card>div{align-content:start}#pic svg{max-height:calc(var(--h)*.3)}#slip li{height:36px}#card h2{font-size:26px}}
@@ -135,6 +135,8 @@ dialog .close{display:block;width:100%;margin-top:12px}
         <symbol id="art-golem-statue" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="38" ry="7" fill="#2a1530" opacity=".35"/><path d="M29 70h16v20H25q0-14 4-20zM55 70h16q4 8 4 20H55z" fill="#6f6a78"/><use href="#golem-body"/><path d="M33 37h12v7H33zM56 37h12v7H56z" fill="#ffe36b"/><path d="M31 33l15 3M70 33l-15 3" stroke="#4d4756" stroke-width="4" stroke-linecap="round"/><path d="M44 53h13" stroke="#4d4756" stroke-width="4" stroke-linecap="round"/></symbol>
         <symbol id="art-golem-walk" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="38" ry="7" fill="#2a1530" opacity=".35"/><path d="M27 70h17l-4 20H23q0-14 4-20zM57 70h15q8 5 10 13l-19 5z" fill="#6f6a78"/><use href="#golem-body"/><path d="M32 38h14v10H32zM55 38h14v10H55z" fill="#fff6c4"/><path d="M40 41h5v6h-5zM63 41h5v6h-5z" fill="#4d4756"/><path d="M31 35l14-6M70 35l-14-6M42 56q4-5 8 0t8 0" stroke="#4d4756" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M90 8q11 14 0 18-11-4 0-18z" fill="#3a9ad9"/></symbol>
         <symbol id="art-goblin" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="28" ry="6" fill="#2a1530" opacity=".35"/><path d="M38 76h9v14H35zM53 76h9l3 14H53z" fill="#5a3a26"/><path d="M34 58q16-10 32 0l3 22H31z" fill="#2f6f8f"/><path d="M34 58q6-4 12-5l-3 27H31z" fill="#24566f"/><path d="M30 40Q14 30 5 33q6 15 24 17zM70 40q16-10 25-7-6 15-24 17z" fill="#6fae3a"/><path d="M27 40Q28 22 50 22t23 18q0 20-23 20T27 40z" fill="#8bcb4b"/><path d="M27 40Q28 22 50 22q-12 8-11 36-12-4-12-18z" fill="#6fae3a"/><path d="M28 31q4-15 22-15t23 15q-22-8-45 0z" fill="#b8452f"/><path d="M68 27l16 5-14 3z" fill="#8f3222"/><circle cx="42" cy="41" r="5" fill="#fff"/><circle cx="60" cy="41" r="5" fill="#fff"/><circle cx="43" cy="42" r="2.4"/><circle cx="61" cy="42" r="2.4"/><path d="M43 51q8 5 15 0" stroke="#33561a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52 60h30v5H52zM50 66h31v5H50zM53 72h30v5H53z" fill="#fffaf0" stroke="#b9a98c" stroke-width="1.5"/><path d="M58 78q12 4 22 0" stroke="#8bcb4b" stroke-width="7" stroke-linecap="round" fill="none"/></symbol>
+        <symbol id="art-cleaner" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="28" ry="6" fill="#2a1530" opacity=".35"/><path d="M36 78h11v13H32zM53 78h11l4 13H53z" fill="#5a3140"/><path d="M33 58q17-9 34 0l4 23H29z" fill="#f4e3c8"/><path d="M38 60h24l5 22H33z" fill="#2f8f78"/><path d="M38 60h9l-3 22H33z" fill="#23705e"/><path d="M34 44q0-8 16-8t16 8q2 20-16 20T34 44z" fill="#fff0d8"/><path d="M8 45Q14 13 48 12q38 1 44 33-20 9-42 9T8 45z" fill="#e2652b"/><path d="M8 45Q14 13 48 12 24 24 28 52 16 50 8 45z" fill="#b8472a"/><g fill="#fff3dc"><ellipse cx="38" cy="25" rx="9" ry="6"/><ellipse cx="66" cy="27" rx="8" ry="6"/><ellipse cx="50" cy="42" rx="8" ry="5"/><ellipse cx="22" cy="40" rx="6" ry="5"/><ellipse cx="80" cy="42" rx="6" ry="4"/></g><circle cx="43" cy="56" r="3.4"/><circle cx="58" cy="56" r="3.4"/><path d="M47 61q4 3 8 0" stroke="#7a3b1c" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M78 46L73 80" stroke="#c98a3a" stroke-width="5" stroke-linecap="round"/><path d="M66 78h15l4 13H62z" fill="#f0e6d8"/><path d="M69 80l-2 10M74 80v10M79 80l2 10" stroke="#b9a98c" stroke-width="2"/><circle cx="75" cy="66" r="6" fill="#fff0d8"/></symbol>
+        <symbol id="art-cleaner-sleep" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="31" ry="6" fill="#2a1530" opacity=".35"/><path d="M84 40L74 82" stroke="#c98a3a" stroke-width="5" stroke-linecap="round"/><path d="M66 79h16l5 12H62z" fill="#f0e6d8"/><path d="M70 81l-2 9M75 81v9M80 81l2 9" stroke="#b9a98c" stroke-width="2"/><path d="M28 72q20-10 42 0l3 19H24z" fill="#f4e3c8"/><path d="M33 74h30l4 17H28z" fill="#2f8f78"/><path d="M33 74h10l-3 17H28z" fill="#23705e"/><path d="M29 60q0-10 20-10t20 10q1 20-20 20T29 60z" fill="#fff0d8"/><g transform="rotate(-9 50 50)"><path d="M4 60Q10 26 47 25q40 1 46 35-20 8-44 8T4 60z" fill="#e2652b"/><path d="M4 60Q10 26 47 25 22 38 26 67 12 65 4 60z" fill="#b8472a"/><g fill="#fff3dc"><ellipse cx="37" cy="38" rx="9" ry="6"/><ellipse cx="66" cy="41" rx="8" ry="6"/><ellipse cx="50" cy="54" rx="8" ry="5"/><ellipse cx="20" cy="54" rx="6" ry="5"/><ellipse cx="81" cy="56" rx="6" ry="4"/></g></g><path d="M37 71q4 4 8 0M53 70q4 4 8 0" stroke="#5a3140" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="76" rx="3.5" ry="3" fill="#a8524a"/></symbol>
         <symbol id="art-imp" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="91" rx="23" ry="5" fill="#2a1530" opacity=".35"/><path d="M66 74q18 2 17-15l7 5-6-14-9 11 5-1q0 9-14 7z" fill="#b13a5b"/><path d="M41 78h7v12h-9zM53 78h7l2 12h-9z" fill="#8a2a48"/><path d="M28 60h16v22H30q-5-10-2-22z" fill="#f0a21f"/><path d="M38 60q12-7 25 0l2 21H37z" fill="#4b3a86"/><path d="M31 34q-9-9-5-20 5 9 14 12zM69 34q9-9 5-20-5 9-14 12z" fill="#fff0cf"/><path d="M27 43q0-20 23-20t23 20-23 20-23-20z" fill="#ee6a7f"/><path d="M27 43q0-20 23-20-12 7-11 38-12-5-12-18z" fill="#d04c68"/><circle cx="42" cy="42" r="5.5" fill="#fff"/><circle cx="60" cy="42" r="5.5" fill="#fff"/><circle cx="44" cy="43" r="2.6"/><circle cx="62" cy="43" r="2.6"/><path d="M41 51q10 9 20 0z" fill="#5d1730"/><path d="M45 52l3 4 2-4z" fill="#fff"/></symbol>
         <g id="heroes-body"><path d="M12 52q10-8 21 0l3 36H8z" fill="#2c4fa3"/><circle cx="22" cy="46" r="10" fill="#f2c79c"/><path d="M14 49q8 16 17 0l-3 16-6 5-6-5z" fill="#f4efe6"/><path d="M5 41q17-8 35 0-9-4-11-10L20 10q-4 12-5 22-1 6-10 9z" fill="#3a66cc"/><path d="M40 40v48" stroke="#7a4d24" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="38" r="5" fill="#7fe3ff"/><path d="M66 54q10-7 20 0l5 33H62z" fill="#2f7d4f"/><circle cx="76" cy="46" r="10" fill="#f2c79c"/><path d="M65 47q-1-14 11-14t12 15l4 9q-6 0-8-12-8 1-12-4-1 5-7 6z" fill="#e8b93e"/><path d="M93 44q9 20-2 38" stroke="#7a4d24" stroke-width="4" fill="none"/><path d="M37 58q13-9 26 0l4 32H33z" fill="#c9213a"/><path d="M39 60h22v25H39z" fill="#b9c0cc"/><path d="M37 47q0-18 13-18t13 18v11H37z" fill="#d6dbe4"/><path d="M37 47q0-18 13-18-7 6-6 29h-7z" fill="#a9b0bf"/><path d="M42 45h17v5H42z" fill="#2a1530"/><path d="M49 30q-1-14 14-13-6 4-8 13z" fill="#c9213a"/><path d="M43 65h17v12l-8 9-9-9z" fill="#3a66cc" stroke="#fff" stroke-width="2"/></g>
         <symbol id="art-heroes" viewBox="0 0 100 100"><ellipse class="shade" cx="50" cy="90" rx="43" ry="8" fill="#2a1530" opacity=".35"/><use href="#heroes-body"/></symbol>
@@ -150,7 +152,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
         <symbol id="art-skyline" viewBox="0 -170 900 170"><rect y="-170" width="900" height="170" fill="url(#sky)"/><circle cx="470" cy="-62" r="46" fill="#fff0b8"/><path d="M0-58l60-30 50 18 74-52 82 58 66-22 90 46 100-34 90 30 120-28 168 34V-20H0z" fill="#a9423f"/><path d="M0-36h40v-40h34v28h40v-62h48v62h36v-24h52v46h60v-32h44v32h546V0H0z" fill="#63283f"/><path d="M52-60h10M126-92h8M144-92h8M126-74h8M212-56h10M322-36h8" stroke="#ffd12e" stroke-width="9"/></symbol>
         <symbol id="art-bus" viewBox="552 -142 338 136"><path d="M556-142h300q22 0 26 24l8 46v40H552v-100q0-10 4-10z" fill="#ffd12e"/><path d="M552-74h338v16H552z" fill="#d9971a"/><path d="M566-130h52v48h-52zM628-130h52v48h-52zM690-130h52v48h-52zM804-130h50q10 0 13 14l7 34h-70z" fill="#bfeaf0"/><path d="M752-132h42v98h-42z" fill="#7a4d10"/><path d="M757-127h32v60h-32z" fill="#bfeaf0"/><circle cx="616" cy="-30" r="24" fill="#2a1530"/><circle cx="616" cy="-30" r="10" fill="#d6dbe4"/><circle cx="838" cy="-30" r="24" fill="#2a1530"/><circle cx="838" cy="-30" r="10" fill="#d6dbe4"/><path d="M880-62h10v14h-10z" fill="#fff0b8"/></symbol>
         <!-- 結局插圖沒有暫用圖，空的就不顯示 -->
-        <symbol id="art-end-win" viewBox="0 0 300 200"></symbol><symbol id="art-end-late" viewBox="0 0 300 200"></symbol><symbol id="art-end-golem" viewBox="0 0 300 200"></symbol><symbol id="art-end-goblin" viewBox="0 0 300 200"></symbol><symbol id="art-end-imp" viewBox="0 0 300 200"></symbol>
+        <symbol id="art-end-win" viewBox="0 0 300 200"></symbol><symbol id="art-end-late" viewBox="0 0 300 200"></symbol><symbol id="art-end-golem" viewBox="0 0 300 200"></symbol><symbol id="art-end-goblin" viewBox="0 0 300 200"></symbol><symbol id="art-end-imp" viewBox="0 0 300 200"></symbol><symbol id="art-end-cleaner" viewBox="0 0 300 200"></symbol>
       </defs>
       <g id="back"></g><g id="marks"></g><g id="doors"></g><g id="hud"><rect x="12" y="-160" width="408" height="116" rx="18" fill="#2a1530" opacity=".93"/><text id="time" x="28" y="-108" font-size="54" fill="#ffd12e"></text><text id="left" x="404" y="-111" font-size="32" text-anchor="end"></text><g id="road"></g></g><g id="units"></g><g id="top"></g><g id="hits"></g>
     </svg>
@@ -170,6 +172,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
       <li>員工卡上寫著最快再幾回合到出口。黑底是不能再拖，紅底是趕不上了，要退一步。</li>
       <li>員工可以從同事旁邊擠過去，但不能停在同一格。</li>
       <li>石像這回合沒動，冒險者就當他是雕像：不追他，也不抓他。</li>
+      <li data-need="Z">清潔員在睡覺，有同事走到旁邊就會醒，馬上能走。睡著的時候，冒險者以為他只是一朵蘑菇，不追也不抓。</li>
       <li data-need="C">站在寶箱旁邊點寶箱，就能推一格。推完這回合就不能再走。</li>
       <li>冒險者每回合走兩格，追最近的人。頭上跳出驚嘆號，就是換目標了。</li>
       <li data-need="C">寶箱在金色範圍內被看到，他們就會去開，開完要停一回合。</li>
@@ -181,7 +184,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
 <script id="engine">
 // 規則引擎：不碰畫面，測試程式也直接用這一段。
 // 關卡。地圖都是 9×7，出口一定在右上角，因為公車和出口的圖畫在那裡。
-// # 牆　. 地板　X 出口　G 石像　B 哥布林　I 小鬼　P 冒險者　C 寶箱（可以沒有）　^ > v < 單向門，只能順著箭頭走　M 電腦（裝在牆上，要就放兩台）
+// # 牆　. 地板　X 出口　G 石像　B 哥布林　I 小鬼　P 冒險者　C 寶箱（可以沒有）　^ > v < 單向門，只能順著箭頭走　M 電腦（裝在牆上，要就放兩台）　Z 睡著的清潔員（代替哥布林上場，一樣是 1 號員工）
 // last 是期限，papers 是哥布林能撒幾次文件，fast 是最快回合數，demo 是示範走法：每回合的動作（員工, 方向 0上1右2下3左，4 是撒文件）
 const LEVELS=[
   {last:11,fast:8,map:["..BG....X",".#####.#.","P#...#.#.","##.#.#.#.",".#.#C..#.","I#.#.#.#.","...#....."],
@@ -192,12 +195,14 @@ const LEVELS=[
     demo:[[[1,3],[1,3],[2,0],[2,0]],[[1,3],[1,3]],[[0,1],[1,0],[1,0],[2,3],[2,3],[2,3]],[[0,1],[1,0],[1,0],[2,3],[2,0],[2,0]],[[0,1],[1,1],[1,1],[2,0],[2,0],[2,1]],[[0,1],[1,1],[1,1],[2,1],[2,1],[2,1]]]},
   {last:9,papers:1,fast:8,map:["........X",".#.#####.",".#.#.....","I#.#B###.",".#.#....P",".#.###G##","........."],
     demo:[[[1,0]],[[0,0],[1,1]],[[0,1],[1,3],[1,2]],[[0,1],[1,2],[1,1]],[[0,0],[1,1],[1,1],[2,0],[2,0]],[[0,0],[1,1],[1,0],[2,0],[2,1],[2,1]],[[0,0],[1,4],[1,0],[2,1],[2,1],[2,1]],[[0,0],[1,0],[1,0],[2,1],[2,1],[2,1]]]},
+  {last:8,fast:6,map:["...I....X",".#.#G###.",".#.......",".#.#.#.##","...#.#...",".###P#.#.",".#....Z.."],
+    demo:[[[2,1],[2,2],[2,2],[0,0]],[[0,1],[2,1],[2,1],[2,2]],[[0,1],[2,2],[2,2],[1,0],[1,0]],[[1,0],[1,0],[2,0]],[[0,1],[1,1],[1,1],[2,0],[2,0],[2,1]],[[0,1],[1,0],[1,0],[2,1],[2,0],[2,0]]]},
 ];
 const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
   const W=9,H=7,SPEED=[1,2,3],STEP=2,SEE=4,REST=1,OUT=-1,DROP=4;
   const at=ch=>{for(let r=0;r<H;r++){const c=MAP[r].indexOf(ch);if(c>=0)return r*W+c}};
   const wall=i=>'#M'.includes(MAP[i/W|0][i%W]),EXIT=at('X');
-  const DIR=[[-1,0],[0,1],[1,0],[0,-1]];
+  const DIR=[[-1,0],[0,1],[1,0],[0,-1]],NAPS=at('Z')!==undefined;
   // 單向門的方向；不是門就是 -1
   const door=i=>'^>v<'.indexOf(MAP[i/W|0][i%W]),shut=(i,d)=>door(i)>=0&&door(i)!==d;
   // 從 i 往 d 的隔壁格，出界回傳 -1；near 連牆也算走不過去
@@ -212,13 +217,15 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
   // D[a][b]：從 a 走到 b 要幾步。有單向門時，來回的步數可能不同
   const D=[];
   for(let a=0;a<W*H;a++){const d=Array(W*H).fill(99);if(!wall(a)){d[a]=0;const q=[a];for(const u of q)for(let k=0;k<4;k++){const v=go(u,k);if(v>=0&&d[v]===99){d[v]=d[u]+1;q.push(v)}}}D.push(d)}
-  // ring 是正在響的電腦，rung 是已經按過了，meet 是冒險者停下來的原因是開會（不是數錢）；bag 是還能撒幾次文件，mess 是撒在哪一格，pick 是停下來的原因是撿文件
-  const start=()=>({e:[at('G'),at('B'),at('I')],m:[...SPEED],c:at('C')??-1,o:-1,p:at('P'),seen:false,rest:0,ring:-1,rung:false,meet:false,bag:PAPERS,mess:-1,pick:false,t:1,push:0,off:[0,0,0],over:null});
+  // 兩格是不是緊鄰，中間沒有牆
+  const beside=(a,b)=>[0,1,2,3].some(d=>near(a,d)===b);
+  // nap 是清潔員還在睡；ring 是正在響的電腦，rung 是已經按過了，meet 是冒險者停下來的原因是開會（不是數錢）；bag 是還能撒幾次文件，mess 是撒在哪一格，pick 是停下來的原因是撿文件
+  const start=()=>({e:[at('G'),at('B')??at('Z'),at('I')],m:[...SPEED],c:at('C')??-1,o:-1,p:at('P'),seen:false,rest:0,ring:-1,rung:false,meet:false,bag:PAPERS,mess:-1,pick:false,nap:NAPS,t:1,push:0,off:[0,0,0],over:null});
   // off 是每個人在第幾回合上車，0 是還沒上車；只給結算的打卡單看，不影響規則
   const copy=s=>({...s,e:[...s.e],m:[...s.m],off:[...s.off||[0,0,0]]});
   // 員工走一步、推一格、按電腦或撒文件；不合法回傳 null。可以擠過同事，但不能停在同一格（由 reach 把關）
   function step(s,i,d){
-    if(s.over||s.e[i]===OUT||s.m[i]<1)return null;
+    if(s.over||s.e[i]===OUT||s.m[i]<1||i===1&&s.nap)return null;
     // 哥布林把文件撒在腳下，用掉一步，還能接著走。上一疊還在地上就先不能撒
     if(d===DROP){if(i!==1||!(s.bag>0)||s.mess>=0)return null;const n=copy(s);n.m[i]--;n.bag--;n.mess=n.e[i];return n}
     const pc=PCS.indexOf(side(s.e[i],d));
@@ -228,13 +235,15 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
     if(v===s.c){const w=go(v,d);if(w<0||w===EXIT||w===s.p||w===s.mess||s.e.includes(w))return null;n.c=w;n.m[i]=0;n.push++}
     else n.m[i]--;
     n.e[i]=v;
+    // 同事走到睡著的清潔員旁邊，他就醒了，馬上能走
+    if(n.nap&&beside(v,n.e[1]))n.nap=false;
     if(v===EXIT){n.e[i]=OUT;n.m[i]=0;n.off[i]=n.t}
     if(n.e.every(x=>x===OUT))n.over={type:'win'};
     return n;
   }
   // 這回合走得到的格子 → 方向序列
   function reach(s,i){
-    const out=new Map();if(s.e[i]===OUT||s.over)return out;
+    const out=new Map();if(s.e[i]===OUT||s.over||i===1&&s.nap)return out;
     const q=[[s.e[i],[]]],seen=new Set([s.e[i]]);
     for(const [u,path] of q){if(path.length>=s.m[i]||u===EXIT)continue;
       for(let d=0;d<4;d++){const v=go(u,d);if(v<0||seen.has(v)||v===s.p||v===s.c)continue;seen.add(v);if(!s.e.includes(v))out.set(v,[...path,d]);q.push([v,[...path,d]])}}
@@ -247,6 +256,8 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
   const drops=(s,i)=>s.e[i]!==OUT&&!!step(s,i,DROP);
   // 石像這回合還沒動，就是雕像：不被追，也不被抓，冒險者可以從旁邊擠過去
   const statue=s=>s.m[0]===SPEED[0];
+  // 冒險者這回合不會理的人：裝成雕像的石像、還在睡的清潔員
+  const unseen=(s,i)=>i===0?statue(s):i===1&&!!s.nap;
   // 一位員工現在能做的每個完整動作：走到某格、推寶箱、按電腦或撒文件
   function moves(s,i){
     const list=[...reach(s,i).values()],d=pushDir(s,i);if(d>=0)list.push([d]);for(const k of presses(s,i).values())list.push([k]);if(drops(s,i))list.push([DROP]);
@@ -254,7 +265,7 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
   }
   // 冒險者的回合
   function heroes(s0){
-    const s=copy(s0),r={path:[],caught:-1,opened:false,aim:null,rest:false,met:false,slip:false},hide=statue(s0);
+    const s=copy(s0),r={path:[],caught:-1,opened:false,aim:null,rest:false,met:false,slip:false},hide=i=>unseen(s0,i);
     // 看到寶箱就一直記得；寶箱被推到走不過去的地方才放棄
     const look=()=>{const d=s.c<0?99:D[s.p][s.c];s.seen=d<99&&(s.seen||d<=SEE)};
     if(s.rest){s.rest--;s.meet=s.meet&&s.rest>0;s.pick=s.pick&&s.rest>0;r.rest=true;return{s,...r}}
@@ -265,11 +276,11 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
       look();let goal=-1;
       if(s.ring>=0){goal=seats.reduce((a,b)=>D[s.p][b]<D[s.p][a]?b:a);r.aim='meet'}
       else if(s.seen&&s.c>=0){goal=s.c;r.aim='chest'}
-      else{let b=99;s.e.forEach((x,i)=>{if(x!==OUT&&!(i===0&&hide)&&D[s.p][x]<b){b=D[s.p][x];goal=x;r.aim=i}})}
+      else{let b=99;s.e.forEach((x,i)=>{if(x!==OUT&&!hide(i)&&D[s.p][x]<b){b=D[s.p][x];goal=x;r.aim=i}})}
       if(goal<0)break;
       for(let d=0;d<4;d++){const v=go(s.p,d);if(v>=0&&D[v][goal]<D[s.p][goal]){s.p=v;break}}
       r.path.push(s.p);
-      const hit=s.e.indexOf(s.p);if(hit>=0&&!(hit===0&&hide)){r.caught=hit;return{s,...r}}
+      const hit=s.e.indexOf(s.p);if(hit>=0&&!hide(hit)){r.caught=hit;return{s,...r}}
       if(s.ring>=0&&seats.includes(s.p))return meet();
       if(s.p===s.c){s.o=s.c;s.c=-1;s.seen=false;s.rest=REST;r.opened=true;return{s,...r}}
       if(s.p===s.mess){s.mess=-1;s.rest=REST;s.pick=r.slip=true;return{s,...r}}
@@ -288,7 +299,7 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
   const need=(s,i)=>s.e[i]===OUT?0:Math.ceil((D[s.e[i]][EXIT]-s.m[i])/SPEED[i])+1,left=s=>LAST-s.t+1;
   // 從這個局面開始還有沒有辦法過關。回傳 true / false；超過時間回傳 null
   const memo=new Map();
-  const id=s=>s.t+'|'+s.e+'|'+s.c+'|'+s.p+'|'+(s.seen?1:0)+s.rest+'|'+s.ring+(s.rung?'*':'')+(PAPERS?'|'+s.bag+','+s.mess:'');
+  const id=s=>s.t+'|'+s.e+'|'+s.c+'|'+s.p+'|'+(s.seen?1:0)+s.rest+'|'+s.ring+(s.rung?'*':'')+(PAPERS?'|'+s.bag+','+s.mess:'')+(s.nap?'z':'');
   function canWin(s0,stop){
     if(s0.over)return s0.over.type==='win';
     const fresh=s0.m.every((x,i)=>x===SPEED[i]||s0.e[i]===OUT),k0=id(s0);
@@ -299,21 +310,21 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0})=>{
     for(const s of q){
       if(s.over){if(fresh)memo.set(k0,true);return true}
       const r=endTurn(s);if(!r.s.over){const k=id(r.s);if(!next.has(k)){let far=0;r.s.e.forEach((x,i)=>{if(x!==OUT)far+=D[x][EXIT]*(i?1:3)});next.set(k,[far,r.s])}}
-      for(let i=0;i<3;i++)for(const {s:n} of moves(s,i)){const k=n.e+'|'+n.c+'|'+n.m+(n.rung?'*':'')+(PAPERS?'|'+n.bag+','+n.mess:'');if(!seen.has(k)){seen.add(k);q.push(n)}}
+      for(let i=0;i<3;i++)for(const {s:n} of moves(s,i)){const k=n.e+'|'+n.c+'|'+n.m+(n.rung?'*':'')+(PAPERS?'|'+n.bag+','+n.mess:'')+(n.nap?'z':'');if(!seen.has(k)){seen.add(k);q.push(n)}}
     }
     for(const [,n] of [...next.values()].sort((a,b)=>a[0]-b[0])){const w=canWin(n,stop);if(w===null)return null;if(w){if(fresh)memo.set(k0,true);return true}}
     if(fresh)memo.set(k0,false);return false;
   }
   // past 裡最後一個還有救的局面；找不到或來不及算回傳 -1
   function lastSafe(past,ms){const stop=Date.now()+ms;for(let k=past.length-1;k>=0;k--){const w=canWin(past[k],stop);if(w===null)return -1;if(w)return k}return -1}
-  return{MAP,W,H,SPEED,SEE,LAST,OUT,EXIT,PCS,PAPERS,DROP,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,drops,moves,statue,heroes,endTurn,need,left,canWin,lastSafe};
+  return{MAP,W,H,SPEED,SEE,LAST,OUT,EXIT,PCS,PAPERS,DROP,NAPS,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,drops,moves,statue,unseen,heroes,endTurn,need,left,canWin,lastSafe};
 };
 const GAMES=LEVELS.map(makeGame);
 if(typeof module!=='undefined')module.exports={LEVELS,GAMES,makeGame};
 </script>
 <script>
 {
-const {W,H,OUT,EXIT}=GAMES[0],$=id=>document.getElementById(id),NAME=['石像','哥布林','小鬼'],SYM=['golem-statue','goblin','imp'];
+const {W,H,OUT,EXIT}=GAMES[0],$=id=>document.getElementById(id),NAME=['石像','哥布林','小鬼'],SYM=['golem-statue','goblin','imp'],WHO=['golem','goblin','imp'];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,wait=ms=>new Promise(r=>setTimeout(r,calm?0:ms));
 const SEAT=[566,628,690];// 公車三扇窗的左緣，換公車圖時要對一下
 const X=i=>i%W*100,Y=i=>(i/W|0)*100;
@@ -332,8 +343,13 @@ const INFO=[
   {name:'文件滿天飛',intro:'點兩次哥布林，他就會把文件撒在腳下。冒險者踩到要停下來撿。',push:0,extra:'',
     hint:['右邊的走道是一個圈。哥布林先往上走，冒險者會追著他繞圈，出口那邊就空出來了。','石像第 1 回合站著別動，最晚第 3 回合就要出發，再等會趕不上。小鬼走左上角就好。','繞回右邊時，哥布林把文件撒在腳下，再往上走。冒險者停下來撿，大家就能走到出口。'],
     props:{'1,1':'plant','1,3':'cabinet','1,4':'monitor','1,5':'lamp','1,6':'monitor','1,7':'plant','2,3':'lamp','3,1':'monitor','3,3':'plant','3,5':'cabinet','3,6':'monitor','3,7':'lamp','4,1':'cabinet','5,1':'lamp','5,3':'monitor','5,4':'plant','5,5':'cabinet','5,7':'plant','5,8':'monitor'}},
+  {name:'叫醒清潔員',intro:'清潔員還在睡！同事走到他旁邊，他就會醒。睡著時冒險者不會理他。',push:0,extra:'',
+    hint:['小鬼先別往出口跑。清潔員睡在最下面，要有同事走到他旁邊，他才會醒。','小鬼第 1 回合往回走三格，再從右邊下去叫他。清潔員最晚第 5 回合要醒，不然趕不上。','石像往出口走，把冒險者引到上面，快被追上就站著別動。小鬼和清潔員從右邊上去。'],
+    props:{'1,1':'cabinet','1,3':'plant','1,5':'monitor','1,6':'papers','1,7':'lamp','2,1':'papers','3,1':'monitor','3,3':'lamp','3,5':'cabinet','3,7':'plant','3,8':'monitor','4,3':'papers','4,5':'plant','5,1':'plant','5,2':'monitor','5,3':'cabinet','5,5':'lamp','5,7':'cabinet','6,1':'papers'}},
 ];
 const BYE=['石像上車了，公車往下沉了一點。','哥布林上車了，文件還抱著。','小鬼上車了，還搶到靠窗的位子。'];
+// 1 號員工每關可以換人，進關卡時由 load 換上
+const ONE={goblin:[NAME[1],LINES[1],BYE[1]],cleaner:['清潔員',['我剛剛只是閉目養神。','地板還沒乾，慢慢走。','今天的垃圾明天再倒。'],'清潔員上車了，一坐下又睡著了。']};
 const clock=t=>'17:'+(59-G.LAST+t);
 let level=0,G=GAMES[0],info=INFO[0],s,sel,past,stat,busy=false,hinted=0,demo=false,run=0;
 // 每一關的最佳回合數，存在瀏覽器裡
@@ -344,7 +360,7 @@ const bestKey=k=>'g38best2'+(k?'-'+(k+1):''),cleared=k=>{try{return !!localStora
 const UNITS=[['uo','chest-open',6,4,88,180],['uc','chest',6,4,88,180],['u0','golem-statue',-4,-18,108,320],['u1','goblin',6,-4,88,190],['u2','imp',6,-4,88,140],['up','heroes',-6,-18,112,230]];
 const PACE=Object.fromEntries(UNITS.map(u=>[u[0],u[5]]));
 // 每個單位有哪些動作圖，檔名是 anim- 加上這裡的名字
-const FILMS={uo:['chest-open'],u0:['golem-walk','golem-freeze'],u1:['goblin-walk'],u2:['imp-walk','imp-push'],up:['heroes-walk','heroes-count']};
+const FILMS={uo:['chest-open'],u0:['golem-walk','golem-freeze'],u1:['goblin-walk','cleaner-walk'],u2:['imp-walk','imp-push'],up:['heroes-walk','heroes-count']};
 const playing={},left={},still=id=>$(id).querySelector('use'),film=(id,name)=>$(id).querySelector(`[data-film="${name}"]`);
 // 動作圖是 4 格排成一列，每格 120×110：比靜態圖的 100×100 左、右、上各多 10，手腳伸出去才不會被切掉。先放好再藏起來，播放時才不會閃
 function films(){
@@ -394,7 +410,7 @@ let h='';for(let i=0;i<W*H;i++)if(!G.wall(i)||G.PCS.includes(i))h+=`<rect data-c
 $('hits').innerHTML=h;
 films();
 }
-$('crew').innerHTML=NAME.map((n,i)=>`<button id="w${i}" data-i="${i}"><span class="pic"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span class="dots" id="d${i}"></span></span><span class="txt"><span>${n}</span><small id="n${i}"></small></span></button>`).join('');
+const crew=()=>$('crew').innerHTML=NAME.map((n,i)=>`<button id="w${i}" data-i="${i}"><span class="pic"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span class="dots" id="d${i}"></span></span><span class="txt"><span>${n}</span><small id="n${i}"></small></span></button>`).join('');
 
 // ---- 畫面 ----
 const put=(id,c,show=true,dx=0)=>{const e=$(id);e.style.display=show?'':'none';if(show)e.style.transform=`translate(${X(c)+dx}px,${Y(c)}px)`};
@@ -408,9 +424,9 @@ function tag(c,dx,text,under,hot){
   return`<g transform="translate(${x} ${Y(c)+(under?down?84:104:-32)})"><rect x="${-w/2}" y="-21" width="${w}" height="42" rx="10" fill="${hot?'#ffd12e':'#fff3dc'}" stroke="${hot?'#2e1833':'#6f6a78'}" stroke-width="${hot?5:3}"/><text y="12" font-size="34" text-anchor="middle" fill="#2e1833">${text}</text></g>`;
 }
 function draw(){
-  put('uc',s.c,s.c>=0);put('uo',s.o,s.o>=0);const same=s.p===s.e[0];put('up',s.p,true,same?22:0);
-  s.e.forEach((c,i)=>put('u'+i,c,c!==OUT,same&&!i?-22:0));
-  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('u1','goblin');look('u2','imp');const cash=s.rest&&!s.meet&&!s.pick;look('up',cash?'heroes-count':'heroes');
+  put('uc',s.c,s.c>=0);put('uo',s.o,s.o>=0);const same=s.p===s.e[0]?0:s.nap&&s.p===s.e[1]?1:-1;put('up',s.p,true,same<0?0:22);
+  s.e.forEach((c,i)=>put('u'+i,c,c!==OUT,same===i?-22:0));
+  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('u1',s.nap?'cleaner-sleep':SYM[1]);look('u2','imp');const cash=s.rest&&!s.meet&&!s.pick;look('up',cash?'heroes-count':'heroes');
   if(cash&&!s.over)play('up','heroes-count',320,true);else if(playing.up?.name==='heroes-count')stop('up');
   $('seats').innerHTML=[0,1,2].filter(i=>s.e[i]===OUT).map((i,k)=>`<use href="#art-${SYM[i]}" x="${SEAT[k]}" y="-134" width="52" height="52"/>`).join('');
   let m='',t='';
@@ -432,8 +448,9 @@ function draw(){
     if(r.path.length){let a=s.p,p=`M${X(a)+50} ${Y(a)+50}`;for(const c of r.path)p+=`L${X(c)+50} ${Y(c)+50}`;const z=r.path[r.path.length-1],y=r.path.length>1?r.path[r.path.length-2]:a,g=Math.atan2(Y(z)-Y(y),X(z)-X(y))*180/Math.PI;
       m+=`<path d="${p}" fill="none" stroke="#c9213a" stroke-width="13" stroke-linecap="round" stroke-dasharray="4 24"/>`;t+=`<g transform="translate(${X(z)+50} ${Y(z)+50}) rotate(${g})"><path d="M-14-20L18 0-14 20z" fill="#c9213a" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>`;
       if(r.caught>=0)t+=`<rect x="${X(z)+4}" y="${Y(z)+4}" width="92" height="92" rx="16" fill="none" stroke="#c9213a" stroke-width="9"/>`}
-    if(s.e[0]!==OUT&&G.statue(s))t+=tag(s.e[0],same?-22:0,'雕像',true);
-    if(s.rest)t+=tag(s.p,same?22:0,s.meet?'開會中':s.pick?'撿文件':'數錢中',false);
+    if(s.e[0]!==OUT&&G.statue(s))t+=tag(s.e[0],same?0:-22,'雕像',true);
+    if(s.nap)t+=tag(s.e[1],0,'睡著了',true);
+    if(s.rest)t+=tag(s.p,same<0?0:22,s.meet?'開會中':s.pick?'撿文件':'數錢中',false);
   }
   $('marks').innerHTML=m;$('top').innerHTML=t;
   $('time').textContent=s.over&&s.over.type==='late'?'18:00':clock(s.t);
@@ -442,7 +459,7 @@ function draw(){
   $('left').textContent=s.over?'':rest===1?'最後一回合':`還剩 ${rest} 回合`;$('hud').setAttribute('class',rest<4?'hurry':'');
   $('mini').style.transform=`translateX(${at*ROAD/G.LAST}px)`;$('gone').style.transform=`scaleX(${at/G.LAST})`;
   $('road').querySelectorAll('circle').forEach((e,i)=>e.setAttribute('class',i<at?'used':''));
-  for(let i=0;i<3;i++){const out=s.e[i]===OUT;$('w'+i).setAttribute('aria-pressed',sel===i);$('w'+i).disabled=out;const need=G.need(s,i),room=G.left(s)-need;$('n'+i).innerHTML=out?'上車了':room<0?'趕不上':`<i>最快</i>再 ${need} 回合`;$('n'+i).className=out||s.over||room>0?'':room?'late':'tight';$('d'+i).innerHTML=out?'':Array.from({length:G.SPEED[i]},(_,k)=>`<b class="${k<s.m[i]?'':'off'}"></b>`).join('')}
+  for(let i=0;i<3;i++){const out=s.e[i]===OUT;$('w'+i).setAttribute('aria-pressed',sel===i);$('w'+i).disabled=out;const need=G.need(s,i),room=G.left(s)-need;$('n'+i).innerHTML=out?'上車了':room<0?'趕不上':`<i>最快</i>再 ${need} 回合`;$('n'+i).className=out||s.over||room>0?'':room?'late':'tight';$('d'+i).innerHTML=out?'':Array.from({length:G.SPEED[i]},(_,k)=>`<b class="${k<s.m[i]&&!(i===1&&s.nap)?'':'off'}"></b>`).join('')}
   $('undo').disabled=!past.length||busy||demo;$('end').disabled=busy||demo||!!s.over;$('hint').textContent=hinted<info.hint.length?`提示 ${hinted}/${info.hint.length}`:'看示範';$('hint').disabled=busy||demo;
   document.querySelectorAll('#hits rect').forEach(e=>e.classList.toggle('tap',!busy&&!demo&&canTap(+e.dataset.c)));
   forecast();
@@ -462,19 +479,19 @@ const say=t=>{$('line').textContent=t;$('say').className=t.length>36?'long':''};
 let armed=false,tossed=false;
 const pick=i=>{if(s.over||busy||s.e[i]===OUT)return;const again=armed&&i===sel;sel=i;armed=i===1&&G.PAPERS>0;
   if(armed&&G.drops(s,1))return again?act(1,[G.DROP]):(say('再點一次哥布林，他就把文件撒在腳下。'),draw());
-  say(again?s.bag?'撒文件要用掉一步，這回合沒有步數了。':'文件只能撒一次，已經撒完了。':`${NAME[i]}：「${LINES[i][(s.t+past.length)%3]}」`);draw()};
-const nextSel=()=>{armed=false;if(sel>=0&&s.e[sel]!==OUT&&s.m[sel]>0)return;const k=[2,1,0].find(i=>s.e[i]!==OUT&&s.m[i]>0);if(k!==undefined)sel=k;else if(sel>=0&&s.e[sel]===OUT)sel=-1};
+  if(i===1&&s.nap)say('清潔員睡得很熟，叫不動。要有同事走到他旁邊。');else say(again?s.bag?'撒文件要用掉一步，這回合沒有步數了。':'文件只能撒一次，已經撒完了。':`${NAME[i]}：「${LINES[i][(s.t+past.length)%3]}」`);draw()};
+const nextSel=()=>{armed=false;const can=i=>s.e[i]!==OUT&&s.m[i]>0&&!(i===1&&s.nap);if(sel>=0&&can(sel))return;const k=[2,1,0].find(can);if(k!==undefined)sel=k;else if(sel>=0&&s.e[sel]===OUT)sel=-1};
 
 // ---- 動作 ----
 async function act(i,dirs,rec=true){
   const id=run;if(rec)past.push(G.copy(s));busy=true;
   const u='u'+i,ms=PACE[u];
-  for(const d of dirs){const n=G.step(s,i,d);if(!n)break;const pushed=n.push>s.push,rang=n.rung&&!s.rung,drop=n.bag<s.bag;s=n;turn(u,[0,1,0,-1][d]);
+  for(const d of dirs){const n=G.step(s,i,d);if(!n)break;const pushed=n.push>s.push,rang=n.rung&&!s.rung,drop=n.bag<s.bag,woke=s.nap&&!n.nap;s=n;turn(u,[0,1,0,-1][d]);
     if(rang){stop(u);draw();say(`${NAME[i]}按下電腦，另一台響了：「請立刻來開會！」`);await wait(320);if(id!==run)return;break}
     if(drop){stop(u);tossed=true;draw();tossed=false;say('哥布林：「哎呀，手滑！」文件撒了一地。');await wait(400);if(id!==run)return;break}
     // 走兩格剛好是一輪 4 格；石像慢，一格就走一輪。小鬼推寶箱有自己的動作，其他人用走路代替
-    const shove=pushed&&i===2&&film(u,'imp-push');if(shove)play(u,'imp-push',90,false);else play(u,['golem','goblin','imp'][i]+'-walk',i?ms/2:ms/4,true);
-    draw();if(pushed)say(`${NAME[i]}推動了寶箱。`);await wait(shove?360:ms);if(id!==run)return}
+    const shove=pushed&&i===2&&film(u,'imp-push');if(shove)play(u,'imp-push',90,false);else play(u,WHO[i]+'-walk',i?ms/2:ms/4,true);
+    draw();if(pushed)say(`${NAME[i]}推動了寶箱。`);if(woke)say(`${NAME[i]}：「下班了，快起床！」清潔員醒了，馬上能走。`);await wait(shove?360:ms);if(id!==run)return}
   stop(u);busy=false;if(s.e[i]===OUT)say(BYE[i]);
   if(s.over)return finish();
   nextSel();draw();
@@ -485,7 +502,7 @@ async function end(rec=true){
   for(const c of r.path){turn('up',X(c)-X(s.p));if(c!==s.p)play('up','heroes-walk',PACE.up/2,true);s=G.copy(old);s.p=c;if(c===old.c){s.c=-1;s.o=c;play('uo','chest-open',130,false)}draw();await wait(PACE.up);if(id!==run)return}
   stop('up');if(!r.path.length)await wait(200);if(id!==run)return;
   s=r.s;busy=false;if(s.over)return finish();
-  say(r.met?'冒險者：「開會？怎麼沒有人？」他們坐下來等。':r.slip?'冒險者：「這些文件是不是很重要？」他們停下來撿。':r.rest&&old.pick?'冒險者把文件疊好，又想起正事了。':r.rest&&old.meet?'冒險者發現會議取消了，又想起正事。':r.aim==='meet'?'冒險者：「有人叫我們去開會！」':r.opened?'冒險者：「有寶箱！」他們停下來數錢。':r.rest?(s.rest?'冒險者還在數錢。':'冒險者數完錢，又想起正事了。'):r.aim==='chest'?'冒險者：「前面有寶箱！」':r.aim===null?'冒險者四處張望，只看到一尊雕像。':'冒險者往前逼近。');
+  say(r.met?'冒險者：「開會？怎麼沒有人？」他們坐下來等。':r.slip?'冒險者：「這些文件是不是很重要？」他們停下來撿。':r.rest&&old.pick?'冒險者把文件疊好，又想起正事了。':r.rest&&old.meet?'冒險者發現會議取消了，又想起正事。':r.aim==='meet'?'冒險者：「有人叫我們去開會！」':r.opened?'冒險者：「有寶箱！」他們停下來數錢。':r.rest?(s.rest?'冒險者還在數錢。':'冒險者數完錢，又想起正事了。'):r.aim==='chest'?'冒險者：「前面有寶箱！」':r.aim===null?s.nap&&s.e[0]===OUT?'冒險者四處張望，只看到一朵蘑菇。':'冒險者四處張望，只看到一尊雕像。':'冒險者往前逼近。');
   if(s.e[0]!==OUT&&!G.statue(old))play('u0','golem-freeze',100,false);// 動過的石像，新回合開始時趕快裝回雕像
   sel=-1;nextSel();draw();
 }
@@ -493,7 +510,7 @@ function finish(){
   stopAll();sel=-1;draw();const o=s.over,win=o.type==='win';
   if(win||o.type==='late')$('bus').style.transform='translateX(420px)';
   $('ot').textContent=win?'準時下班！':o.type==='late'?'末班車開走了':`${NAME[o.who]}被抓去加班`;
-  const end='art-end-'+(win?'win':o.type==='late'?'late':['golem','goblin','imp'][o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
+  const end='art-end-'+(win?'win':o.type==='late'?'late':WHO[o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
   let best=null;if(win&&!demo){try{best=+localStorage.getItem(bestKey(level))||99;best=Math.min(best,s.t);localStorage.setItem(bestKey(level),best)}catch{best=s.t}}
   $('ob').textContent=win?(demo?'這是其中一種最快的走法。換你試試看。':(s.t===LEVELS[level].fast?`${s.t} 回合，這一關最快就是這樣。`:`用了 ${s.t} 回合，最快可以 ${LEVELS[level].fast} 回合。`)+(s.push>info.push?info.extra:'')):o.type==='late'?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':'冒險者說只是想問路。可以退一步，換個走法。';
   $('oh').innerHTML=`<span>下班打卡單</span><span>第 ${level+1} 關　${info.name}</span>`;
@@ -509,11 +526,11 @@ try{solver=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';on
 function rescue(k){const b=$('or');if(!b)return;if(k<0||k===past.length-1){b.remove();return}
   b.disabled=false;b.textContent=`回到 ${clock(past[k].t)}，那時還有救`;b.onclick=()=>{run++;stat.undo++;eye=undefined;s=past[k];past.length=k;$('over').hidden=true;sel=-1;nextSel();say('回到最後一個還有救的時候。下一步換個走法。');draw()}}
 function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;eye=undefined;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
-function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=1;armed=false;eye=null;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
-function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}${cleared(k)?' ✓':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=`第 ${level+1} 關 ▾`}
+function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=s.nap?2:1;armed=false;eye=null;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
+function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}${cleared(k)?'<i>✓</i>':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=`第 ${level+1} 關 ▾`}
 const ROAD=296;
 function road(){$('road').innerHTML=`<path d="M30-60H388" stroke="#6d4a72" stroke-width="16" stroke-linecap="round"/><g transform="translate(62 0)"><rect id="gone" x="0" y="-68" width="${ROAD}" height="16" fill="#d98242"/><path d="M0-60h-32" stroke="#d98242" stroke-width="16" stroke-linecap="round"/>${Array.from({length:G.LAST},(_,i)=>`<circle cx="${(i+1)*ROAD/G.LAST}" cy="-60" r="5.5"/>`).join('')}</g><path d="M402-52v-44" stroke="#fff3dc" stroke-width="5" stroke-linecap="round"/><rect x="390" y="-102" width="24" height="20" rx="5" fill="#fff3dc"/><path d="M396-92h12" stroke="#c9213a" stroke-width="6"/><use id="mini" href="#art-bus" x="27" y="-97" width="70" height="28"/>`}
-function load(k){level=k;G=GAMES[k];info=INFO[k];stat={undo:0,again:0};hinted=0;document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=![...e.dataset.need].some(c=>(G.MAP.join('')+(G.PAPERS?'*':'')).includes(c)));road();scene();levels();reset(false)}
+function load(k){level=k;G=GAMES[k];info=INFO[k];WHO[1]=SYM[1]=UNITS[3][1]=G.NAPS?'cleaner':'goblin';[NAME[1],LINES[1],BYE[1]]=ONE[WHO[1]];crew();stat={undo:0,again:0};hinted=0;document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=![...e.dataset.need].some(c=>(G.MAP.join('')+(G.PAPERS?'*':'')).includes(c)));road();scene();levels();reset(false)}
 async function show(){
   reset(false);demo=true;const id=run;draw();
   for(let k=0;k<LEVELS[level].demo.length;k++){for(const [i,d] of LEVELS[level].demo[k]){sel=i;await wait(200);if(id!==run)return;await act(i,[d],false);if(id!==run)return}

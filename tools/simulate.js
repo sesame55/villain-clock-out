@@ -23,12 +23,14 @@ const shuffle=(list,rnd)=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(r
 // 3. 有 slip 的機率不管遠近，隨便選一個。
 // 旁邊剛好有還沒按過的電腦，有一半機率會先按下去。真人看到能按的東西多半會試。
 // 冒險者正在追哥布林、離他 4 步內，有一半機率會先撒文件，再繼續走。
+// 清潔員還在睡時，最快走得到的同事先去叫他；他等到最後才動，醒了就能馬上走。
 function playTurn(G,s,slip,rnd){
-  const far=(x,i)=>x.e[i]===G.OUT?0:G.D[x.e[i]][G.EXIT],caught=x=>x.over?-1:G.heroes(x).caught;
+  const gap=i=>s.e[i]===G.OUT?99:Math.ceil((G.D[s.e[i]][s.e[1]]-1)/G.SPEED[i]),waker=s.nap?gap(2)<=gap(0)?2:0:-1;
+  const far=(x,i)=>x.e[i]===G.OUT?0:x.nap&&i===waker?100+G.D[x.e[i]][x.e[1]]:G.D[x.e[i]][G.EXIT],caught=x=>x.over?-1:G.heroes(x).caught;
   const all=i=>[s,...G.moves(s,i).map(m=>m.s)],safe=i=>all(i).filter(x=>caught(x)<0);
   let wait=shuffle([0,1,2],rnd);
   while(wait.length&&!s.over){
-    const who=caught(s),i=wait.includes(who)&&safe(who).length?who:wait.find(x=>x!==who)??who;
+    const who=caught(s),i=wait.includes(who)&&safe(who).length?who:wait.find(x=>x!==who&&!(x===1&&s.nap))??wait.find(x=>x!==who)??who;
     if(i===1&&G.drops?.(s,1)&&G.heroes(s).aim===1&&G.D[s.p][s.e[1]]<=4&&rnd()<.5)s=G.step(s,1,G.DROP);
     wait=wait.filter(x=>x!==i);
     let ok=safe(i);if(!ok.length)ok=all(i).filter(x=>caught(x)!==i);if(!ok.length)continue;
@@ -59,7 +61,7 @@ if(require.main===module){
   engines.forEach((G,k)=>{
     if(only&&k!==only-1)return;
     console.log(`\n第 ${k+1} 關，期限 ${G.LAST} 回合`);
-    row(['亂走機率','過關',...NAME.map(n=>n+'被抓'),'超時','過關回合']);
+    row(['亂走機率','過關',...NAME.map((n,i)=>(i===1&&G.NAPS?'清潔員':n)+'被抓'),'超時','過關回合']);
     for(const slip of SLIPS){const r=simulate(G,{games,seed,slip});row([slip*100+'%',pct(r.win),...r.caught.map(pct),pct(r.late),r.win?(r.turns/r.win).toFixed(1):'—'])}
   });
 }
