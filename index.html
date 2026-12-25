@@ -29,6 +29,10 @@ main{--pad:6px;height:100%;padding:8px;display:grid;gap:8px;grid-template:"head"
 #mini,#gone{transition:transform .7s ease-in-out}
 .ring circle{fill:none;stroke:#ffd12e;stroke-width:7;animation:ring 1s ease-out infinite}.ring circle:nth-child(2){animation-delay:.15s}.ring circle:nth-child(3){animation-delay:.3s}@keyframes ring{0%{opacity:0}30%{opacity:1}100%{opacity:.15}}@media(prefers-reduced-motion:reduce){.ring circle{animation:none}}
 .u{transition:transform var(--t) linear}
+#wow{fill:var(--red);stroke:#fff;stroke-width:9;stroke-linejoin:round;paint-order:stroke}
+#wow>g{transform-box:fill-box;transform-origin:50% 100%;animation:wow 1.3s ease-out both}
+@keyframes wow{0%{transform:translateY(26px) scale(.2)}14%{transform:translateY(-12px) scale(1.25)}26%{transform:none}38%{transform:translateY(-6px)}48%,85%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+@media(prefers-reduced-motion:reduce){#wow>g{animation:wow0 1.3s steps(1) both}@keyframes wow0{100%{opacity:0}}}
 .tap{cursor:pointer}
 #bus{transition:transform 1.4s ease-in}
 #head{grid-area:head;display:flex;align-items:center;gap:6px}
@@ -92,7 +96,7 @@ dialog ul{margin:0;padding-left:1.2em;font-size:15px;line-height:1.4}
 dialog li{margin:2px 0}
 dialog .close{display:block;width:100%;margin-top:12px}
 #keys{font-size:14px;margin-top:8px}
-@media(hover:none),(max-width:400px){#keys{display:none}}
+@media(hover:none),(max-width:400px),(max-height:360px){#keys{display:none}}
 @media(max-width:350px){#say{height:calc(4.2em + 10px)}#say.long{height:calc(4.2*15px + 10px);font-size:14px}#acts{grid-template-columns:repeat(3,44px) minmax(0,1fr)}#acts button{font-size:14px}#acts #undo,#acts #hint{font-size:13px;padding:0;letter-spacing:-.5px}h1{font-size:16px}}
 @media(orientation:landscape){
   main{grid-template:"fit side" minmax(0,1fr)/minmax(0,calc((var(--h) - 28px)*1.0227 + 12px)) clamp(290px,30vw,360px);justify-content:center;gap:12px}
@@ -165,7 +169,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
       <li>員工可以從同事旁邊擠過去，但不能停在同一格。</li>
       <li>石像這回合沒動，冒險者就當他是雕像：不追他，也不抓他。</li>
       <li data-need="C">站在寶箱旁邊點寶箱，就能推一格。推完這回合就不能再走。</li>
-      <li>冒險者每回合走兩格，追最近的人。</li>
+      <li>冒險者每回合走兩格，追最近的人。頭上跳出驚嘆號，就是換目標了。</li>
       <li data-need="C">寶箱在金色範圍內被看到，他們就會去開，開完要停一回合。</li>
       <li data-need="M">兩台有框的電腦連在一起。站在旁邊點一台，另一台就會響，冒險者會先去開會，到了要停一回合。整關只能用一次，按完這回合就不能再走。</li>
       <li data-need="^&gt;v&lt;">單向門只能順著箭頭走，冒險者和寶箱也一樣。</li>
@@ -372,7 +376,7 @@ b+=`<path d="M800 0h100v100H800z" fill="#ffd98a"/><path d="M806-22h88V6h-88z" fi
 b+=`<g id="bus"><use href="#art-bus" x="552" y="-142" width="338" height="136"/><g id="seats"></g><rect x="560" y="-168" width="236" height="42" rx="8" fill="#2a1530"/><text x="678" y="-136" font-size="34" text-anchor="middle" fill="#ffd12e">末班車 18:00</text></g>`;
 b+='<rect y="0" width="900" height="710" fill="url(#glow)"/>';
 $('back').innerHTML=b;
-$('units').innerHTML=UNITS.map(([id,art,x,y,w,ms])=>`<g class="u" id="${id}" style="--t:${ms-10}ms"><g><use href="#art-${art}" x="${x}" y="${y}" width="${w}" height="${w}"/></g></g>`).join('');
+$('units').innerHTML=UNITS.map(([id,art,x,y,w,ms])=>`<g class="u" id="${id}" style="--t:${ms-10}ms"><g><use href="#art-${art}" x="${x}" y="${y}" width="${w}" height="${w}"/></g></g>`).join('');$('up').insertAdjacentHTML('beforeend','<g id="wow" transform="translate(50 -4)"></g>');
 let h='';for(let i=0;i<W*H;i++)if(!G.wall(i)||G.PCS.includes(i))h+=`<rect data-c="${i}" x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="transparent"/>`;
 $('hits').innerHTML=h;
 films();
@@ -411,7 +415,6 @@ function draw(){
     if(r.path.length){let a=s.p,p=`M${X(a)+50} ${Y(a)+50}`;for(const c of r.path)p+=`L${X(c)+50} ${Y(c)+50}`;const z=r.path[r.path.length-1],y=r.path.length>1?r.path[r.path.length-2]:a,g=Math.atan2(Y(z)-Y(y),X(z)-X(y))*180/Math.PI;
       m+=`<path d="${p}" fill="none" stroke="#c9213a" stroke-width="13" stroke-linecap="round" stroke-dasharray="4 24"/>`;t+=`<g transform="translate(${X(z)+50} ${Y(z)+50}) rotate(${g})"><path d="M-14-20L18 0-14 20z" fill="#c9213a" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>`;
       if(r.caught>=0)t+=`<rect x="${X(z)+4}" y="${Y(z)+4}" width="92" height="92" rx="16" fill="none" stroke="#c9213a" stroke-width="9"/>`}
-    if(s.seen&&s.c>=0)t+=`<g transform="translate(${X(s.p)+82} ${Y(s.p)+2})"><circle r="19" fill="#c9213a" stroke="#fff" stroke-width="4"/><path d="M0-10V3M0 9v1" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>`;
     if(s.e[0]!==OUT&&G.statue(s))t+=tag(s.e[0],same?-22:0,'雕像',true);
     if(s.rest)t+=tag(s.p,same?22:0,s.meet?'開會中':'數錢中',false);
   }
@@ -428,8 +431,13 @@ function draw(){
   forecast();
 }
 const canTap=c=>s.e.includes(c)||(sel>=0&&(G.reach(s,sel).has(c)||(c===s.c&&G.pushDir(s,sel)>=0)||G.presses(s,sel).has(c)));
+// 冒險者換目標時，頭上跳出驚嘆號。eye 是上次盯著誰；null 是沒有目標，undefined 是剛退回來，這次不跳
+let eye=null;
+function wow(){$('wow').innerHTML='<g><path d="M-11-66h22l-5 42H-6z"/><circle cy="-9" r="10"/></g>'}
 function forecast(){
-  const box=$('end'),r=s.over||busy?null:G.heroes(s);box.className=r&&r.caught>=0?'warn':'';
+  const box=$('end'),r=s.over||busy?null:G.heroes(s);
+  if(r){const now=r.rest?null:r.aim;if(eye===undefined)$('wow').innerHTML='';else if(now!==null&&now!==eye)wow();eye=now}
+  box.className=r&&r.caught>=0?'warn':'';
   $('next').textContent=!r?'':r.caught>=0?`${NAME[r.caught]}會被抓到！`:r.rest?`冒險者在${s.meet?'開會':'數錢'}，不會動`:r.aim===null?'冒險者找不到人，不會動':'冒險者：'+(r.aim==='meet'?'去開會':r.opened?'打開寶箱':r.aim==='chest'?'走向寶箱':'追'+NAME[r.aim]);
 }
 const say=t=>{$('line').textContent=t;$('say').className=t.length>36?'long':''};
@@ -477,9 +485,9 @@ function finish(){
 let solver=null;
 try{solver=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';onmessage=e=>postMessage({run:e.data.run,k:GAMES[e.data.level].lastSafe(e.data.past,6000)})'],{type:'text/javascript'})));solver.onmessage=e=>{if(e.data.run===run&&s.over)rescue(e.data.k)};solver.onerror=()=>rescue(-1)}catch{solver=null}
 function rescue(k){const b=$('or');if(!b)return;if(k<0||k===past.length-1){b.remove();return}
-  b.disabled=false;b.textContent=`回到 ${clock(past[k].t)}，那時還有救`;b.onclick=()=>{run++;stat.undo++;s=past[k];past.length=k;$('over').hidden=true;sel=-1;nextSel();say('回到最後一個還有救的時候。下一步換個走法。');draw()}}
-function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
-function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=1;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
+  b.disabled=false;b.textContent=`回到 ${clock(past[k].t)}，那時還有救`;b.onclick=()=>{run++;stat.undo++;eye=undefined;s=past[k];past.length=k;$('over').hidden=true;sel=-1;nextSel();say('回到最後一個還有救的時候。下一步換個走法。');draw()}}
+function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;eye=undefined;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
+function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=1;eye=null;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
 function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}${cleared(k)?' ✓':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=`第 ${level+1} 關 ▾`}
 const ROAD=296;
 function road(){$('road').innerHTML=`<path d="M30-60H388" stroke="#6d4a72" stroke-width="16" stroke-linecap="round"/><g transform="translate(62 0)"><rect id="gone" x="0" y="-68" width="${ROAD}" height="16" fill="#d98242"/><path d="M0-60h-32" stroke="#d98242" stroke-width="16" stroke-linecap="round"/>${Array.from({length:G.LAST},(_,i)=>`<circle cx="${(i+1)*ROAD/G.LAST}" cy="-60" r="5.5"/>`).join('')}</g><path d="M402-52v-44" stroke="#fff3dc" stroke-width="5" stroke-linecap="round"/><rect x="390" y="-102" width="24" height="20" rx="5" fill="#fff3dc"/><path d="M396-92h12" stroke="#c9213a" stroke-width="6"/><use id="mini" href="#art-bus" x="27" y="-97" width="70" height="28"/>`}
