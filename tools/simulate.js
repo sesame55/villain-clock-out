@@ -1,13 +1,14 @@
 // 模擬隨手玩：看過關率，以及失敗是不是集中在同一個角色。
-// 執行：node tools/simulate.js [其他版本的 index.html] [--games 1000] [--seed 1]
+// 執行：node tools/simulate.js [其他版本的 index.html] [--level 2] [--games 1000] [--seed 1]
 // 這是程式亂玩，不等於真人的難度。
 const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:util');
 const NAME=['石像','哥布林','小鬼'],SLIPS=[0,.1,.2,.3];
 
-function loadEngine(file=path.join(__dirname,'..','index.html')){
+// 回傳每一關的規則引擎。只有一關的舊版也能讀
+function loadEngines(file=path.join(__dirname,'..','index.html')){
   const code=fs.readFileSync(file,'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/);
   if(!code)throw new Error(`${file} 裡找不到 <script id="engine">`);
-  const mod={exports:{}};new Function('module',code[1])(mod);return mod.exports;
+  const mod={exports:{}};new Function('module',code[1])(mod);return mod.exports.GAMES??[mod.exports];
 }
 // 可以指定種子的亂數（mulberry32），同一個種子每次結果都一樣
 const random=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -43,14 +44,19 @@ function simulate(G,{games=1000,seed=1,slip=0}={}){
 }
 
 if(require.main===module){
-  const {values:v,positionals:[file]}=parseArgs({allowPositionals:true,options:{games:{type:'string',default:'1000'},seed:{type:'string',default:'1'}}});
+  const {values:v,positionals:[file]}=parseArgs({allowPositionals:true,options:{level:{type:'string'},games:{type:'string',default:'1000'},seed:{type:'string',default:'1'}}});
   const games=+v.games,seed=+v.seed;
   if(!Number.isInteger(games)||games<1||!Number.isInteger(seed)){console.error('--games 要是正整數，--seed 要是整數');process.exit(1)}
-  const G=loadEngine(file),pct=n=>(n/games*100).toFixed(1)+'%';
+  const engines=loadEngines(file),only=v.level===undefined?0:+v.level,pct=n=>(n/games*100).toFixed(1)+'%';
+  if(only&&!engines[only-1]||Number.isNaN(only)){console.error(`--level 要是 1 到 ${engines.length}`);process.exit(1)}
   // 中文字在終端機佔兩格，補空白時要算進去
   const cell=t=>' '.repeat(Math.max(1,12-[...t].reduce((n,c)=>n+(c>'\u2e7f'?2:1),0)))+t,row=a=>console.log(a.map(cell).join(''));
-  console.log(`每列 ${games} 局，種子 ${seed}，期限 ${G.LAST} 回合。程式亂玩，不等於真人的難度。\n`);
-  row(['亂走機率','過關',...NAME.map(n=>n+'被抓'),'超時','過關回合']);
-  for(const slip of SLIPS){const r=simulate(G,{games,seed,slip});row([slip*100+'%',pct(r.win),...r.caught.map(pct),pct(r.late),r.win?(r.turns/r.win).toFixed(1):'—'])}
+  console.log(`每列 ${games} 局，種子 ${seed}。程式亂玩，不等於真人的難度。`);
+  engines.forEach((G,k)=>{
+    if(only&&k!==only-1)return;
+    console.log(`\n第 ${k+1} 關，期限 ${G.LAST} 回合`);
+    row(['亂走機率','過關',...NAME.map(n=>n+'被抓'),'超時','過關回合']);
+    for(const slip of SLIPS){const r=simulate(G,{games,seed,slip});row([slip*100+'%',pct(r.win),...r.caught.map(pct),pct(r.late),r.win?(r.turns/r.win).toFixed(1):'—'])}
+  });
 }
-module.exports={loadEngine,random,playTurn,playGame,simulate,SLIPS};
+module.exports={loadEngines,random,playTurn,playGame,simulate,SLIPS};

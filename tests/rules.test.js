@@ -2,20 +2,27 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const mod={exports:{}};new Function('module',html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1])(mod);
-const G=mod.exports,DEMO=JSON.parse(html.match(/const DEMO=(\[[\s\S]*?\]);\n/)[1]);
-const FASTEST=8;
+const {LEVELS,GAMES,makeGame}=mod.exports,[G]=GAMES;
 const at=(r,c)=>r*G.W+c;
 // 只剩 turns 回合時，從開局能不能過關
-const solvable=turns=>{const s=G.start();s.t=G.LAST-turns+1;return G.canWin(s,Date.now()+60000)};
+const solvable=(G,turns)=>{const s=G.start();s.t=G.LAST-turns+1;return G.canWin(s,Date.now()+60000)};
+const DOOR=/[\^>v<]/g;
 
-test('示範走法合法，而且是最快的',()=>{
-  let s=G.start();
-  for(const turn of DEMO){for(const [i,d] of turn){s=G.step(s,i,d);assert.ok(s,'示範裡有不合法的動作')}if(!s.over)s=G.endTurn(s).s}
-  assert.equal(s.over?.type,'win');assert.equal(s.t,FASTEST);
+LEVELS.forEach((level,k)=>{
+  const G=GAMES[k],n=`第 ${k+1} 關：`;
+  test(n+'地圖大小對，每種角色各一個，出口在右上角',()=>{
+    assert.equal(level.map.length,G.H);assert.ok(level.map.every(r=>r.length===G.W));
+    for(const ch of 'GBIPCX')assert.equal(level.map.join('').split(ch).length,2,ch);
+    assert.equal(G.EXIT,G.W-1);
+  });
+  test(n+'示範走法合法，而且是最快的',()=>{
+    let s=G.start();
+    for(const turn of level.demo){for(const [i,d] of turn){s=G.step(s,i,d);assert.ok(s,'示範裡有不合法的動作')}if(!s.over)s=G.endTurn(s).s}
+    assert.equal(s.over?.type,'win');assert.equal(s.t,level.fast);
+  });
+  test(n+`最快 ${level.fast} 回合過關`,()=>{assert.equal(solvable(G,level.fast),true);assert.equal(solvable(G,level.fast-1),false)});
 });
-test(`最快 ${FASTEST} 回合過關`,()=>{assert.equal(solvable(FASTEST),true);assert.equal(solvable(FASTEST-1),false)});
-test('頁面文字的最快回合數一致',()=>{assert.ok(html.includes(`s.t===${FASTEST}?'${FASTEST} 回合，這一關最快就是這樣。'`))});
-test('完全不推寶箱就過不了',()=>{
+test('第 1 關：完全不推寶箱就過不了',()=>{
   const id=s=>[s.e,s.c,s.p,+s.seen,s.rest].join('|');let cur=[G.start()];
   for(let t=1;t<=G.LAST;t++){const next=new Map();
     for(const root of cur){const q=[root],seen=new Set([root.e+'|'+root.m]);
@@ -38,4 +45,29 @@ test('推寶箱會用掉剩下的步數',()=>{
 });
 test('期限到了還有人沒上車就算超時',()=>{
   const s={...G.start(),t:G.LAST,e:[at(6,8),G.OUT,G.OUT]};assert.equal(G.endTurn(s).s.over?.type,'late');
+});
+
+// 小地圖，只測單向門
+const T=makeGame({last:9,map:['P..>...CX','#########','GBI......','#########','.........','#########','.........']});
+test('單向門只能順著箭頭走',()=>{
+  assert.equal(T.go(at(0,2),1),at(0,3));assert.equal(T.go(at(0,3),1),at(0,4));
+  assert.equal(T.go(at(0,4),3),-1);assert.equal(T.go(at(0,3),3),-1);
+  assert.ok(T.gated(at(0,4),3));assert.ok(!T.gated(at(0,2),1));
+  assert.equal(T.D[at(0,2)][at(0,4)],2);assert.equal(T.D[at(0,4)][at(0,2)],99);
+});
+test('冒險者不能逆著單向門追人',()=>{
+  const s={...T.start(),e:[T.OUT,at(0,2),T.OUT],p:at(0,4),c:-1},r=T.heroes(s);
+  assert.equal(r.caught,-1);assert.equal(r.s.p,at(0,4));assert.equal(r.aim,null);
+});
+test('寶箱可以順著推過單向門，不能逆著推',()=>{
+  const s={...T.start(),e:[T.OUT,T.OUT,at(0,1)],p:at(2,8),c:at(0,2)},n=T.step(s,2,1);assert.equal(n.c,at(0,3));
+  assert.equal(T.step({...s,e:[T.OUT,T.OUT,at(0,5)],c:at(0,4)},2,3),null);
+});
+test('寶箱推到走不過去的地方，冒險者就放棄',()=>{
+  const s={...T.start(),e:[T.OUT,at(0,6),T.OUT],p:at(0,5),c:at(0,2),seen:true},r=T.heroes(s);
+  assert.equal(r.s.seen,false);assert.equal(r.caught,1);
+});
+test('第 2 關：不走單向門就過不了',()=>{
+  const {map,last}=LEVELS[1];assert.ok(DOOR.test(map.join('')));
+  assert.equal(solvable(makeGame({last,map:map.map(r=>r.replace(DOOR,'#'))}),last),false);
 });

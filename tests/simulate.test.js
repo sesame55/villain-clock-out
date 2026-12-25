@@ -1,7 +1,7 @@
 // 模擬程式的檢查。執行：node --test
 const test=require('node:test'),assert=require('node:assert/strict');
-const {loadEngine,random,playTurn,simulate}=require('../tools/simulate.js');
-const G=loadEngine(),at=(r,c)=>r*G.W+c;
+const {loadEngines,random,playTurn,simulate}=require('../tools/simulate.js');
+const [G]=loadEngines(),at=(r,c)=>r*G.W+c;
 
 test('同一個種子結果一樣，而且每局都有結果',()=>{
   const a=simulate(G,{games:50,seed:7,slip:.2});
