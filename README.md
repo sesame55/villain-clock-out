@@ -28,6 +28,8 @@
 | `tests/simulate.test.js` | 模擬程式的檢查 |
 | `tools/simulate.js` | 讓程式亂玩很多局，看過關率和失敗原因。需要 Node.js 18.3 以上 |
 | `docs/設計紀錄.md` | 規則為什麼長這樣、試玩回饋、還沒做的事 |
+| `docs/美術交接.md` | 給 ChatGPT 的美術規格：要畫哪些圖、尺寸、怎麼交 |
+| `docs/美術參考/` | 目前畫面和角色的參考圖 |
 | `AGENTS.md` | 給 AI 協作者的規則 |
 
 ## 檢查
