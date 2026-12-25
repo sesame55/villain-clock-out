@@ -20,7 +20,7 @@ button:focus-visible,summary:focus-visible,svg:focus-visible{outline:3px solid #
 button:disabled{opacity:.45;cursor:default}
 #stage{position:relative;background:var(--deep);border-radius:20px;padding:10px;box-shadow:0 10px 0 #b8652f;width:100%;max-width:calc((100vh - 60px)*1.03);justify-self:center}
 #board{display:block;width:100%;height:auto;border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.u{transition:transform .17s linear}
+.u{transition:transform var(--t) linear}
 .tap{cursor:pointer}
 #bus{transition:transform 1.4s ease-in}
 #side{display:grid;gap:14px;align-content:start}
@@ -246,8 +246,40 @@ let level=0,G=GAMES[0],info=INFO[0],s,sel,past,stat,busy=false,hinted=0,demo=fal
 // 每一關的最佳回合數，存在瀏覽器裡
 const bestKey=k=>'g38best2'+(k?'-'+(k+1):''),cleared=k=>{try{return !!localStorage.getItem(bestKey(k))}catch{return false}};
 
+// ---- 動作 ----
+// 畫面上會動的東西，後面的蓋在前面上：代號、靜態圖、x、y、寬、走一格要幾毫秒
+const UNITS=[['uo','chest-open',6,4,88,180],['uc','chest',6,4,88,180],['u0','golem-statue',-4,-18,108,320],['u1','goblin',6,-4,88,190],['u2','imp',6,-4,88,140],['up','heroes',-6,-18,112,230]];
+const PACE=Object.fromEntries(UNITS.map(u=>[u[0],u[5]]));
+// 每個單位有哪些動作圖，檔名是 anim- 加上這裡的名字
+const FILMS={uo:['chest-open'],u0:['golem-walk','golem-freeze'],u1:['goblin-walk'],u2:['imp-walk','imp-push'],up:['heroes-walk','heroes-count']};
+const playing={},left={},still=id=>$(id).querySelector('use'),film=(id,name)=>$(id).querySelector(`[data-film="${name}"]`);
+// 動作圖是 4 格排成一列，每格 120×110：比靜態圖的 100×100 左、右、上各多 10，手腳伸出去才不會被切掉。先放好再藏起來，播放時才不會閃
+function films(){
+  for(const [id,art,x,y,w] of UNITS)for(const name of FILMS[id]||[]){
+    if(!$('art-anim-'+name)||!$(id)||film(id,name))continue;
+    still(id).insertAdjacentHTML('afterend',`<svg data-film="${name}" visibility="hidden" x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 100 100" overflow="visible">${$('art-'+art).querySelector('.shade')?.outerHTML||''}<svg x="-10" y="-10" width="120" height="110" viewBox="0 0 120 110"><use href="#art-anim-${name}"/></svg></svg>`);
+  }
+}
+// 播放動作，ms 是一格的時間。沒有動作圖時，走路改成把靜態圖左右搖一搖，其他動作就不播
+function play(id,name,ms,loop){
+  if(calm||playing[id]?.name===name&&loop)return;stop(id);
+  const f=film(id,name),sway=!f&&/walk|push/.test(name);if(!f&&!sway)return;
+  let k=0;if(f){still(id).setAttribute('visibility','hidden');f.setAttribute('visibility','visible')}
+  const tick=()=>{if(k===4){if(!loop)return stop(id);k=0}
+    if(f)f.lastElementChild.setAttribute('viewBox',`${k*120} 0 120 110`);else still(id).setAttribute('transform',['rotate(-5 50 90)','translate(0 -5)','rotate(5 50 90)','translate(0 -5)'][k]);k++};
+  playing[id]={name,timer:setInterval(tick,ms)};tick();
+}
+function stop(id){
+  const p=playing[id];if(!p)return;clearInterval(p.timer);delete playing[id];
+  still(id).removeAttribute('transform');still(id).setAttribute('visibility','inherit');film(id,p.name)?.setAttribute('visibility','hidden');
+}
+const stopAll=()=>UNITS.forEach(u=>stop(u[0]));
+// 往左走就翻面，往上往下維持原本的方向
+const turn=(id,dx)=>{if(dx)left[id]=dx<0};
+
 // ---- 場景 ----
 function scene(){
+stopAll();
 let b='<use href="#art-skyline" y="-170" width="900" height="170"/><path d="M0-22h900V0H0z" fill="#43264a"/>';
 b+=`<rect width="900" height="710" fill="#2a1530"/>`;
 for(let i=0;i<W*H;i++){const x=X(i),y=Y(i),r=i/W|0,c=i%W;
@@ -264,19 +296,22 @@ b+=`<path d="M800 0h100v100H800z" fill="#ffd98a"/><path d="M806-22h88V6h-88z" fi
 b+=`<g id="bus"><use href="#art-bus" x="552" y="-142" width="338" height="136"/><g id="seats"></g><rect x="560" y="-168" width="236" height="42" rx="8" fill="#2a1530"/><text x="678" y="-136" font-size="34" text-anchor="middle" fill="#ffd12e">末班車 18:00</text></g>`;
 b+='<rect y="0" width="900" height="710" fill="url(#glow)"/>';
 $('back').innerHTML=b;
-$('units').innerHTML=`<g class="u" id="uo"><use href="#art-chest-open" x="8" y="6" width="84" height="84"/></g><g class="u" id="uc"><use href="#art-chest" x="6" y="4" width="88" height="88"/></g>`+[0,1,2].map(i=>`<g class="u" id="u${i}"><use href="#art-${SYM[i]}" x="${i?6:-4}" y="${i?-4:-18}" width="${i?88:108}" height="${i?88:108}"/></g>`).join('')+`<g class="u" id="up"><use href="#art-heroes" x="-6" y="-18" width="112" height="112"/></g>`;
+$('units').innerHTML=UNITS.map(([id,art,x,y,w,ms])=>`<g class="u" id="${id}" style="--t:${ms-10}ms"><g><use href="#art-${art}" x="${x}" y="${y}" width="${w}" height="${w}"/></g></g>`).join('');
 let h='';for(let i=0;i<W*H;i++)if(!G.wall(i))h+=`<rect data-c="${i}" x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="transparent"/>`;
 $('hits').innerHTML=h;
+films();
 }
 $('crew').innerHTML=NAME.map((n,i)=>`<button id="w${i}" data-i="${i}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span>${n}</span><small id="n${i}"></small><span class="dots" id="d${i}"></span></button>`).join('');
 
 // ---- 畫面 ----
 const put=(id,c,show=true,dx=0)=>{const e=$(id);e.style.display=show?'':'none';if(show)e.style.transform=`translate(${X(c)+dx}px,${Y(c)}px)`};
-const look=(id,name)=>$(id).firstElementChild.setAttribute('href','#art-'+name);
+// 換靜態圖，順便翻面。雕像永遠朝正面
+const look=(id,name)=>{still(id).setAttribute('href','#art-'+name);$(id).firstElementChild.setAttribute('transform',left[id]&&name!=='golem-statue'?'matrix(-1 0 0 1 100 0)':'')};
 function draw(){
   put('uc',s.c,s.c>=0);put('uo',s.o,s.o>=0);const same=s.p===s.e[0];put('up',s.p,true,same?22:0);
   s.e.forEach((c,i)=>put('u'+i,c,c!==OUT,same&&!i?-22:0));
-  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('up',s.rest?'heroes-count':'heroes');
+  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('u1','goblin');look('u2','imp');look('up',s.rest?'heroes-count':'heroes');
+  if(s.rest&&!s.over)play('up','heroes-count',320,true);else if(playing.up?.name==='heroes-count')stop('up');
   $('seats').innerHTML=[0,1,2].filter(i=>s.e[i]===OUT).map((i,k)=>`<use href="#art-${SYM[i]}" x="${SEAT[k]}" y="-134" width="52" height="52"/>`).join('');
   let m='',t='';
   if(!s.over&&!busy){
@@ -316,22 +351,27 @@ const nextSel=()=>{if(sel>=0&&s.e[sel]!==OUT&&s.m[sel]>0)return;const k=[2,1,0].
 // ---- 動作 ----
 async function act(i,dirs,rec=true){
   const id=run;if(rec)past.push(G.copy(s));busy=true;
-  for(const d of dirs){const n=G.step(s,i,d);if(!n)break;const pushed=n.push>s.push;s=n;draw();if(pushed)say(`${NAME[i]}推動了寶箱。`);await wait(180);if(id!==run)return}
-  busy=false;if(s.e[i]===OUT)say(BYE[i]);
+  const u='u'+i,ms=PACE[u];
+  for(const d of dirs){const n=G.step(s,i,d);if(!n)break;const pushed=n.push>s.push;s=n;turn(u,[0,1,0,-1][d]);
+    // 走兩格剛好是一輪 4 格；石像慢，一格就走一輪。小鬼推寶箱有自己的動作，其他人用走路代替
+    const shove=pushed&&i===2&&film(u,'imp-push');if(shove)play(u,'imp-push',90,false);else play(u,['golem','goblin','imp'][i]+'-walk',i?ms/2:ms/4,true);
+    draw();if(pushed)say(`${NAME[i]}推動了寶箱。`);await wait(shove?360:ms);if(id!==run)return}
+  stop(u);busy=false;if(s.e[i]===OUT)say(BYE[i]);
   if(s.over)return finish();
   nextSel();draw();
 }
 async function end(rec=true){
   if(busy||s.over)return;const id=run;if(rec)past.push(G.copy(s));
   busy=true;const r=G.endTurn(s),old=G.copy(s);
-  for(const c of r.path){s=G.copy(old);s.p=c;if(c===old.c){s.c=-1;s.o=c}draw();await wait(230);if(id!==run)return}
-  if(!r.path.length)await wait(200);if(id!==run)return;
+  for(const c of r.path){turn('up',X(c)-X(s.p));if(c!==s.p)play('up','heroes-walk',PACE.up/2,true);s=G.copy(old);s.p=c;if(c===old.c){s.c=-1;s.o=c;play('uo','chest-open',130,false)}draw();await wait(PACE.up);if(id!==run)return}
+  stop('up');if(!r.path.length)await wait(200);if(id!==run)return;
   s=r.s;busy=false;if(s.over)return finish();
   say(r.opened?'冒險者：「有寶箱！」他們停下來數錢。':r.rest?(s.rest?'冒險者還在數錢。':'冒險者數完錢，又想起正事了。'):r.aim==='chest'?'冒險者：「前面有寶箱！」':r.aim===null?'冒險者四處張望，只看到一尊雕像。':'冒險者往前逼近。');
+  if(s.e[0]!==OUT&&!G.statue(old))play('u0','golem-freeze',100,false);// 動過的石像，新回合開始時趕快裝回雕像
   sel=-1;nextSel();draw();
 }
 function finish(){
-  sel=-1;draw();const o=s.over,win=o.type==='win';
+  stopAll();sel=-1;draw();const o=s.over,win=o.type==='win';
   if(win)$('bus').style.transform='translateX(420px)';
   $('ot').textContent=win?'準時下班！':o.type==='late'?'末班車開走了':`${NAME[o.who]}被抓去加班`;
   const end='art-end-'+(win?'win':o.type==='late'?'late':['golem','goblin','imp'][o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
@@ -346,8 +386,8 @@ let solver=null;
 try{solver=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';onmessage=e=>postMessage({run:e.data.run,k:GAMES[e.data.level].lastSafe(e.data.past,6000)})'],{type:'text/javascript'})));solver.onmessage=e=>{if(e.data.run===run&&s.over)rescue(e.data.k)};solver.onerror=()=>rescue(-1)}catch{solver=null}
 function rescue(k){const b=$('or');if(!b)return;if(k<0||k===past.length-1){b.remove();return}
   b.disabled=false;b.textContent=`回到 ${clock(past[k].t)}，那時還有救`;b.onclick=()=>{run++;stat.undo++;s=past[k];past.length=k;$('over').hidden=true;sel=-1;nextSel();say('回到最後一個還有救的時候。下一步換個走法。');draw()}}
-function undo(){if(busy||demo||!past.length)return;run++;s=past.pop();stat.undo++;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
-function reset(count=true){run++;busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=1;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
+function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
+function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=1;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
 function levels(){$('levels').innerHTML=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}${cleared(k)?' ✓':''}</button>`).join('')}
 function load(k){level=k;G=GAMES[k];info=INFO[k];stat={undo:0,again:0};hinted=0;$('doorrule').hidden=!G.MAP.some(r=>/[\^>v<]/.test(r));$('pips').innerHTML='<i></i>'.repeat(G.LAST);scene();levels();reset(false)}
 async function show(){
@@ -374,6 +414,8 @@ $('oa').addEventListener('click',ev=>{if(ev.target.id==='ou')undo();if(ev.target
 document.addEventListener('keydown',ev=>{if(ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key,a=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k);
   if(a>=0){ev.preventDefault();arrow(a)}else if('123'.includes(k)&&!demo)pick(+k-1);else if(k==='e'||k==='E'){if(!demo)end()}else if(k==='z'||k==='Z')undo()});
 
+// 動作圖寫在這段程式後面，等整頁讀完再放進場景
+addEventListener('DOMContentLoaded',films);
 function boot(d){load(INFO[d.level]?d.level:0);if(d.stat)stat=d.stat;hinted=d.hinted||0;draw();if((d.v===2||d.v===3)&&d.s&&!d.s.over){s=d.s;past=d.past||[];sel=-1;nextSel();draw()}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>demo||busy?{v:3,level,stat,hinted}:{v:3,level,s,past,stat,hinted});
 hot?.ready?hot.ready(d=>boot(d||{})):boot(hot?.data||{});
@@ -384,8 +426,9 @@ hot?.ready?hot.ready(d=>boot(d||{})):boot(hot?.data||{});
 {}
 </script>
 <script>
-// 有圖的就換掉同名的暫用圖，沒有的照舊。地上的影子留著。
+// 有圖的就換掉同名的暫用圖，沒有的照舊。地上的影子留著。anim- 開頭的是動作圖，由前面的 play 播放。
 for(const [name,src] of Object.entries(JSON.parse(document.getElementById('art').textContent))){
+  if(name.startsWith('anim-')){document.querySelector('#board defs').insertAdjacentHTML('beforeend',`<image id="art-${name}" href="${src}" width="480" height="110"/>`);continue}
   const e=document.getElementById('art-'+name),{x,y,width,height}=e.viewBox.baseVal,shade=e.querySelector('.shade');
   e.innerHTML=`${shade?shade.outerHTML:''}<image href="${src}" x="${x}" y="${y}" width="${width}" height="${height}"/>`;
 }

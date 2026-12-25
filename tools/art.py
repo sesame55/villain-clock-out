@@ -5,6 +5,7 @@
 
 檔名和規格見 docs/美術交接.md。同一張圖有 goblin.png 和 goblin-2.png 時，用數字最大的。
 art/ 裡沒有的圖，遊戲會繼續用程式畫的暫用圖，所以可以一張一張換。
+anim- 開頭的是 2×2 的動作分解圖，會切成 4 格、對齊腳底，排成一列。
 """
 import base64, io, json, re, sys
 from pathlib import Path
@@ -31,6 +32,19 @@ CUTOUT = {
 }
 # 鋪滿的圖：輸出的寬、高。從正中間裁出需要的比例。
 COVER = {'skyline': (1500, 283), **{'end-' + k: (840, 560) for k in ('win', 'late', 'golem', 'goblin', 'imp')}}
+# 動作分解圖：對照哪張靜態圖、用哪一格來對大小（None 是用最高的一格）。
+# 大小、腳底和左右位置都對齊那張靜態圖，開始和停止播放時才不會跳動。
+ANIM = {
+    'anim-goblin-walk':  ('goblin', None),
+    'anim-golem-walk':   ('golem-walk', None),
+    'anim-imp-walk':     ('imp', None),
+    'anim-heroes-walk':  ('heroes', None),
+    'anim-golem-freeze': ('golem-statue', 3),
+    'anim-imp-push':     ('imp', 3),
+    'anim-heroes-count': ('heroes-count', None),
+    'anim-chest-open':   ('chest', 0),
+}
+PAD = 10  # 動作圖的每一格比靜態圖左、右、上各多留 10，手腳伸出去才不會被切掉
 SKIP = {'00-lineup'}  # 定裝圖只給人看，不放進遊戲
 
 
@@ -73,6 +87,73 @@ def cutout(im, width, height, zoom, box):
     return out, notes
 
 
+def solid(im):
+    return im.getchannel('A').point(lambda v: 255 if v > 24 else 0)
+
+
+def middle(im):
+    """左右的重心。手腳或尾巴伸出去時，比外框的中心穩定。"""
+    columns = list(im.getchannel('A').resize((im.width, 1), Image.BOX).tobytes())
+    return sum(x * v for x, v in enumerate(columns)) / max(1, sum(columns))
+
+
+def seam(im, across):
+    """在中線附近找一條全空的線來切。across 是 True 就找直線，False 找橫線。"""
+    mask = solid(im) if across else solid(im).transpose(Image.Transpose.TRANSPOSE)
+    line = mask.resize((mask.width, 1), Image.BOX).tobytes()
+    # 縮成一列時很小的點會被平均掉，所以再用原圖確認一次
+    half, reach = mask.width // 2, mask.width // 8
+    for x in sorted(range(half - reach, half + reach), key=lambda x: abs(x - half)):
+        if not line[x] and not mask.crop((x, 0, x + 1, mask.height)).getbbox():
+            return x
+    raise ValueError('格子之間沒有留空，切不開')
+
+
+def film(im, name, stills):
+    """把 2×2 的動作分解圖切開、對齊，排成一列。"""
+    if not .9 < im.width / im.height < 1.1:
+        raise ValueError('不是正方形，要排成 2×2')
+    im = remove_background(im)
+    y = seam(im, False)
+    cells, notes = [], []
+    for row in (im.crop((0, 0, im.width, y)), im.crop((0, y, im.width, im.height))):
+        x = seam(row, True)
+        cells += [row.crop((0, 0, x, row.height)), row.crop((x, 0, row.width, row.height))]
+    boxes = [solid(c).getbbox() for c in cells]
+    if None in boxes:
+        raise ValueError(f'第 {boxes.index(None) + 1} 格是空的')
+    tall = [b[3] - b[1] for b in boxes]
+    if max(tall) > min(tall) * 1.4:
+        notes.append('4 格的高度差很多，確認是不是同一個大小')
+    still, frame = ANIM[name]
+    width, height, zoom, (left, top, right, bottom) = CUTOUT[still]
+    if still in stills:
+        found = solid(stills[still]).getbbox()
+        target, center = found[3] - found[1], middle(stills[still])
+    else:
+        notes.append(f'還沒有 {still}，大小先用估的')
+        wide = max(b[2] - b[0] for b in boxes)
+        target, center = zoom * min(bottom - top, (right - left) * max(tall) / wide), (left + right) / 2 * zoom
+    scale = target / (max(tall) if frame is None else tall[frame])
+    if scale > 1:
+        notes.append('原圖太小，放大後會糊')
+    w, h, pad = round((width + 2 * PAD) * zoom), round((height + PAD) * zoom), PAD * zoom
+    out = Image.new('RGBA', (w * 4, h))
+    for k, (cell, box) in enumerate(zip(cells, boxes)):
+        # 同一排的地面一樣高。差一點點當成畫歪，拉回地面；差很多就是跳起來了，照樣騰空
+        ground = max(b[3] for b in boxes[k // 2 * 2:k // 2 * 2 + 2])
+        lift = ground - box[3] if ground - box[3] > .06 * max(tall) else 0
+        body = cell.crop(box)
+        body = body.resize((max(1, round(body.width * scale)), max(1, round(body.height * scale))), Image.LANCZOS)
+        px, py = round(pad + center - middle(body)), round(pad + (bottom * zoom) - lift * scale - body.height)
+        if px < 0 or py < 0 or px + body.width > w:
+            notes.append(f'第 {k + 1} 格太寬或太高，邊緣會被切掉')
+        one = Image.new('RGBA', (w, h))
+        one.paste(body, (px, py))
+        out.paste(one, (w * k, 0))
+    return out, notes
+
+
 def cover(im, width, height):
     im = im.convert('RGB')
     notes = ['原圖太小，放大後會糊'] if im.width < width * .9 or im.height < height * .9 else []
@@ -92,7 +173,7 @@ def find(folder):
             name, version = m[1], int(m[2])
         if name in SKIP:
             continue
-        if name not in CUTOUT and name not in COVER:
+        if name not in CUTOUT and name not in COVER and name not in ANIM:
             unknown.append(path.name)
         elif version >= best.get(name, (0,))[0]:
             best[name] = (version, path)
@@ -104,13 +185,17 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
     if not folder.is_dir():
         sys.exit(f'找不到 {folder}')
     files, unknown = find(folder)
-    art, bad = {}, [f'{n}：檔名不在清單裡' for n in unknown]
-    for name in [*CUTOUT, *COVER]:
+    art, stills, bad = {}, {}, [f'{n}：檔名不在清單裡' for n in unknown]
+    for name in [*CUTOUT, *COVER, *ANIM]:
         if name not in files:
             continue
         try:
             with Image.open(files[name]) as im:
-                out, notes = cutout(im, *CUTOUT[name]) if name in CUTOUT else cover(im, *COVER[name])
+                if name in CUTOUT:
+                    out, notes = cutout(im, *CUTOUT[name])
+                    stills[name] = out
+                else:
+                    out, notes = film(im, name, stills) if name in ANIM else cover(im, *COVER[name])
         except (ValueError, OSError) as e:
             bad.append(f'{files[name].name}：{e}')
             continue
@@ -128,7 +213,7 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
     # 一張圖一行，改一張只會動到一行
     text = json.dumps(art, indent=0) if art else '{}'
     page.write_text(block.sub(lambda m: m[1] + text + m[2], html), encoding='utf-8', newline='\n')
-    print(f'放進 {len(art)} 張，共 {len(text) / 1024:.0f} KB。還缺 {len(CUTOUT) + len(COVER) - len(art)} 張，用暫用圖。')
+    print(f'放進 {len(art)} 張，共 {len(text) / 1024:.0f} KB。還缺 {len(CUTOUT) + len(COVER) + len(ANIM) - len(art)} 張。')
     for line in bad:
         print('沒放進去 ' + line)
     return 1 if bad else 0
