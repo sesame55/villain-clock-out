@@ -120,3 +120,30 @@ test('石像按了電腦就算動過，不再是雕像',()=>{
 test('第 3 關：不按電腦就過不了',()=>{
   const {map,last}=LEVELS[2];assert.equal(solvable(makeGame({last,map:map.map(r=>r.replace(/M/g,'#'))}),last),false);
 });
+
+// 小地圖，只測撒文件
+const F=makeGame({last:9,papers:1,map:['G.......X','#########','P...B.C.I','#########','.........','#########','.........']}),DROP=F.DROP;
+test('只有哥布林能撒文件，用掉一步，還能接著走，整關一次',()=>{
+  const s=F.start();assert.ok(F.drops(s,1));assert.ok(!F.drops(s,0)&&!F.drops(s,2));
+  const n=F.step(s,1,DROP);assert.equal(n.mess,at(2,4));assert.equal(n.m[1],1);assert.equal(n.bag,0);assert.equal(s.mess,-1);
+  assert.ok(F.step(n,1,1));assert.equal(F.step(n,1,DROP),null);assert.equal(F.step({...n,mess:-1,m:[1,2,3]},1,DROP),null);
+  assert.equal(F.step({...s,m:[1,0,3]},1,DROP),null,'沒有步數就不能撒');
+  assert.ok(F.moves(s,1).some(x=>x.path[0]===DROP));
+});
+test('沒有文件的關卡不能撒',()=>{for(const g of GAMES)if(!g.PAPERS)assert.ok(!g.drops(g.start(),1))});
+test('冒險者踩到文件就停下來撿，停一回合，撿完文件就沒了',()=>{
+  const s={...F.start(),e:[F.OUT,at(2,3),F.OUT],c:-1,mess:at(2,1),bag:0};
+  let r=F.heroes(s);assert.ok(r.slip);assert.equal(r.s.p,at(2,1));assert.equal(r.path.length,1);assert.equal(r.caught,-1);assert.ok(r.s.pick);assert.equal(r.s.mess,-1);
+  r=F.heroes(r.s);assert.ok(r.rest);assert.equal(r.path.length,0);assert.equal(r.s.pick,false);
+  assert.equal(F.heroes(r.s).caught,1,'撿完會繼續追');
+});
+test('哥布林還站在文件上，冒險者走到一樣會抓到他',()=>{
+  const s={...F.start(),e:[F.OUT,at(2,2),F.OUT],c:-1,mess:at(2,2),bag:0};assert.equal(F.heroes(s).caught,1);
+});
+test('員工可以踩過文件，寶箱不能推到文件上',()=>{
+  const s={...F.start(),e:[F.OUT,at(2,5),at(2,7)],bag:0,mess:at(2,4)};assert.ok(F.reach({...s,c:-1},1).has(at(2,3)));
+  assert.equal(F.step({...s,e:[F.OUT,at(2,3),at(2,6)],c:at(2,5)},2,3),null);
+});
+test('第 4 關：不撒文件就過不了',()=>{
+  const {map,last,papers}=LEVELS[3];assert.equal(papers,1);assert.equal(solvable(makeGame({map,last}),last),false);
+});
