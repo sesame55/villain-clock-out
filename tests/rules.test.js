@@ -58,6 +58,10 @@ test('可以擠過同事，但不能停在同一格',()=>{
 test('推寶箱會用掉剩下的步數',()=>{
   const s={...G.start(),e:[at(0,3),at(0,2),at(3,4)]},n=G.step(s,2,2);assert.equal(n.c,at(5,4));assert.equal(n.m[2],0);assert.equal(n.push,1);
 });
+test('打卡單：記下每個人在第幾回合上車，退回去的局面不受影響',()=>{
+  const s={...G.start(),t:4,e:[at(6,8),at(0,7),at(0,6)]},a=G.step(s,1,1),b=G.step(G.step(G.endTurn(a).s,2,1),2,1);
+  assert.deepEqual(a.off,[0,4,0]);assert.deepEqual(b.off,[0,4,5]);assert.deepEqual(s.off,[0,0,0]);
+});
 test('期限到了還有人沒上車就算超時',()=>{
   const s={...G.start(),t:G.LAST,e:[at(6,8),G.OUT,G.OUT]};assert.equal(G.endTurn(s).s.over?.type,'late');
 });

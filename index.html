@@ -62,16 +62,27 @@ h1{font-size:18px;flex:1;white-space:nowrap}
 #next{display:block;font-size:13px;min-height:1.2em;white-space:nowrap}
 #over{position:fixed;inset:0;z-index:1;display:grid;place-items:safe center;overflow:auto;background:#2a1530b8;padding:10px}
 #over[hidden]{display:none}
-#card{background:var(--paper);border-radius:18px;padding:16px 18px;max-width:400px;width:100%;display:grid;gap:10px;box-shadow:0 6px 0 #14081a}
+/* 結算是一張下班打卡單，上下是撕開的齒孔 */
+#card{position:relative;background:var(--paper);padding:10px 18px 12px;margin:9px 0;max-width:390px;width:100%;display:grid;gap:8px;filter:drop-shadow(0 6px 0 #14081a)}
+#card::before,#card::after{content:"";position:absolute;left:0;right:0;height:9px;bottom:calc(100% - 1px);background:conic-gradient(from 135deg at top,#0000,var(--paper) 1.5deg 88.5deg,#0000 90deg) 50%/18px 9px}
+#card::after{bottom:auto;top:calc(100% - 1px);background:conic-gradient(from -45deg at bottom,#0000,var(--paper) 1.5deg 88.5deg,#0000 90deg) 50%/18px 9px}
+#card>div{display:grid;gap:8px;align-content:center}
+#oh{display:flex;justify-content:space-between;font-size:14px;padding-bottom:6px;border-bottom:2px dashed #cdab7c}
 #card h2{font-size:30px}
-#os{display:flex;flex-wrap:wrap;gap:6px;margin:0;text-align:center}
+#ob{text-wrap:pretty}
+#slip{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+#slip li{display:grid;grid-template-columns:36px 1fr 1fr 76px;align-items:center;gap:6px;height:38px;border-bottom:1px solid #cdab7c}
+#slip svg{width:36px;height:36px}
+#slip time{font-size:21px;font-variant-numeric:tabular-nums}#slip time.no{font-size:14px;color:#7a5148}
+#slip b{justify-self:center;font-weight:400;font-size:17px;line-height:1.3;padding:0 7px;border:3px solid;border-radius:7px;color:#17735a;transform:rotate(-7deg);animation:stamp .22s ease-in both}
+#slip b.bad{color:var(--red);transform:rotate(5deg)}
+#slip li:nth-child(1) b{animation-delay:.25s}#slip li:nth-child(2) b{animation-delay:.45s}#slip li:nth-child(3) b{animation-delay:.65s}
+@keyframes stamp{from{opacity:0;scale:2.2}60%{opacity:1}to{opacity:1;scale:1}}
+#os{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px}
 #os:empty{display:none}
-#os div{flex:1 1 calc(100%/var(--n) - 6px);background:#f6dfb4;border-radius:10px;padding:4px 2px}
-#os dt{font-size:13px}
-#os dd{margin:0;font-size:18px;line-height:1.2;font-variant-numeric:tabular-nums}
 #oa{display:flex;gap:8px;flex-wrap:wrap}
 #pic:empty{display:none}
-#pic svg{display:block;width:100%;max-height:calc(var(--h)*.3);border-radius:10px}
+#pic svg{display:block;width:100%;max-height:clamp(60px,calc(var(--h) - 475px),calc(var(--h)*.3));border-radius:10px}
 #card button,dialog .close{flex:1 1 120px;background:var(--plum);color:#fff;padding:0 12px}
 #card button.go,dialog .close{background:var(--bus);color:var(--ink)}
 dialog{border:0;border-radius:18px;background:var(--paper);color:var(--ink);padding:16px 18px;width:min(560px,calc(100vw - 20px));max-width:none;max-height:calc(var(--h) - 20px);box-shadow:0 6px 0 #14081a}
@@ -82,7 +93,7 @@ dialog li{margin:2px 0}
 dialog .close{display:block;width:100%;margin-top:12px}
 #keys{font-size:14px;margin-top:8px}
 @media(hover:none),(max-width:400px){#keys{display:none}}
-@media(max-width:350px){#say{height:calc(4.2em + 10px)}#say.long{height:calc(4.2*15px + 10px);font-size:14px}#acts{grid-template-columns:repeat(3,44px) minmax(0,1fr)}#acts button{font-size:14px}#acts #undo{font-size:13px;padding:0;letter-spacing:-.5px}h1{font-size:16px}}
+@media(max-width:350px){#say{height:calc(4.2em + 10px)}#say.long{height:calc(4.2*15px + 10px);font-size:14px}#acts{grid-template-columns:repeat(3,44px) minmax(0,1fr)}#acts button{font-size:14px}#acts #undo,#acts #hint{font-size:13px;padding:0;letter-spacing:-.5px}h1{font-size:16px}}
 @media(orientation:landscape){
   main{grid-template:"fit side" minmax(0,1fr)/minmax(0,calc((var(--h) - 28px)*1.0227 + 12px)) clamp(290px,30vw,360px);justify-content:center;gap:12px}
   #side{grid-area:side;display:grid;gap:8px;align-content:center}
@@ -104,8 +115,8 @@ dialog .close{display:block;width:100%;margin-top:12px}
   #side{gap:18px}#crew{height:204px}#head button,.levels button,#acts button{font-size:18px;min-height:52px}
   #say,#say.long{font-size:19px;height:calc(4.2*19px + 24px)}#acts #end{min-height:80px}#end b{font-size:27px}#next{font-size:18px}#crew{font-size:19px}#crew small{font-size:15px}
 }
-@media(orientation:landscape) and (max-height:559px){#how{width:min(720px,calc(100vw - 20px))}#how ul{columns:2;column-gap:28px}#how li{break-inside:avoid}dialog{padding:12px 18px}dialog ul{font-size:14px}#keys{margin-top:4px}dialog .close{margin-top:8px}#card{max-width:620px;grid-template-columns:1fr 1fr;align-items:center}#card>*{grid-column:1}#card>#os,#card>#oa{grid-column:2}#os{grid-row:1/3}#oa{grid-row:3}#pic{grid-row:3}#card h2{font-size:26px}}
-@media(prefers-reduced-motion:reduce){.u,#bus,#mini,#gone{transition:none}}
+@media(orientation:landscape) and (max-height:559px){#how{width:min(720px,calc(100vw - 20px))}#how ul{columns:2;column-gap:28px}#how li{break-inside:avoid}dialog{padding:12px 18px}dialog ul{font-size:14px}#keys{margin-top:4px}dialog .close{margin-top:8px}#card{max-width:640px;grid-template-columns:1fr 1fr;gap:24px}#card>div{align-content:start}#pic svg{max-height:calc(var(--h)*.3)}#slip li{height:36px}#card h2{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.u,#bus,#mini,#gone{transition:none}#slip b{animation:none}}
 </style>
 </head>
 <body>
@@ -137,7 +148,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
       </defs>
       <g id="back"></g><g id="marks"></g><g id="doors"></g><g id="hud"><rect x="12" y="-160" width="408" height="116" rx="18" fill="#2a1530" opacity=".93"/><text id="time" x="28" y="-108" font-size="54" fill="#ffd12e"></text><text id="left" x="404" y="-111" font-size="32" text-anchor="end"></text><g id="road"></g></g><g id="units"></g><g id="top"></g><g id="hits"></g>
     </svg>
-    <div id="over" hidden><div id="card" role="dialog" aria-labelledby="ot"><div id="pic" aria-hidden="true"></div><h2 id="ot"></h2><p id="ob"></p><dl id="os"></dl><div id="oa"></div></div></div>
+    <div id="over" hidden><div id="card" role="dialog" aria-labelledby="ot"><div><p id="oh"></p><div id="pic" aria-hidden="true"></div><h2 id="ot"></h2><p id="ob"></p></div><div><ul id="slip"></ul><p id="os"></p><div id="oa"></div></div></div></div>
   </div></div>
   <section id="side">
     <header id="head"><h1>反派的下班時間</h1><button id="menuBtn" aria-haspopup="dialog"></button><button id="helpBtn" aria-haspopup="dialog">怎麼玩</button></header>
@@ -193,8 +204,9 @@ const makeGame=({map:MAP,last:LAST})=>{
   const D=[];
   for(let a=0;a<W*H;a++){const d=Array(W*H).fill(99);if(!wall(a)){d[a]=0;const q=[a];for(const u of q)for(let k=0;k<4;k++){const v=go(u,k);if(v>=0&&d[v]===99){d[v]=d[u]+1;q.push(v)}}}D.push(d)}
   // ring 是正在響的電腦，rung 是已經按過了，meet 是冒險者停下來的原因是開會（不是數錢）
-  const start=()=>({e:[at('G'),at('B'),at('I')],m:[...SPEED],c:at('C')??-1,o:-1,p:at('P'),seen:false,rest:0,ring:-1,rung:false,meet:false,t:1,push:0,over:null});
-  const copy=s=>({...s,e:[...s.e],m:[...s.m]});
+  const start=()=>({e:[at('G'),at('B'),at('I')],m:[...SPEED],c:at('C')??-1,o:-1,p:at('P'),seen:false,rest:0,ring:-1,rung:false,meet:false,t:1,push:0,off:[0,0,0],over:null});
+  // off 是每個人在第幾回合上車，0 是還沒上車；只給結算的打卡單看，不影響規則
+  const copy=s=>({...s,e:[...s.e],m:[...s.m],off:[...s.off||[0,0,0]]});
   // 員工走一步、推一格或按電腦；不合法回傳 null。可以擠過同事，但不能停在同一格（由 reach 把關）
   function step(s,i,d){
     if(s.over||s.e[i]===OUT||s.m[i]<1)return null;
@@ -205,7 +217,7 @@ const makeGame=({map:MAP,last:LAST})=>{
     if(v===s.c){const w=go(v,d);if(w<0||w===EXIT||w===s.p||s.e.includes(w))return null;n.c=w;n.m[i]=0;n.push++}
     else n.m[i]--;
     n.e[i]=v;
-    if(v===EXIT){n.e[i]=OUT;n.m[i]=0}
+    if(v===EXIT){n.e[i]=OUT;n.m[i]=0;n.off[i]=n.t}
     if(n.e.every(x=>x===OUT))n.over={type:'win'};
     return n;
   }
@@ -454,8 +466,10 @@ function finish(){
   const end='art-end-'+(win?'win':o.type==='late'?'late':['golem','goblin','imp'][o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
   let best=null;if(win&&!demo){try{best=+localStorage.getItem(bestKey(level))||99;best=Math.min(best,s.t);localStorage.setItem(bestKey(level),best)}catch{best=s.t}}
   $('ob').textContent=win?(demo?'這是其中一種最快的走法。換你試試看。':(s.t===LEVELS[level].fast?`${s.t} 回合，這一關最快就是這樣。`:`用了 ${s.t} 回合，最快可以 ${LEVELS[level].fast} 回合。`)+(s.push>info.push?info.extra:'')):o.type==='late'?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':'冒險者說只是想問路。可以退一步，換個走法。';
-  const rows=demo?[]:[['回合',s.t],...(G.MAP.join('').includes('C')?[['推寶箱',s.push+' 次']]:[]),['退一步',stat.undo+' 次'],['重來',stat.again+' 次'],['看過提示',hinted+' 個']].concat(best?[['你的最佳',best+' 回合']]:[]);$('os').style.setProperty('--n',rows.length===4?4:3);
-  $('os').innerHTML=rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  $('oh').innerHTML=`<span>下班打卡單</span><span>第 ${level+1} 關　${info.name}</span>`;
+  $('slip').innerHTML=NAME.map((n,i)=>{const out=s.e[i]===OUT,bad=o.type==='late'?'沒搭上':o.who===i?'加班':'';
+    return `<li><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span>${n}</span>${out?`<time>${s.off?.[i]?clock(s.off[i]):'上車了'}</time><b>準時</b>`:`<time class="no">${bad?'沒打卡':'還在公司'}</time>${bad?`<b class="bad">${bad}</b>`:''}`}</li>`}).join('');
+  $('os').innerHTML=(demo?[]:[`${s.t} 回合`,...(G.MAP.join('').includes('C')?[`推寶箱 ${s.push} 次`]:[]),`退一步 ${stat.undo} 次`,`重來 ${stat.again} 次`,`看提示 ${hinted} 個`,...(best?[`你的最佳 ${best} 回合`]:[])]).map(x=>`<span>${x}</span>`).join('');
   $('oa').innerHTML=(win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':''))+(win&&!demo&&INFO[level+1]?'<button class="go" id="on">下一關</button><button id="oz">再玩一次</button>':`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`);levels();
   if(!win&&solver)solver.postMessage({run,level,past});
   setTimeout(()=>{if(!s.over)return;$('over').hidden=false;$('over').querySelector('button').focus({preventScroll:true})},(win||o.type==='late')&&!calm?1100:450);
