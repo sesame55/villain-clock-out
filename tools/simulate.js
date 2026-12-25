@@ -22,6 +22,7 @@ const shuffle=(list,rnd)=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(r
 // 2. 剩下的動作裡，選離出口最近的。一樣近就隨機。
 // 3. 有 slip 的機率不管遠近，隨便選一個。
 // 旁邊剛好有還沒按過的電腦，有一半機率會先按下去。真人看到能按的東西多半會試。
+// 旁邊就是魔王，而且推得動，也有一半機率會先推下去。
 // 冒險者正在追哥布林、離他 4 步內，有一半機率會先撒文件，再繼續走。
 // 冒險者離正在追的人 4 步內，總機還打得通電話，有一半機率會隨便挑一台打。
 // 清潔員還在睡時，最快走得到的同事先去叫他；他等到最後才動，醒了就能馬上走。
@@ -36,7 +37,7 @@ function playTurn(G,s,slip,rnd){
     wait=wait.filter(x=>x!==i);
     if(i===1&&G.calls?.(s).size){const near=G.heroes(s).each.some((x,k)=>x.aim>=0&&G.D[s.p[k]][s.e[x.aim]]<=4);if(near&&rnd()<.5){const x=G.step(s,1,pick([...G.calls(s).values()],rnd));if(caught(x)<0){s=x;continue}}}
     let ok=safe(i);if(!ok.length)ok=all(i).filter(x=>caught(x)!==i);if(!ok.length)continue;
-    const tap=ok.filter(x=>x.rung&&!s.rung);if(tap.length&&rnd()<.5){s=pick(tap,rnd);continue}
+    const tap=ok.filter(x=>x.rung&&!s.rung||G.BOSS&&x.push>s.push);if(tap.length&&rnd()<.5){s=pick(tap,rnd);continue}
     if(rnd()>=slip){const near=Math.min(...ok.map(x=>far(x,i)));ok=ok.filter(x=>far(x,i)===near)}
     s=pick(ok,rnd);
   }

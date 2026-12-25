@@ -16,7 +16,7 @@ LEVELS.forEach((level,k)=>{
     for(const ch of 'GIX')assert.equal(count(ch),1,ch);
     assert.ok(count('P')===1&&!/[KWA]/.test(level.map.join(''))||count('P')===0&&[...'KWA'].every(ch=>count(ch)===1),'冒險者是一整隊，或是騎士、法師、弓箭手各一個');
     assert.equal(count('B')+count('Z')+count('V'),1,'哥布林、清潔員和總機只會有一個');
-    assert.ok(count('C')<=1);assert.ok(G.CALLS?count('M')>=1&&count('M')<=3:[0,2].includes(count('M')));
+    assert.ok(count('C')+count('D')<=1,'寶箱和魔王只會有一個');assert.ok(G.CALLS?count('M')>=1&&count('M')<=3:[0,2].includes(count('M')));
     for(const pc of G.PCS)assert.ok([0,1,2,3].some(d=>G.go(pc,d)>=0),'電腦旁邊要站得了人');
     assert.equal(G.EXIT,G.W-1);
   });
