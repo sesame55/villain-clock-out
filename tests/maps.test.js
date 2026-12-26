@@ -1,16 +1,12 @@
-// 每日一關的題庫：每一張都過得了、最快回合數是真的、開局不會太容易走死。執行：node --test
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const code=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const mod={exports:{}};new Function('module',code)(mod);const {DAILY,LEVELS,daily,makeGame}=mod.exports,ALL=DAILY.map((_,n)=>daily(n));
-const each=f=>ALL.forEach((o,n)=>f(o,`題庫第 ${n+1} 張`));
+// tools/maps.txt 裡還沒放進遊戲的地圖：每一張都過得了、最快回合數是真的、開局不會太容易走死。執行：node --test
+const test=require('node:test'),assert=require('node:assert/strict'),{loadRules,loadMaps}=require('../tools/simulate.js');
+const {LEVELS,makeGame}=loadRules(),ALL=loadMaps();
+const each=f=>ALL.forEach((o,n)=>f(o,`第 ${n+1} 張`));
 
-test('題庫夠玩一個月以上，沒有重複，也沒有跟正式關卡一樣的',()=>{
-  assert.ok(DAILY.length>30);const maps=[...ALL,...LEVELS].map(o=>o.map.join('/'));assert.equal(new Set(maps).size,maps.length);
-});
-test('輪完會從頭開始',()=>{assert.deepEqual(daily(DAILY.length*3+5),daily(5));assert.notDeepEqual(daily(5),daily(6))});
+test('沒有重複，也沒有跟遊戲裡的關卡一樣的',()=>{const maps=[...ALL,...LEVELS].map(o=>o.map.join('/'));assert.equal(new Set(maps).size,maps.length)});
 test('地圖大小、出口和角色都對',()=>each((o,n)=>{
-  const m=o.map.join('');assert.equal(o.map.length,7,n);assert.ok(o.map.every(r=>/^[.#MXGBZVIPKWACD^>v<]{9}$/.test(r)),n);assert.equal(o.map[0][8],'X',n);
-  const count=x=>[...m].filter(c=>x.includes(c)).length;assert.equal(count('G'),1,n);assert.equal(count('BZV'),1,n);assert.equal(count('I'),1,n);assert.ok(count('P')===1&&!count('KWA')||!count('P')&&count('K')===1&&count('W')===1&&count('A')===1,n);assert.ok(count('CD')<2,n);
+  const m=o.map.join('');assert.equal(o.map.length,7,n);assert.ok(o.map.every(r=>/^[.#MXGBZVSIPKWACD^>v<]{9}$/.test(r)),n);assert.equal(o.map[0][8],'X',n);
+  const count=x=>[...m].filter(c=>x.includes(c)).length;assert.equal(count('G'),1,n);assert.equal(count('BZVS'),1,n);assert.equal(count('I'),1,n);assert.ok(count('P')===1&&!count('KWA')||!count('P')&&count('K')===1&&count('W')===1&&count('A')===1,n);assert.ok(count('CD')<2,n);
   assert.ok(!o.papers||count('B'),`${n}：有文件就要有哥布林`);assert.ok(!count('V')||count('M'),`${n}：有總機就要有電腦`);
 }));
 test('照示範走，剛好用最快的回合數過關',()=>each((o,n)=>{

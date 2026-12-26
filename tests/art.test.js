@@ -9,7 +9,7 @@ const art=JSON.parse(html.match(/<script id="art" type="application\/json">([\s\
 test('遊戲、交接文件和換圖工具的圖片清單一致',()=>{
   const names=text=>[...new Set(text)].sort();
   const doc=names([...read('docs/美術交接.md').matchAll(/^\| `([a-z-]+)\.png` \|/gm)].map(m=>m[1]));
-  const py=read('tools/art.py'),tool=names([...[...py.matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline',...['win','late','golem','goblin','imp','cleaner','bat'].map(k=>'end-'+k)]);
+  const py=read('tools/art.py'),tool=names([...[...py.matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline',...['win','late','golem','goblin','imp','cleaner','bat','slime'].map(k=>'end-'+k)]);
   assert.deepEqual(doc,all);assert.deepEqual(tool,all);
 });
 test('放進遊戲的圖都有位置，而且是 WebP',()=>{

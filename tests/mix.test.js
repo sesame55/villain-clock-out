@@ -1,7 +1,7 @@
-// 混搭的關卡（第 9 關以後）：每一樣都用得到，提示寫的「最晚第幾回合」也是真的。證明「過不了」算得比較久，所以自己一個檔案。執行：node --test
+// 混搭的關卡（第 9 到 12 關）：每一樣都用得到，提示寫的「最晚第幾回合」也是真的。證明「過不了」算得比較久，所以自己一個檔案。執行：node --test
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const code=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const load=c=>{const mod={exports:{}};new Function('module',c)(mod);return mod.exports},{LEVELS,makeGame}=load(code),at=(r,c)=>r*9+c;
+const load=c=>{const mod={exports:{}};new Function('module',c)(mod);return mod.exports},{LEVELS:ALL,makeGame}=load(code),LEVELS=ALL.slice(0,12),at=(r,c)=>r*9+c;
 const level=name=>{const k=LEVELS.findLastIndex(l=>l.map.join('').match(name));assert.ok(k>=8,'找不到關卡');return LEVELS[k]};
 const wins=(l,make=makeGame,from=s=>s)=>{const G=make(l),w=G.canWin(from(G.start()),Date.now()+90000);assert.notEqual(w,null,'來不及算完');return w};
 const swap=(l,re,to)=>({...l,map:l.map.map(r=>r.replace(re,to))});

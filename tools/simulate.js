@@ -1,6 +1,6 @@
 // 模擬隨手玩：看過關率，以及失敗是不是集中在同一個角色。
 // 執行：node tools/simulate.js [其他版本的 index.html] [--level 2] [--games 1000] [--seed 1]
-// 加上 --daily 就改看每日一關的題庫，一張一列，用亂走一成的結果
+// 加上 --maps 就改看 tools/maps.txt 裡還沒放進遊戲的地圖，一張一列，用亂走一成的結果
 // 這是程式亂玩，不等於真人的難度。
 const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:util');
 const NAME=['石像','哥布林','小鬼'],SLIPS=[0,.1,.2,.3];
@@ -12,6 +12,8 @@ function loadRules(file=path.join(__dirname,'..','index.html')){
 }
 // 回傳每一關的規則引擎。只有一關的舊版也能讀
 const loadEngines=file=>{const x=loadRules(file);return x.GAMES??[x]};
+// 還沒放進遊戲的地圖，格式寫在 maps.txt 開頭
+const loadMaps=()=>fs.readFileSync(path.join(__dirname,'maps.txt'),'utf8').split('\n').filter(l=>l&&l[0]!=='#').map(l=>{const [last,fast,papers,map,demo]=l.split(' ');return{last:+last,fast:+fast,papers:+papers,map:map.split('/'),demo:demo.split('/').map(t=>(t.match(/../g)||[]).map(x=>[+x[0],+x[1]]))}});
 // 可以指定種子的亂數（mulberry32），同一個種子每次結果都一樣
 const random=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const pick=(list,rnd)=>list[Math.floor(rnd()*list.length)];
@@ -30,7 +32,7 @@ const shuffle=(list,rnd)=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(r
 // 清潔員還在睡時，最快走得到的同事先去叫他；他等到最後才動，醒了就能馬上走。
 function playTurn(G,s,slip,rnd){
   const gap=i=>s.e[i]===G.OUT?99:Math.ceil((G.D[s.e[i]][s.e[1]]-1)/G.SPEED[i]),waker=s.nap?gap(2)<=gap(0)?2:0:-1;
-  const far=(x,i)=>x.e[i]===G.OUT?0:x.nap&&i===waker?100+G.D[x.e[i]][x.e[1]]:G.D[x.e[i]][G.EXIT],caught=x=>x.over?-1:G.heroes(x).caught;
+  const far=(x,i)=>x.e[i]===G.OUT?0:x.nap&&i===waker?100+G.D[x.e[i]][x.e[1]]:G.HOME?G.HOME[i][x.e[i]]:G.D[x.e[i]][G.EXIT],caught=x=>x.over?-1:G.heroes(x).caught;
   const all=i=>[s,...G.moves(s,i).map(m=>m.s)],safe=i=>all(i).filter(x=>caught(x)<0);
   let wait=shuffle([0,1,2],rnd);
   while(wait.length&&!s.over){
@@ -55,7 +57,7 @@ function simulate(G,{games=1000,seed=1,slip=0}={}){
 }
 
 if(require.main===module){
-  const {values:v,positionals:[file]}=parseArgs({allowPositionals:true,options:{level:{type:'string'},daily:{type:'boolean'},games:{type:'string',default:'1000'},seed:{type:'string',default:'1'}}});
+  const {values:v,positionals:[file]}=parseArgs({allowPositionals:true,options:{level:{type:'string'},maps:{type:'boolean'},games:{type:'string',default:'1000'},seed:{type:'string',default:'1'}}});
   const games=+v.games,seed=+v.seed;
   if(!Number.isInteger(games)||games<1||!Number.isInteger(seed)){console.error('--games 要是正整數，--seed 要是整數');process.exit(1)}
   const engines=loadEngines(file),only=v.level===undefined?0:+v.level,pct=n=>(n/games*100).toFixed(1)+'%';
@@ -63,15 +65,15 @@ if(require.main===module){
   // 中文字在終端機佔兩格，補空白時要算進去
   const cell=t=>' '.repeat(Math.max(1,12-[...t].reduce((n,c)=>n+(c>'\u2e7f'?2:1),0)))+t,row=a=>console.log(a.map(cell).join(''));
   console.log(`每列 ${games} 局，種子 ${seed}。程式亂玩，不等於真人的難度。`);
-  if(v.daily){
-    const {DAILY=[],daily,makeGame}=loadRules(file);row(['題庫','最快／期限','過關',...['石像','第二位','小鬼'].map(n=>n+'被抓'),'超時']);
-    DAILY.forEach((_,n)=>{const o=daily(n),r=simulate(makeGame(o),{games,seed,slip:.1});row([`第 ${n+1} 張`,`${o.fast}/${o.last}`,pct(r.win),...r.caught.map(pct),pct(r.late)])});return;
+  if(v.maps){
+    const {makeGame}=loadRules(file);row(['地圖','最快／期限','過關',...['石像','第二位','小鬼'].map(n=>n+'被抓'),'超時']);
+    loadMaps().forEach((o,n)=>{const r=simulate(makeGame(o),{games,seed,slip:.1});row([`第 ${n+1} 張`,`${o.fast}/${o.last}`,pct(r.win),...r.caught.map(pct),pct(r.late)])});return;
   }
   engines.forEach((G,k)=>{
     if(only&&k!==only-1)return;
     console.log(`\n第 ${k+1} 關，期限 ${G.LAST} 回合`);
-    row(['亂走機率','過關',...NAME.map((n,i)=>(i===1&&G.NAPS?'清潔員':i===1&&G.CALLS?'總機':n)+'被抓'),'超時','過關回合']);
+    row(['亂走機率','過關',...NAME.map((n,i)=>(i===1&&G.NAPS?'清潔員':i===1&&G.CALLS?'總機':i===1&&G.SLIME?'史萊姆':n)+'被抓'),'超時','過關回合']);
     for(const slip of SLIPS){const r=simulate(G,{games,seed,slip});row([slip*100+'%',pct(r.win),...r.caught.map(pct),pct(r.late),r.win?(r.turns/r.win).toFixed(1):'—'])}
   });
 }
-module.exports={loadRules,loadEngines,random,playTurn,playGame,simulate,SLIPS};
+module.exports={loadRules,loadMaps,loadEngines,random,playTurn,playGame,simulate,SLIPS};

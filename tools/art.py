@@ -22,6 +22,7 @@ CUTOUT = {
     'cleaner':       (100, 100, 2.56, (6, 12, 94, 91)),
     'cleaner-sleep': (100, 100, 2.56, (4, 25.3, 96, 91)),  # 坐著本來就比較矮。上緣算過，讓傘蓋跟 cleaner 一樣大，醒來時才不會忽大忽小
     'bat':           (100, 100, 2.56, (8, 5, 92, 91)),
+    'slime':         (100, 100, 2.56, (8, 5, 92, 91)),
     'heroes':        (100, 100, 2.56, (2, 8, 98, 91)),
     'heroes-count':  (100, 100, 2.56, (2, 8, 98, 91)),
     'knight':        (100, 100, 2.56, (6, 8, 94, 91)),
@@ -35,11 +36,15 @@ CUTOUT = {
     'prop-plant':    (100, 100, 2.56, (18, 6, 82, 78)),
     'prop-cabinet':  (100, 100, 2.56, (18, 10, 82, 78)),
     'prop-lamp':     (100, 100, 2.56, (18, 6, 82, 78)),
+    'prop-box':      (100, 100, 2.56, (18, 10, 82, 78)),
+    'prop-mail':     (100, 100, 2.56, (18, 10, 82, 78)),
+    'prop-cart':     (100, 100, 2.56, (16, 8, 82, 78)),
+    'prop-scale':    (100, 100, 2.56, (18, 10, 82, 78)),
     'papers-floor':  (100, 100, 2.56, (8, 12, 92, 94)),
     'bus':           (338, 136, 2, (0, 0, 338, 136)),
 }
 # 鋪滿的圖：輸出的寬、高。從正中間裁出需要的比例。
-COVER = {'skyline': (1500, 283), **{'end-' + k: (840, 560) for k in ('win', 'late', 'golem', 'goblin', 'imp', 'cleaner', 'bat')}}
+COVER = {'skyline': (1500, 283), **{'end-' + k: (840, 560) for k in ('win', 'late', 'golem', 'goblin', 'imp', 'cleaner', 'bat', 'slime')}}
 # 動作分解圖：對照哪張靜態圖、用哪一格來對大小（None 是用最高的一格）。
 # 大小、腳底和左右位置都對齊那張靜態圖，開始和停止播放時才不會跳動。
 ANIM = {
@@ -48,6 +53,7 @@ ANIM = {
     'anim-imp-walk':     ('imp', None),
     'anim-cleaner-walk': ('cleaner', None),
     'anim-bat-walk':     ('bat', None),
+    'anim-slime-walk':   ('slime', None),
     'anim-heroes-walk':  ('heroes', None),
     'anim-knight-walk':  ('knight', None),
     'anim-mage-walk':    ('mage', None),
