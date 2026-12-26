@@ -19,8 +19,9 @@ async function cached(route){
 async function open(browser,{store={},screen={},hot,file=GAME,problems=[]}={}){
   const context=await browser.newContext({viewport:{width:1280,height:640},reducedMotion:'reduce',...screen}),p=await context.newPage();
   p.setDefaultTimeout(10000);await context.route(/fonts\.(googleapis|gstatic)\.com/,cached);p.on('pageerror',e=>problems.push('程式出錯：'+e.message));
-  // 只在第一次載入時放存檔，之後重新整理才看得出遊戲自己存了什麼
-  await p.addInitScript(([store,hot])=>{if(!sessionStorage.ready){sessionStorage.ready=1;localStorage.clear();for(const k in store)localStorage.setItem(k,store[k])}if(hot)window.claude={hot:{data:hot}}},[store,hot]);
+  // 先開一個同樣是 file:// 的檔案放存檔，再開遊戲。不能用 addInitScript 放：它太早執行，偶爾會看不到已經有的存檔，重新整理時又放一次
+  await p.goto('file://'+__filename);await p.evaluate(store=>{for(const k in store)localStorage.setItem(k,store[k])},store);
+  if(hot)await p.addInitScript(hot=>{window.claude={hot:{data:hot}}},hot);
   await p.goto('file://'+path.resolve(file));await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(150);return p;
 }
 // 照手機或電腦的版面選關。第一次進新章節會播開場，除非 keep，不然就跳過
