@@ -5,8 +5,8 @@ const each=f=>ALL.forEach((o,n)=>f(o,`第 ${n+1} 張`));
 
 test('沒有重複，也沒有跟遊戲裡的關卡一樣的',()=>{const maps=[...ALL,...LEVELS].map(o=>o.map.join('/'));assert.equal(new Set(maps).size,maps.length)});
 test('地圖大小、出口和角色都對',()=>each((o,n)=>{
-  const m=o.map.join('');assert.equal(o.map.length,7,n);assert.ok(o.map.every(r=>/^[.#MXGBZVSIPKWACD^>v<]{9}$/.test(r)),n);assert.equal(o.map[0][8],'X',n);
-  const count=x=>[...m].filter(c=>x.includes(c)).length;assert.equal(count('G'),1,n);assert.equal(count('BZVS'),1,n);assert.equal(count('I'),1,n);assert.ok(count('P')===1&&!count('KWA')||!count('P')&&count('K')===1&&count('W')===1&&count('A')===1,n);assert.ok(count('CD')<2,n);
+  const m=o.map.join('');assert.equal(o.map.length,7,n);assert.ok(o.map.every(r=>/^[.#MXGBZVSFIPKWACD^>v<]{9}$/.test(r)),n);assert.equal(o.map[0][8],'X',n);
+  const count=x=>[...m].filter(c=>x.includes(c)).length;assert.equal(count('G'),1,n);assert.equal(count('BZVSF'),1,n);assert.equal(count('I'),1,n);assert.ok(count('P')===1&&!count('KWA')||!count('P')&&count('K')===1&&count('W')===1&&count('A')===1,n);assert.ok(count('CD')<2,n);
   assert.ok(!o.papers||count('B'),`${n}：有文件就要有哥布林`);assert.ok(!count('V')||count('M'),`${n}：有總機就要有電腦`);
 }));
 test('照示範走，剛好用最快的回合數過關',()=>each((o,n)=>{

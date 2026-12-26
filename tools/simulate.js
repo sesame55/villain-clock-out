@@ -28,6 +28,7 @@ const shuffle=(list,rnd)=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(r
 // 旁邊剛好有還沒按過的電腦，有一半機率會先按下去。真人看到能按的東西多半會試。
 // 旁邊就是魔王，而且推得動，也有一半機率會先推下去。
 // 冒險者正在追哥布林、離他 4 步內，有一半機率會先撒文件，再繼續走。
+// 愛吃的冒險者聞得到廚師腳下，又沒有停下來，有一半機率會先放便當，再繼續走。
 // 冒險者離正在追的人 4 步內，總機還打得通電話，有一半機率會隨便挑一台打。
 // 清潔員還在睡時，最快走得到的同事先去叫他；他等到最後才動，醒了就能馬上走。
 function playTurn(G,s,slip,rnd){
@@ -37,7 +38,7 @@ function playTurn(G,s,slip,rnd){
   let wait=shuffle([0,1,2],rnd);
   while(wait.length&&!s.over){
     const who=caught(s),i=wait.includes(who)&&safe(who).length?who:wait.find(x=>x!==who&&!(x===1&&s.nap))??wait.find(x=>x!==who)??who;
-    if(i===1&&G.drops?.(s,1)&&G.heroes(s).each.some((x,k)=>x.aim===1&&G.D[s.p[k]][s.e[1]]<=4)&&rnd()<.5)s=G.step(s,1,G.DROP);
+    if(i===1&&G.drops?.(s,1)&&G.heroes(s).each.some((x,k)=>(G.COOK?G.HEROES[k].food&&!x.rest:x.aim===1)&&G.D[s.p[k]][s.e[1]]<=4)&&rnd()<.5)s=G.step(s,1,G.DROP);
     wait=wait.filter(x=>x!==i);
     if(i===1&&G.calls?.(s).size){const near=G.heroes(s).each.some((x,k)=>x.aim>=0&&G.D[s.p[k]][s.e[x.aim]]<=4);if(near&&rnd()<.5){const x=G.step(s,1,pick([...G.calls(s).values()],rnd));if(caught(x)<0){s=x;continue}}}
     let ok=safe(i);if(!ok.length)ok=all(i).filter(x=>caught(x)!==i);if(!ok.length)continue;
@@ -72,7 +73,7 @@ if(require.main===module){
   engines.forEach((G,k)=>{
     if(only&&k!==only-1)return;
     console.log(`\n第 ${k+1} 關，期限 ${G.LAST} 回合`);
-    row(['亂走機率','過關',...NAME.map((n,i)=>(i===1&&G.NAPS?'清潔員':i===1&&G.CALLS?'總機':i===1&&G.SLIME?'史萊姆':n)+'被抓'),'超時','過關回合']);
+    row(['亂走機率','過關',...NAME.map((n,i)=>(i===1&&G.NAPS?'清潔員':i===1&&G.CALLS?'總機':i===1&&G.SLIME?'史萊姆':i===1&&G.COOK?'廚師':n)+'被抓'),'超時','過關回合']);
     for(const slip of SLIPS){const r=simulate(G,{games,seed,slip});row([slip*100+'%',pct(r.win),...r.caught.map(pct),pct(r.late),r.win?(r.turns/r.win).toFixed(1):'—'])}
   });
 }
