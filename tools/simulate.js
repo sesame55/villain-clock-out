@@ -33,7 +33,7 @@ const shuffle=(list,rnd)=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(r
 // 清潔員還在睡時，最快走得到的同事先去叫他；他等到最後才動，醒了就能馬上走。
 function playTurn(G,s,slip,rnd){
   const gap=i=>s.e[i]===G.OUT?99:Math.ceil((G.D[s.e[i]][s.e[1]]-1)/G.SPEED[i]),waker=s.nap?gap(2)<=gap(0)?2:0:-1;
-  const far=(x,i)=>x.e[i]===G.OUT?0:x.nap&&i===waker?100+G.D[x.e[i]][x.e[1]]:G.HOME?G.HOME[i][x.e[i]]:G.D[x.e[i]][G.EXIT],caught=x=>x.over?-1:G.heroes(x).caught;
+  const far=(x,i)=>x.e[i]===G.OUT?0:x.nap&&i===waker?100+G.D[x.e[i]][x.e[1]]:G.home?G.home(x,i):G.HOME?G.HOME[i][x.e[i]]:G.D[x.e[i]][G.EXIT],caught=x=>x.over?-1:G.heroes(x).caught;
   const all=i=>[s,...G.moves(s,i).map(m=>m.s)],safe=i=>all(i).filter(x=>caught(x)<0);
   let wait=shuffle([0,1,2],rnd);
   while(wait.length&&!s.over){
@@ -73,7 +73,7 @@ if(require.main===module){
   engines.forEach((G,k)=>{
     if(only&&k!==only-1)return;
     console.log(`\n第 ${k+1} 關，期限 ${G.LAST} 回合`);
-    row(['亂走機率','過關',...NAME.map((n,i)=>(i===1&&G.NAPS?'清潔員':i===1&&G.CALLS?'總機':i===1&&G.SLIME?'史萊姆':i===1&&G.COOK?'廚師':n)+'被抓'),'超時','過關回合']);
+    row(['亂走機率','過關',...NAME.map((n,i)=>(i===1&&G.NAPS?'清潔員':i===1&&G.CALLS?'總機':i===1&&G.SLIME?'史萊姆':i===1&&G.COOK?'廚師':i===1&&G.GHOST?'警衛':n)+'被抓'),'超時','過關回合']);
     for(const slip of SLIPS){const r=simulate(G,{games,seed,slip});row([slip*100+'%',pct(r.win),...r.caught.map(pct),pct(r.late),r.win?(r.turns/r.win).toFixed(1):'—'])}
   });
 }

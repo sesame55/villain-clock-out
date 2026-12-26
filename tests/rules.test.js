@@ -15,7 +15,7 @@ LEVELS.forEach((level,k)=>{
     const count=ch=>level.map.join('').split(ch).length-1;
     for(const ch of 'GIX')assert.equal(count(ch),1,ch);
     assert.ok(count('P')===1&&!/[KWA]/.test(level.map.join(''))||count('P')===0&&[...'KWA'].every(ch=>count(ch)===1),'冒險者是一整隊，或是騎士、法師、弓箭手各一個');
-    assert.equal([...'BZVSF'].reduce((n,ch)=>n+count(ch),0),1,'哥布林、清潔員、總機、史萊姆和廚師只會有一個');
+    assert.equal([...'BZVSFY'].reduce((n,ch)=>n+count(ch),0),1,'哥布林、清潔員、總機、史萊姆、廚師和警衛只會有一個');
     assert.ok(count('C')+count('D')<=1,'寶箱和魔王只會有一個');assert.ok(G.CALLS?count('M')>=1&&count('M')<=3:[0,2].includes(count('M')));
     for(const pc of G.PCS)assert.ok([0,1,2,3].some(d=>G.go(pc,d)>=0),'電腦旁邊要站得了人');
     assert.equal(G.EXIT,G.W-1);
@@ -26,12 +26,13 @@ LEVELS.forEach((level,k)=>{
     assert.equal(s.over?.type,'win');assert.equal(s.t,level.fast);
   });
   test(n+'「最快再幾回合」跟一個人實際走一遍一樣',()=>{
-    // 其他人不在、沒有寶箱、冒險者不動，每一格都從頭走到出口
+    // 其他人不在、沒有寶箱、冒險者不動，每一格都從頭走到出口。警衛要記得穿過牆了沒，所以狀態是哪一格加上還剩幾次
     const wall=[...Array(G.W*G.H).keys()].find(G.wall);
-    for(let i=0;i<3;i++)for(let c=0;c<G.W*G.H;c++){if(G.wall(c)||c===G.EXIT||G.HOME[i][c]===99)continue;
-      const e=[G.OUT,G.OUT,G.OUT];e[i]=c;let cur=new Set([c]),turns=0,done=false;const seen=new Set(cur);
-      while(!done){turns++;const next=new Set();for(const x of cur)for(const v of G.reach({...G.start(),nap:false,e:e.map((y,k)=>k===i?x:y),c:-1,p:[wall]},i).keys()){if(v===G.EXIT)done=true;if(!seen.has(v)){seen.add(v);next.add(v)}}cur=next}
-      assert.equal(G.need({...G.start(),e},i),turns,`${i} 從 ${c}`)}
+    for(let i=0;i<3;i++)for(const bag of i===1&&G.GHOST?[1,0]:[G.start().bag])for(let c=0;c<G.W*G.H;c++){if(G.wall(c)||c===G.EXIT||G.HOME[i][c]===99)continue;
+      const e=[G.OUT,G.OUT,G.OUT];e[i]=c;const at=(x,b)=>({...G.start(),nap:false,bag:b,e:e.map((y,k)=>k===i?x:y),c:-1,p:[wall]});
+      let cur=[[c,bag]],turns=0,done=false;const seen=new Set([c+'|'+bag]);
+      while(!done){turns++;assert.ok(cur.length,`${i} 從 ${c} 走不到`);const next=[];for(const [x,b] of cur)for(const [v,path] of G.reach(at(x,b),i)){if(v===G.EXIT){done=true;continue}const left=G.GHOST?path.reduce((s,d)=>G.step(s,i,d),at(x,b)).bag:b;if(!seen.has(v+'|'+left)){seen.add(v+'|'+left);next.push([v,left])}}cur=next}
+      assert.equal(G.need({...G.start(),bag,e},i),turns,`${i} 從 ${c}`)}
   });
   test(n+'照示範走，從頭到尾都不會寫「趕不上」',()=>{
     let s=G.start();const ok=()=>{for(let i=0;i<3;i++)assert.ok(G.need(s,i)<=level.fast-s.t+1)};ok();
