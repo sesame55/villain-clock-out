@@ -1,11 +1,12 @@
 // 看懂一關：最快幾回合、提示要寫的「最晚第幾回合」、少了什麼會過不了，還有一種走法。全部用遊戲的規則算。
 // 執行：node tools/level.js 37 45                      看遊戲裡的關卡
 //       node tools/level.js "七列中間用空格隔開" [--last 9]  看新地圖；沒寫期限就用最快回合加 4
+//       哥布林預設能撒 1 次文件，不能撒就加 --papers 0
 //       加 --demo 會多印出可以貼進 LEVELS 的示範
 //       node tools/level.js --check                     編譯 tools/search.cpp，把它算的最快回合跟遊戲的規則對一次（需要 g++）
 const {parseArgs}=require('node:util'),path=require('node:path'),os=require('node:os'),fs=require('node:fs'),{execFileSync}=require('node:child_process');
 const H=require('../tests/helper.js'),{LEVELS,makeGame,CAST,swap,GATE,ban,waking,ghosting,CALLED,PRESSED,DROPPED,PUSHED}=H,{loadMaps}=require('./simulate.js');
-const {values,positionals}=parseArgs({allowPositionals:true,options:{last:{type:'string'},demo:{type:'boolean'},check:{type:'boolean'}}});
+const {values,positionals}=parseArgs({allowPositionals:true,options:{last:{type:'string'},papers:{type:'string'},demo:{type:'boolean'},check:{type:'boolean'}}});
 const xy=(G,c)=>`${c/G.W|0},${c%G.W}`,has=(l,re)=>re.test(l.map.join(''));
 // true 過得了、false 過不了、null 是 20 秒內算不完
 const win=(l,make=makeGame,from=s=>s)=>{const G=make(l);return G.canWin(from(G.start()),Date.now()+20000)};
@@ -33,7 +34,7 @@ function facts(l){
 }
 // 找一種走法。先試不從同事身上擠過去的，比較看得懂；找不到再放寬
 function solve(l,easy=true,ms=15000){
-  const G=makeGame(l),stop=Date.now()+ms,dead=new Set(),inTurn=s=>[s.e,s.c,s.m,+s.rung,s.ring,s.mess,s.bag,+s.nap,s.used].join('|'),key=s=>[s.t,s.p,+s.seen,s.rest,s.why,inTurn(s)].join('|');
+  const G=makeGame(l),stop=Date.now()+ms,dead=new Set(),inTurn=s=>[s.e,s.c,s.m,+s.rung,s.ring,s.mess,s.bag,+s.nap,s.used].join('|'),key=s=>[s.t,s.p,s.face,+s.seen,s.rest,s.why,inTurn(s)].join('|');
   const late=s=>s.e.some((x,i)=>x!==G.OUT&&Math.ceil(G.home(s,i)/G.SPEED[i])>=G.left(s));
   const clear=(s,i,path)=>{let u=s.e[i];return path.every(d=>{const v=d<4?G.pass(i,u,d):-1;if(v<0)return true;u=v;return!s.e.some((x,j)=>j!==i&&x===u)})};
   const go=s0=>{
@@ -48,11 +49,11 @@ function solve(l,easy=true,ms=15000){
 }
 // 一回合一行：誰怎麼走，結束後大家在哪裡
 function tell(l,demo){
-  const G=makeGame(l),names=['石像',CAST[G.ROLE].name,'小鬼'],aims={chest:'寶箱',boss:'魔王',meet:'電腦',food:'便當'},spot=c=>c===G.OUT?'車上':xy(G,c),out=[];let s=G.start();
+  const G=makeGame(l),names=['石像',CAST[G.ROLE].name,'小鬼'],aims={chest:'寶箱',boss:'魔王',meet:'電腦',food:'便當'},foe=G.CHIEF?'公會長':'冒險者',spot=c=>c===G.OUT?'車上':xy(G,c),out=[];let s=G.start();
   demo.forEach((turn,t)=>{
     let line='',who=-1;for(const [i,d] of turn){const n=G.step(s,i,d);if(!n)throw new Error(`第 ${t+1} 回合的走法不合法`);line+=(i!==who?' '+names[i]:'')+(d===G.DROP?'放':d>=G.CALL?'打'+(d-G.CALL+1):(G.GHOST&&n.bag<s.bag?'穿':n.push>s.push?'推':n.rung&&!s.rung?'按':'')+'上右下左'[d]);who=i;s=n}
     if(s.over)return out.push(`${t+1}.${line}　過關`);const r=G.endTurn(s);s=r.s;
-    out.push(`${t+1}.${line||' 不動'}　→ 員工 ${s.e.map(spot).join(' ')}｜冒險者 ${s.p.map((c,k)=>`${spot(c)}${s.rest[k]?` 停${s.rest[k]}`:''} 找${names[r.each[k].aim]??aims[r.each[k].aim]??'不到人'}`).join('、')}${s.c>=0?`｜${G.BOSS?'魔王':'寶箱'} ${spot(s.c)}`:''}`);
+    out.push(`${t+1}.${line||' 不動'}　→ 員工 ${s.e.map(spot).join(' ')}｜${foe} ${s.p.map((c,k)=>`${spot(c)}${s.rest[k]?` 停${s.rest[k]}`:''}${r.each[k].aim==='wall'?'':` 找${names[r.each[k].aim]??aims[r.each[k].aim]??'不到人'}`}`).join('、')}${s.c>=0?`｜${G.BOSS?'魔王':'寶箱'} ${spot(s.c)}`:''}`);
   });return out;
 }
 function check(){
@@ -63,7 +64,7 @@ function check(){
 }
 if(values.check)check();
 else for(const arg of positionals){
-  let l=/^\d+$/.test(arg)?LEVELS[+arg-1]:{map:arg.trim().split(/[ /]+/),papers:/[ZVSFY]/.test(arg)?0:1};if(!l||l.map.length!==7||l.map.some(r=>r.length!==9)){console.log(`${arg}：地圖要七列，一列九格`);process.exitCode=1;continue}
+  let l=/^\d+$/.test(arg)?LEVELS[+arg-1]:{map:arg.trim().split(/[ /]+/),papers:+(values.papers??(/[ZVSFY]/.test(arg)?0:1))};if(!l||l.map.length!==7||l.map.some(r=>r.length!==9)){console.log(`${arg}：地圖要七列，一列九格`);process.exitCode=1;continue}
   const fast=l.fast??fastest(l.map,l.papers);if(!fast){console.log(l.map.join('\n')+'\n14 回合內過不了，或算不完');continue}
   l={...l,fast,last:+(values.last??l.last??fast+4)};console.log([/^\d+$/.test(arg)?`第 ${arg} 關`:'新地圖',...l.map,`最快 ${l.fast} 回合，期限 ${l.last} 回合`,...facts(l)].join('\n'));
   const demo=l.demo??solve({...l,last:l.fast});if(!demo)console.log('走法：算不完');else{console.log((l.demo?'示範':'其中一種最快的走法')+'：\n'+tell(l,demo).join('\n'));if(values.demo)console.log('demo:'+JSON.stringify(demo))}console.log();

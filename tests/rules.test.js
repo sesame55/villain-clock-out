@@ -12,7 +12,7 @@ LEVELS.forEach((level,k)=>{
     assert.equal(level.map.length,G.H);assert.ok(level.map.every(r=>r.length===G.W));
     const count=ch=>level.map.join('').split(ch).length-1;
     for(const ch of 'GIX')assert.equal(count(ch),1,ch);
-    assert.ok(count('P')===1&&!/[KWA]/.test(level.map.join(''))||count('P')===0&&[...'KWA'].every(ch=>count(ch)===1),'冒險者是一整隊，或是騎士、法師、弓箭手各一個');
+    assert.ok(count('P')+count('R')===1&&!/[KWA]/.test(level.map.join(''))||count('P')+count('R')===0&&[...'KWA'].every(ch=>count(ch)===1),'對手是一整隊冒險者、公會長，或是騎士、法師、弓箭手各一個');
     assert.equal([...'BZVSFY'].reduce((n,ch)=>n+count(ch),0),1,'哥布林、清潔員、總機、史萊姆、廚師和警衛只會有一個');
     assert.ok(count('C')+count('D')<=1,'寶箱和魔王只會有一個');assert.ok(G.CALLS?count('M')>=1&&count('M')<=3:[0,2].includes(count('M')));
     for(const pc of G.PCS)assert.ok([0,1,2,3].some(d=>G.go(pc,d)>=0),'電腦旁邊要站得了人');

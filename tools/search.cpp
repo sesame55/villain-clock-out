@@ -4,11 +4,11 @@
 //
 // 編譯：g++ -O2 -std=c++17 -o /tmp/search tools/search.cpp
 // 執行：/tmp/search 組合 種子 秒 [起點地圖檔]，例如 /tmp/search YP-0-- 1 60
-//   組合是六個字：員工（B Z V S F Y，b 是沒有文件的哥布林）、P 一起走或 K 分頭或 R 穿輪鞋的主管、C 寶箱或 D 魔王或 -、電腦台數、g 單向門或 -、h 牆比較少或 -
+//   組合是六個字：員工（B Z V S F Y，b 是沒有文件的哥布林）、P 一起走或 K 分頭或 R 公會長、C 寶箱或 D 魔王或 -、電腦台數、g 單向門或 -、h 牆比較少或 -
 //   起點地圖檔一行一張，七列中間用空格隔開
 //   不一定找得到，東西越多越難找。通常要換幾個種子，各跑一百秒以上
 // 每行印出：組合 少了各樣東西要幾回合（99 是過不了） 最快 期限 分數 第1～4回合還有救的比例和亂玩過關率 地圖
-// 用環境變數調整：FM 最快最多幾回合（8）、GAP 少了本事至少要慢幾回合（3）、WIN 亂玩過關率至少多少（.66）、
+// 用環境變數調整：FM 最快最多幾回合（8）、GAP 少了本事至少要慢幾回合（3）、DELAY 公會長至少要耽誤幾回合（1）、WIN 亂玩過關率至少多少（.66）、
 //   LATE 警衛前幾回合就穿牆的話不算數（0）、LIM 一回合最多看幾種局面（6000，越大越準越慢）
 #include <bits/stdc++.h>
 using namespace std;
@@ -18,7 +18,8 @@ int SPARE = 4, PCN = 0, BAG = 1;
 mt19937_64 rng;
 int ri(int n) { return rng() % n; }
 char WHO = 'Y'; /* 第二位員工的字母 */
-bool SKATE; /* 對手是穿輪鞋的公會主管 */
+bool CHIEF; /* 對手是右手摸著牆走的公會長 */
+const int PACE = getenv("PACE") ? atoi(getenv("PACE")) : 3; /* 公會長一次走幾格，試別的步數用環境變數 */
 bool SPLIT, BOSS, NAP, CALLS, PRESS, PAPER, GATE, CHEST;
 struct Map {
   char g[N];
@@ -110,14 +111,14 @@ void prep(Map &m) {
   }
 }
 struct St {
-  uint8_t e[3], p[3], rest[3], c, fight, seen, ring, rung, bag, mess, nap, used;
+  uint8_t e[3], p[3], rest[3], c, fight, seen, ring, rung, bag, mess, nap, used, face;
 };
 u64 key(const St &s) {
   u64 a = 0, b = 0;
   memcpy(&a, &s, 8);
   memcpy(&b, (const char *)&s + 8, 8);
   u64 c = 0;
-  memcpy(&c, (const char *)&s + 16, 2);
+  memcpy(&c, (const char *)&s + 16, 3);
   u64 h = a * 0x9E3779B97F4A7C15ull;
   h ^= h >> 29;
   h = (h + b) * 0xBF58476D1CE4E5B9ull;
@@ -125,9 +126,24 @@ u64 key(const St &s) {
   h = (h + c) * 0x94D049BB133111EBull;
   return h ^ h >> 31;
 }
+// 右手摸著牆，下一步往哪裡走
+int grope(const Map &m, int p, int f) {
+  for(int k : {1, 0, 3, 2})
+    if(m.nb[p][(f + k) % 4] >= 0) return (f + k) % 4;
+  return -1;
+}
+int facing(const Map &m, int p) {
+  int any = -1;
+  for(int d = 0; d < 4; d++)
+    if(m.nb[p][d] >= 0) {
+      if(m.nb[p][(d + 1) % 4] < 0) return d;
+      if(any < 0) any = d;
+    }
+  return any < 0 ? 0 : any;
+}
 bool hunt(const Map &m, St &s, int k, bool h0, bool h1) {
   bool chest = !SPLIT || k == 0, meet = !SPLIT || k == 1, food = COOK && (!SPLIT || k == 2);
-  int step = SPLIT ? 1 : SKATE ? W : 2, way = -1;
+  int step = SPLIT ? 1 : CHIEF ? PACE : 2;
   auto look = [&] {
     if(!chest) return;
     int d = s.c == NO ? 99 : m.D[s.p[k]][s.c];
@@ -166,33 +182,32 @@ bool hunt(const Map &m, St &s, int k, bool h0, bool h1) {
       return true;
     }
     int p = s.p[k];
-    // 穿輪鞋的只在一開始選方向，之後一路滑到前面沒有路為止
-    if(way < 0 || !SKATE) {
-      int g = -1;
-      if(ns) {
-        g = seat[0];
-        for(int i = 1; i < ns; i++)
-          if(m.D[p][seat[i]] < m.D[p][g]) g = seat[i];
-      } else if(hungry()) g = s.mess;
-      else if(chest && s.seen && s.c != NO) g = s.c;
-      else {
-        int b = 99;
-        for(int i = 0; i < 3; i++) {
-          int x = s.e[i];
-          if(x == OUT || (i == 0 && h0) || (i == 1 && h1)) continue;
-          if(m.D[p][x] < b) {
-            b = m.D[p][x];
-            g = x;
-          }
+    int g = -1, way = -1;
+    if(ns) {
+      g = seat[0];
+      for(int i = 1; i < ns; i++)
+        if(m.D[p][seat[i]] < m.D[p][g]) g = seat[i];
+    } else if(hungry()) g = s.mess;
+    else if(chest && s.seen && s.c != NO) g = s.c;
+    else if(CHIEF) way = grope(m, p, s.face);
+    else {
+      int b = 99;
+      for(int i = 0; i < 3; i++) {
+        int x = s.e[i];
+        if(x == OUT || (i == 0 && h0) || (i == 1 && h1)) continue;
+        if(m.D[p][x] < b) {
+          b = m.D[p][x];
+          g = x;
         }
       }
-      if(g < 0) break;
-      way = -1;
+    }
+    if(g >= 0) {
       for(int d = 0; d < 4 && way < 0; d++) {
         int v = m.nb[p][d];
         if(v >= 0 && m.D[v][g] < m.D[p][g]) way = d;
       }
-    } else if(m.nb[p][way] < 0) break;
+    } else if(!CHIEF) break;
+    if(CHIEF && way >= 0) s.face = way;
     if(way >= 0) {
       int v = m.nb[p][way];
       if(BOSS && chest && v == s.c) {
@@ -539,6 +554,7 @@ St first(const Map &m) {
   s.bag = PAPER ? BAG : 0;
   s.mess = NO;
   s.nap = NAP;
+  s.face = CHIEF ? facing(m, m.p[0]) : 0;
   return s;
 }
 int fastest(const Map &m, St s, int cap, Fl f, int LIM) {
@@ -945,7 +961,7 @@ struct Res {
   double q[4] = {};
 };
 int gap(int b, int f) { return b == 99 ? 4 : max(0, b - f); }
-static const int FM = getenv("FM") ? atoi(getenv("FM")) : 8, GAP = getenv("GAP") ? atoi(getenv("GAP")) : 3;
+static const int FM = getenv("FM") ? atoi(getenv("FM")) : 8, GAP = getenv("GAP") ? atoi(getenv("GAP")) : 3, DELAY = getenv("DELAY") ? atoi(getenv("DELAY")) : 1;
 static const double WIN = getenv("WIN") ? atof(getenv("WIN")) : .66;
 Res rate(const Map &m, double floor) {
   Res r{};
@@ -965,14 +981,14 @@ Res rate(const Map &m, double floor) {
   r.last = f + SPARE;
   St s0 = first(m);
   vector<function<int()>> A;
-  // 主管換成平常的冒險者會怎樣。過不了或慢很多，才是真的要靠他滑過頭
-  if(SKATE)
-    A.push_back([&] {
-      SKATE = false;
-      int x = fastest(m, s0, r.last, Fl(), LIM);
-      SKATE = true;
-      return x;
-    });
+  // 公會長不追人，要確定他真的擋得到路：沒有他的話，至少快 DELAY 回合
+  if(CHIEF) {
+    St s = s0;
+    s.p[0] = 0;
+    while(!wall(m.g[s.p[0]])) s.p[0]++;
+    s.rest[0] = 200;
+    if(f - fastest(m, s, f, Fl(), LIM) < DELAY) return r;
+  }
   Fl np;
   np.pc = false;
   auto gate = [&](char to) {
@@ -1016,7 +1032,7 @@ Res rate(const Map &m, double floor) {
       int x = gate('#');
       return x < 0 || x == 99 ? x : max(x, gate('.'));
     });
-  if(NAP && A.empty()) A.push_back([&] { return 99; });
+  if((NAP || CHIEF) && A.empty()) A.push_back([&] { return 99; });
   r.nb = A.size();
   double s = 0, U = 24. / r.nb / 4, rest = 24;
   for(int i = 0; i < r.nb; i++) {
@@ -1048,7 +1064,7 @@ string text(const Map &m) {
     if(i == 8) ch = 'X';
     if(i == m.c) ch = BOSS ? 'D' : 'C';
     for(int k = 0; k < m.np; k++)
-      if(i == m.p[k]) ch = SPLIT ? "KWA"[k] : SKATE ? 'R' : 'P';
+      if(i == m.p[k]) ch = SPLIT ? "KWA"[k] : CHIEF ? 'R' : 'P';
     for(int k = 0; k < 3; k++)
       if(i == m.e[k]) ch = k == 1 ? WHO : "GBI"[k];
     s += ch;
@@ -1066,11 +1082,11 @@ void hire(char who, int bag) {
   BAG = bag;
   PAPER = bag > 0;
 }
-// 組合寫成六個字，例如 YK-2gh：員工、冒險者 P 一起走或 K 分頭或 R 主管、C 寶箱或 D 魔王、電腦台數、g 單向門、h 牆比較少。沒有的寫 - 或 0
+// 組合寫成六個字，例如 YK-2gh：員工、冒險者 P 一起走或 K 分頭或 R 公會長、C 寶箱或 D 魔王、電腦台數、g 單向門、h 牆比較少。沒有的寫 - 或 0
 void pickSet(const string &F) {
   hire(toupper(F[0]), strchr("BFY", F[0]) ? 1 : 0);
   SPLIT = F[1] == 'K';
-  SKATE = F[1] == 'R';
+  CHIEF = F[1] == 'R';
   CHEST = F[2] == 'C';
   BOSS = F[2] == 'D';
   PCN = F[3] - '0';
@@ -1086,7 +1102,7 @@ void readSet(const string &map, int bag) {
     if(has(c)) who = c;
   hire(who, bag);
   SPLIT = has('K');
-  SKATE = has('R');
+  CHIEF = has('R');
   CHEST = has('C');
   BOSS = has('D');
   PCN = count(map.begin(), map.end(), 'M');
