@@ -17,6 +17,9 @@ test('放進遊戲的圖都有位置，而且是 WebP',()=>{
 });
 test('遊戲用到的圖都存在',()=>{
   for(const [,name] of html.matchAll(/href="#art-([a-z-]+)"/g))assert.ok(slots.includes(name),`找不到 ${name}`);
+  // 結局是用現有的圖拼的
+  const ending=[...html.matchAll(/pic\('([a-z-]+)'/g),...html.match(/^const STAFF=(.*);$/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);assert.ok(ending.length>8);
+  for(const name of ending)assert.ok(slots.includes(name),`結局找不到 ${name}`);
 });
 test('桌面擺設都在牆上；電腦只放在能按、能打的位置，不當擺設',()=>{
   const mod={exports:{}};new Function('module',html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1])(mod);

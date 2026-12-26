@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>反派的下班時間</title>
-<meta name="claude:search" content="反派的下班時間，八關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員、請蝙蝠總機打電話把人支開，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
+<meta name="claude:search" content="反派的下班時間，十二關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員、請蝙蝠總機打電話把人支開，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
 :root{color-scheme:light;--sun:#f6a35c;--ink:#2e1833;--plum:#43264a;--deep:#2a1530;--floor:#f3d6a6;--bus:#ffd12e;--red:#c9213a;--paper:#fff3dc}
@@ -43,7 +43,8 @@ h1{font-size:18px;flex:1;white-space:nowrap}
 #head button,.levels button{background:#ffc48a;padding:0 10px;white-space:nowrap}
 .levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .levels button[aria-pressed=true]{background:var(--paper);box-shadow:0 0 0 3px var(--ink)}
-#side>.levels{display:none}.levels button{position:relative}.levels i{position:absolute;right:5px;top:1px;font-size:12px;font-style:normal}
+#side>.levels{display:none}.levels button{position:relative}.levels i{position:absolute;right:5px;top:1px;font-size:12px;font-style:normal}.levels .star{color:#a02c00;font-size:17px;line-height:1;top:-6px;right:-4px}
+#starBtn,.levels small{display:none}#menu .levels small{display:block;font-size:12px}#menu .levels button{text-align:left}#menu .levels i{font-size:19px;line-height:1.45;right:8px;top:auto;bottom:3px}#goal{font-size:15px;line-height:1.4;margin-bottom:10px}
 #say{grid-area:say;background:var(--paper);border-radius:12px;padding:0 12px;font-size:15px;line-height:1.4;height:calc(2.8em + 12px);display:grid;align-items:center;overflow:hidden}
 #say.long{font-size:13px;height:calc(2.8*15px + 12px)}
 #crew{grid-area:crew;container-type:size;align-self:center;height:100%;max-height:176px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -92,7 +93,7 @@ h1{font-size:18px;flex:1;white-space:nowrap}
 #pic svg{display:block;width:100%;max-height:clamp(60px,calc(var(--h) - 475px),calc(var(--h)*.3));border-radius:10px}
 #card button,dialog .close,.pair button{flex:1 1 120px;background:var(--plum);color:#fff;padding:0 12px}
 #card button.go,.pair .go,dialog .close{background:var(--bus);color:var(--ink)}
-.pair{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pair+.close{background:#ffc48a}#tip{min-height:2.8em;line-height:1.4}
+.pair{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pair .close{margin:0}.pair+.close{background:#ffc48a}#tip{min-height:2.8em;line-height:1.4}
 dialog{border:0;border-radius:18px;background:var(--paper);color:var(--ink);padding:16px 18px;width:min(560px,calc(100vw - 20px));max-width:none;max-height:calc(var(--h) - 20px);box-shadow:0 6px 0 #14081a}
 dialog::backdrop{background:#2a1530b8}
 dialog h2{font-size:22px;margin-bottom:6px}
@@ -100,6 +101,16 @@ dialog ul{margin:0;padding-left:1.2em;font-size:15px;line-height:1.4}
 dialog li{margin:2px 0}
 dialog .close{display:block;width:100%;margin-top:12px}
 #keys{font-size:14px;margin-top:8px}
+/* 結局：上面一張圖，下面一句話 */
+#fin{width:min(700px,calc(100vw - 20px))}#fin[open]{display:grid;gap:10px}#fin .pair{margin:0}
+#finPic{display:block;width:100%;max-height:calc(var(--h) - 190px);border-radius:12px;background:var(--deep)}
+#finT{font-size:17px;line-height:1.45;min-height:2.9em;display:grid;align-items:center;text-wrap:pretty}
+.pan{animation:pan 90s linear both}@keyframes pan{from{transform:translateX(-380px)}to{transform:translateX(-1100px)}}
+.away{animation:away 9s 1s ease-in both}@keyframes away{to{transform:translateX(-300px)}}
+.dash{animation:dash .5s linear infinite}@keyframes dash{to{stroke-dashoffset:70}}
+.bob{animation:bob .35s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-3px)}}
+.fly{animation:fly .9s ease-in-out infinite alternate}@keyframes fly{to{transform:translateY(-16px)}}
+.seal{transform-box:fill-box;transform-origin:50% 50%;animation:seal .3s .5s ease-in both}@keyframes seal{from{opacity:0;transform:scale(2.4)}to{opacity:1;transform:none}}
 @media(hover:none),(max-width:400px),(max-height:360px){#keys{display:none}}
 @media(max-width:350px){dialog ul{font-size:14px}#say{height:calc(4.2em + 10px)}#say.long{height:calc(4.2*15px + 10px);font-size:14px}#acts{grid-template-columns:repeat(3,44px) minmax(0,1fr)}#acts button{font-size:14px}#acts #undo,#acts #hint{font-size:13px;padding:0;letter-spacing:-.5px}h1{font-size:16px}}
 @media(orientation:landscape){
@@ -114,18 +125,18 @@ dialog .close{display:block;width:100%;margin-top:12px}
 @media(orientation:landscape) and (min-height:560px){
   main{--pad:10px;padding:14px;gap:20px;grid-template-columns:minmax(0,calc((var(--h) - 48px)*1.0227 + 20px)) clamp(290px,30vw,360px)}
   #side{gap:14px}#crew{height:150px;max-height:none}
-  #side>.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}#side .levels{gap:6px 8px}#side .levels button{padding:0 2px;min-height:38px}#menuBtn{display:none}
+  #side>.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}#side .levels{gap:6px 8px}#side .levels button{padding:0 2px;min-height:38px}#menuBtn{display:none}#starBtn{display:block}#head button{padding:0 8px}
   @media(max-width:1180px){#crew{height:clamp(90px,calc(var(--h) - 568px),150px)}}
-  h1{font-size:clamp(26px,3vw,38px)}
+  h1{font-size:calc((clamp(290px,30vw,360px) - 160px)/7)}
   #say,#say.long{font-size:16px;height:calc(4.2*16px + 20px)}#acts #end{min-height:64px}#end b{font-size:22px}#next{font-size:15px}
 }
 @media(orientation:landscape) and (min-height:800px) and (min-width:1300px){
   main{grid-template-columns:minmax(0,calc((var(--h) - 48px)*1.0227 + 20px)) 440px;gap:28px}
-  #side{gap:18px}#side>.levels{grid-template-columns:repeat(3,minmax(0,1fr))}#crew{height:204px}#head button,.levels button,#acts button{font-size:18px;min-height:52px}
+  #side{gap:18px}#side>.levels{grid-template-columns:repeat(3,minmax(0,1fr))}h1{font-size:36px}#crew{height:204px}#head button,.levels button,#acts button{font-size:18px;min-height:52px}
   #say,#say.long{font-size:19px;height:calc(4.2*19px + 24px)}#acts #end{min-height:80px}#end b{font-size:27px}#next{font-size:18px}#crew{font-size:19px}#crew small{font-size:15px}
 }
-@media(orientation:landscape) and (max-height:559px){h1{font-size:16px}#how,#menu{width:min(720px,calc(100vw - 20px))}#menu .levels{grid-template-columns:repeat(4,minmax(0,1fr))}#how ul{columns:2;column-gap:28px}#how li{break-inside:avoid}dialog{padding:12px 18px}dialog ul{font-size:14px}#keys{margin-top:4px}dialog .close{margin-top:8px}#card{max-width:640px;grid-template-columns:1fr 1fr;gap:24px}#card>div{align-content:start}#pic svg{max-height:calc(var(--h)*.3)}#slip li{height:36px}#card h2{font-size:26px}}
-@media(prefers-reduced-motion:reduce){.u,#bus,#mini,#gone{transition:none}#slip b{animation:none}}
+@media(orientation:landscape) and (max-height:559px){h1{font-size:16px}#how,#menu,#fin{width:min(720px,calc(100vw - 20px))}#fin[open]{grid-template-columns:3fr 2fr;gap:14px;align-items:center}#finPic{grid-row:1/3;max-height:calc(var(--h) - 44px)}#finT{align-self:end}#fin .pair{align-self:start}#goal{margin-bottom:6px}#menu .levels{grid-template-columns:repeat(4,minmax(0,1fr))}#how ul{columns:2;column-gap:28px}#how li{break-inside:avoid}dialog{padding:12px 18px}dialog ul{font-size:14px}#keys{margin-top:4px}dialog .close{margin-top:8px}#card{max-width:640px;grid-template-columns:1fr 1fr;gap:24px}#card>div{align-content:start}#pic svg{max-height:calc(var(--h)*.3)}#slip li{height:36px}#card h2{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.u,#bus,#mini,#gone{transition:none}#slip b,#fin *{animation:none}}
 </style>
 </head>
 <body>
@@ -168,7 +179,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
     <div id="over" hidden><div id="card" role="dialog" aria-labelledby="ot"><div><p id="oh"></p><div id="pic" aria-hidden="true"></div><h2 id="ot"></h2><p id="ob"></p></div><div><ul id="slip"></ul><p id="os"></p><div id="oa"></div></div></div></div>
   </div></div>
   <section id="side">
-    <header id="head"><h1>反派的下班時間</h1><button id="menuBtn" aria-haspopup="dialog"></button><button id="helpBtn" aria-haspopup="dialog">怎麼玩</button></header>
+    <header id="head"><h1>反派的下班時間</h1><button id="menuBtn" aria-haspopup="dialog"></button><button id="starBtn" aria-haspopup="dialog"></button><button id="helpBtn" aria-haspopup="dialog">怎麼玩</button></header>
     <div class="levels" role="group" aria-label="選關"></div>
     <div id="crew"></div>
     <div id="say" aria-live="polite"><span id="line"></span></div>
@@ -195,7 +206,8 @@ dialog .close{display:block;width:100%;margin-top:12px}
       <li data-need="^&gt;v&lt;">單向門只能順著箭頭走，冒險者<span data-need="C">和寶箱</span>也一樣。</li>
     </ul><p id="keys">鍵盤：1、2、3 選人，方向鍵移動，E 結束回合，Z 退一步<span data-need="V">，4、5 讓電腦響（從上到下）</span></p><button class="close">知道了</button></dialog>
 <dialog id="help" aria-labelledby="helpT"><h2 id="helpT">要看示範嗎？</h2><p id="tip" aria-live="polite"></p><div class="pair"><button id="one" class="go"></button><button id="full">看完整示範</button></div><button class="close" autofocus>我自己來</button></dialog>
-<dialog id="menu" aria-labelledby="menuT"><h2 id="menuT">選關</h2><div class="levels"></div><button class="close">回到遊戲</button></dialog>
+<dialog id="menu" aria-labelledby="menuT"><h2 id="menuT">出勤表</h2><p id="goal"></p><div class="levels"></div><div class="pair"><button id="finBtn">看結局</button><button class="close">回到遊戲</button></div></dialog>
+<dialog id="fin" aria-labelledby="finT"><svg id="finPic" viewBox="0 0 600 400" role="img"></svg><p id="finT" aria-live="polite"></p><div class="pair"><button id="finNo"></button><button id="finGo" class="go"></button></div></dialog>
 <script id="engine">
 // 規則引擎：不碰畫面，測試程式也直接用這一段。
 // 關卡。地圖都是 9×7，出口一定在右上角，因為公車和出口的圖畫在那裡。
@@ -423,7 +435,7 @@ if(typeof module!=='undefined')module.exports={LEVELS,GAMES,makeGame};
 {
 const {W,H,OUT,EXIT}=GAMES[0],$=id=>document.getElementById(id),NAME=['石像','哥布林','小鬼'],SYM=['golem-statue','goblin','imp'],WHO=['golem','goblin','imp'];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,wait=ms=>new Promise(r=>setTimeout(r,calm?0:ms));
-const SEAT=[566,628,690];// 公車三扇窗的左緣，換公車圖時要對一下
+const SEAT=[566,628,690],DRIVER=[804,-131,60,50];// 公車三扇窗的左緣，和擋風玻璃的位置（左、上、寬、高），換公車圖時要對一下
 const X=i=>i%W*100,Y=i=>(i/W|0)*100;
 const LINES=[['我站著別動，他們就認不出來。','我膝蓋是石頭做的，慢慢來。','今天有準時下班的可能嗎？'],['這疊文件明天再說。','借過，我趕車。','打卡了嗎？我打了。'],['重的交給我推。','冒險者又來了，都幾點了。','你們先走，我跑得快。']];
 // 每一關的文字和牆上的擺設，順序跟 LEVELS 一樣。extra 是過關後的挑戰：推寶箱超過 push 次才會出現
@@ -470,8 +482,11 @@ const BYE=['石像上車了，公車往下沉了一點。','哥布林上車了�
 const ONE={goblin:[NAME[1],LINES[1],BYE[1]],cleaner:['清潔員',['我剛剛只是閉目養神。','地板還沒乾，慢慢走。','今天的垃圾明天再倒。'],'清潔員上車了，一坐下又睡著了。'],bat:['總機',['您好，請問要轉接哪裡？','耳機戴一整天，耳朵好痛。','下班後的電話我都不接。'],'總機上車了，手機馬上關靜音。']};
 const clock=t=>'17:'+(59-G.LAST+t);
 let level=0,G=GAMES[0],info=INFO[0],s,sel,past,stat,busy=false,hinted=0,demo=false,run=0,aid=0;// aid 是這一局看了幾次下一步
-// 每一關的最佳回合數，存在瀏覽器裡
-const bestKey=k=>'g38best2'+(k?'-'+(k+1):''),cleared=k=>{try{return !!localStorage.getItem(bestKey(k))}catch{return false}};
+// 每一關的最佳回合數，存在瀏覽器裡；瀏覽器不給存時，關掉網頁以前還是記得。0 是還沒過關，99 是看過下一步才過關的
+const bestKey=k=>'g38best2'+(k?'-'+(k+1):''),bests=INFO.map((_,k)=>{try{return +localStorage.getItem(bestKey(k))||0}catch{return 0}});
+const record=(k,t)=>{bests[k]=Math.min(bests[k]||99,t);try{localStorage.setItem(bestKey(k),bests[k])}catch{}};
+// ★ 是用最快的回合數過關。每一關都有 ★ 就是全勤
+const star=k=>bests[k]>0&&bests[k]<=LEVELS[k].fast,stars=()=>INFO.filter((_,k)=>star(k)).length,perfect=()=>stars()===INFO.length;
 
 // ---- 動作 ----
 // 畫面上會動的東西，後面的蓋在前面上：代號、靜態圖、x、y、寬、走一格要幾毫秒
@@ -669,16 +684,16 @@ async function end(rec=true){
 function finish(){
   stopAll();sel=-1;draw();const o=s.over,win=o.type==='win';
   if(win||o.type==='late')$('bus').style.transform='translateX(420px)';
-  $('ot').textContent=win?'準時下班！':o.type==='late'?'末班車開走了':`${NAME[o.who]}被抓去加班`;
+  $('ot').textContent=win?'準時下班！'+(!demo&&!aid&&s.t<=LEVELS[level].fast?' ★':''):o.type==='late'?'末班車開走了':`${NAME[o.who]}被抓去加班`;
   const end='art-end-'+(win?'win':o.type==='late'?'late':WHO[o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
-  let best=null;if(win&&!demo){// 看過下一步的那一局算過關，但不算最佳紀錄。99 是還沒有紀錄
-    const mine=aid?99:s.t;try{best=Math.min(+localStorage.getItem(bestKey(level))||99,mine);localStorage.setItem(bestKey(level),best)}catch{best=mine}}
-  $('ob').textContent=win?(demo?'這是其中一種最快的走法。換你試試看。':(s.t===LEVELS[level].fast?`${s.t} 回合，這一關最快就是這樣。`:`用了 ${s.t} 回合，最快可以 ${LEVELS[level].fast} 回合。`)+(s.push>info.push?info.extra:'')):o.type==='late'?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':'冒險者說只是想問路。可以退一步，換個走法。';
+  // 看過下一步的那一局算過關，但不算最佳紀錄，也沒有 ★
+  const fast=LEVELS[level].fast,mine=win&&!demo,had=perfect();if(mine)record(level,aid?99:s.t);const best=mine?bests[level]:0,prize=mine&&!had&&perfect(),shine=mine&&!aid&&s.t<=fast;
+  $('ob').textContent=win?(demo?'這是其中一種最快的走法。換你試試看。':(shine?`${s.t} 回合，這一關最快就是這樣，拿到 ★。`:s.t<=fast?`${s.t} 回合，這一關最快就是這樣。看過下一步的那一局不算 ★。`:`用了 ${s.t} 回合，${fast} 回合過關就有 ★。`)+(s.push>info.push?info.extra:'')):o.type==='late'?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':'冒險者說只是想問路。可以退一步，換個走法。';
   $('oh').innerHTML=`<span>下班打卡單</span><span>第 ${level+1} 關　${info.name}</span>`;
   $('slip').innerHTML=NAME.map((n,i)=>{const out=s.e[i]===OUT,bad=o.type==='late'?'沒搭上':o.who===i?'加班':'';
     return `<li><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span>${n}</span>${out?`<time>${s.off?.[i]?clock(s.off[i]):'上車了'}</time><b>準時</b>`:`<time class="no">${bad?'沒打卡':'還在公司'}</time>${bad?`<b class="bad">${bad}</b>`:''}`}</li>`}).join('');
-  $('os').innerHTML=(demo?[]:[`${s.t} 回合`,...(G.BOSS||G.MAP.join('').includes('C')?[`推${G.BOSS?'魔王':'寶箱'} ${s.push} 次`]:[]),`退一步 ${stat.undo} 次`,`重來 ${stat.again} 次`,`看提示 ${hinted} 個`,...(aid?[`看下一步 ${aid} 次`]:[]),...(best&&best<99?[`你的最佳 ${best} 回合`]:[])]).map(x=>`<span>${x}</span>`).join('');
-  $('oa').innerHTML=(win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':''))+(win&&!demo&&INFO[level+1]?'<button class="go" id="on">下一關</button><button id="oz">再玩一次</button>':`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`);levels();
+  $('os').innerHTML=(demo?[]:[`${s.t} 回合`,...(G.BOSS||G.MAP.join('').includes('C')?[`推${G.BOSS?'魔王':'寶箱'} ${s.push} 次`]:[]),`退一步 ${stat.undo} 次`,`重來 ${stat.again} 次`,`看提示 ${hinted} 個`,...(aid?[`看下一步 ${aid} 次`]:[]),...(best&&best<99?[`你的最佳 ${best} 回合`]:[]),...(mine?[`★ ${stars()}/${INFO.length}`]:[])]).map(x=>`<span>${x}</span>`).join('');
+  $('oa').innerHTML=(win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':''))+(mine?`<button class="go" id="${prize||!INFO[level+1]?'oe">'+(prize?'領全勤獎':'看結局'):'on">下一關'}</button><button id="oz">再玩一次</button>`:`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`);levels();
   if(!win&&solver)solver.postMessage({run,level,past});
   setTimeout(()=>{if(!s.over)return;$('over').hidden=false;$('over').querySelector('button').focus({preventScroll:true})},(win||o.type==='late')&&!calm?1100:450);
 }
@@ -692,10 +707,53 @@ const when=k=>past[k].t===s.t&&s.over?.type!=='late'?'退回這回合剛才，�
 function back(k){run++;stopAll();stat.undo++;eye=undefined;s=past[k];past.length=k;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('回到最後一個還有救的時候。下一步換個走法。');draw()}
 function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;eye=undefined;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
 function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=s.nap?2:1;armed=false;eye=[];told=[];aid=0;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
-function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}${cleared(k)?'<i>✓</i>':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=`第 ${level+1} 關 ▾`}
+function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}<small>${star(k)?`${bests[k]} 回合，最快了`:bests[k]?`${bests[k]<99?`${bests[k]} 回合，`:'過關，'}最快 ${LEVELS[k].fast}`:'還沒過關'}</small>${star(k)?'<i class="star">★</i>':bests[k]?'<i>✓</i>':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=`第 ${level+1} 關 ▾`;
+  const n=stars(),all=INFO.length;$('starBtn').textContent=`★ ${n}/${all}`;$('starBtn').setAttribute('aria-label',`出勤表，${all} 關裡有 ${n} 關拿到星星`);
+  $('goal').textContent=perfect()?'每一關都拿到 ★，全勤獎是你的了。':`用最快的回合數過關就有 ★，現在有 ${n} 顆。${all} 顆都拿到就是全勤獎。`;$('finBtn').hidden=!bests[all-1]}
 const ROAD=296;
 function road(){$('road').innerHTML=`<path d="M30-60H388" stroke="#6d4a72" stroke-width="16" stroke-linecap="round"/><g transform="translate(62 0)"><rect id="gone" x="0" y="-68" width="${ROAD}" height="16" fill="#d98242"/><path d="M0-60h-32" stroke="#d98242" stroke-width="16" stroke-linecap="round"/>${Array.from({length:G.LAST},(_,i)=>`<circle cx="${(i+1)*ROAD/G.LAST}" cy="-60" r="5.5"/>`).join('')}</g><path d="M402-52v-44" stroke="#fff3dc" stroke-width="5" stroke-linecap="round"/><rect x="390" y="-102" width="24" height="20" rx="5" fill="#fff3dc"/><path d="M396-92h12" stroke="#c9213a" stroke-width="6"/><use id="mini" href="#art-bus" x="27" y="-97" width="70" height="28"/>`}
 function load(k){level=k;G=GAMES[k];info=INFO[k];WHO[1]=SYM[1]=UNITS[3][1]=G.NAPS?'cleaner':G.CALLS?'bat':'goblin';[NAME[1],LINES[1],BYE[1]]=ONE[WHO[1]];foes=G.SPLIT?TRIO:SQUAD;UNITS[1]=G.BOSS?DESK:CHEST;crew();stat={undo:0,again:0};hinted=0;const has=[...G.MAP.join('')+(G.PAPERS?'*':'')+(G.PCS.length&&!G.CALLS?'m':'')],any=x=>!!x&&[...x].some(c=>has.includes(c));document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=!any(e.dataset.need)||any(e.dataset.not));road();scene();levels();reset(false)}
+// ---- 結局 ----
+// 過了最後一關就能看，全部用遊戲裡現有的圖拼成。★ 集滿的話，魔王也準時下班，最後一張換成獎狀
+const pic=(n,x,y,w,h=w)=>`<use href="#art-${n}" x="${x}" y="${y}" width="${w}" height="${h}"/>`,word=(t,x,y,size,fill='#2e1833')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${fill}">${t}</text>`;
+const STAFF=['golem-statue','goblin','imp','cleaner','bat'];
+// 公車的座標跟棋盤上那台一樣，放大 1.1 倍
+function ride(all){
+  let w='';for(let i=0;i<12;i++){const x=16+i%3*56,y=84+(i/3|0)*54,on=!all&&i===4;w+=`<rect x="${x}" y="${y}" width="40" height="36" fill="${on?'#ffd12e':'#2a1530'}"/>`+(on?`<svg x="${x}" y="${y}" width="40" height="36">${pic('boss',-6,0,52)}</svg>`:'')}
+  return pic('skyline',0,0,1700,321).replace('<use','<use class="pan"')+`<g class="away"><rect x="-10" y="60" width="190" height="260" fill="#4c2c53"/><rect x="-10" y="60" width="190" height="8" fill="#a77aa0"/>${w}</g>`
+    +'<rect y="312" width="600" height="88" fill="#3a2348"/><path class="dash" d="M0 374H680" stroke="#ffd12e" stroke-width="6" stroke-dasharray="40 30"/>'
+    +`<g transform="translate(-412 346) scale(1.1)"><g class="fly">${pic('bat',700,-236,72)}</g><g class="bob">${pic('cleaner-sleep',588,-206,70)}${pic('bus',552,-142,338,136)}${[0,1,2].map(i=>pic(STAFF[i],SEAT[i],-134,52)).join('')}${all?`<svg x="${DRIVER[0]}" y="${DRIVER[1]}" width="${DRIVER[2]}" height="${DRIVER[3]}">${pic('boss',-12,-2,84)}</svg>`:''}</g></g>`;
+}
+// 下班後的辦公室。late 是晚上十一點
+function office(all,late){
+  const pile=(x,n)=>Array.from({length:n},(_,i)=>pic('prop-papers',x,206-i*30,84)).join('');
+  return `<rect width="600" height="400" fill="#7b4f7c"/><rect x="48" y="40" width="150" height="104" fill="${late?'#1d1533':'url(#sky)'}" stroke="#4c2c53" stroke-width="10"/><path d="M123 40v104" stroke="#4c2c53" stroke-width="6"/>${late?'<circle cx="164" cy="74" r="13" fill="#fff0b8"/>':''}`
+    +`<rect y="292" width="600" height="108" fill="#f3d6a6"/><rect y="286" width="600" height="8" fill="#4c2c53"/>`
+    +(late?pic('heroes',166,96,216)+(all?'':pic('boss',440,190,150)):pic('heroes',20,190,180)+(all?'':pic('boss',420,176,176)))
+    +(late?'<rect width="600" height="400" fill="#1d1533" opacity=".3"/>':'')+`<rect x="414" y="40" width="140" height="58" rx="10" fill="#2a1530"/>${word(late?'23:00':'18:05',484,84,44,'#ffd12e')}`
+    +`<path d="M${late?90:216} 278H${late?470:406}" stroke="#a9602c" stroke-width="18"/><path d="M${late?112:236} 287v74M${late?448:386} 287v74" stroke="#743c19" stroke-width="14"/>`
+    +(late?pic('prop-lamp',84,206,84)+pile(140,2)+pile(244,1)+pic('prop-monitor',330,206,84)+pile(394,5):pile(226,2)+(all?'<path d="M322 250h62v22h-62z" fill="#fff" stroke="#8d7fa0" stroke-width="3" transform="rotate(-5 350 260)"/><path d="M332 260h40" stroke="#5b8fa8" stroke-width="4" transform="rotate(-5 350 260)"/>':pile(312,1)));
+}
+// 還沒全勤：十二格的集章卡
+const chart=()=>`<rect width="600" height="400" fill="#ffe7b8"/><rect width="600" height="66" fill="#43264a"/>${word('出勤表',300,47,38,'#fff3dc')}`+INFO.map((_,k)=>{const x=65+k%6*94,y=124+(k/6|0)*92;
+  return `<circle cx="${x}" cy="${y}" r="38" fill="${star(k)?'#ffd12e':'#fff3dc'}" stroke="${star(k)?'#a02c00':'#cdab7c'}" stroke-width="4"${bests[k]?'':' stroke-dasharray="9 8"'}/>${word(k+1,x,y-4,26,bests[k]?'#2e1833':'#8a5b3a')}${word(star(k)?'★':bests[k]?'✓':'',x,y+26,28,star(k)?'#a02c00':'#17735a')}`}).join('')
+  +STAFF.map((n,i)=>pic(n,22+i*88,286,96)).join('')+`<g opacity=".45">${pic('boss',486,286,96)}</g><rect x="478" y="352" width="112" height="38" rx="8" fill="#fff3dc" stroke="#6f6a78" stroke-width="3"/>${word('加班中',534,380,28)}`;
+const award=()=>`<rect width="600" height="400" fill="#c98a12"/><rect x="14" y="14" width="572" height="372" fill="#fff3dc"/><rect x="26" y="26" width="548" height="348" fill="none" stroke="#c98a12" stroke-width="4"/>${word('★　全勤獎　★',300,96,56,'#a02c00')}${word('十二關都用最快的速度下班',300,152,32)}${word('獎品：明天可以晚到十分鐘',300,200,32)}`
+  +[...STAFF,'boss'].map((n,i)=>pic(n,30+i*68,246,112)).join('')+`<g transform="rotate(-10 516 306)"><g class="seal"><circle cx="516" cy="306" r="48" fill="#fff3dc" stroke="#c9213a" stroke-width="7"/>${word('魔王',516,302,32,'#c9213a')}${word('核准',516,336,32,'#c9213a')}</g></g>`;
+const ENDING=[
+  all=>[ride(all),all?'18:00，末班車準時開走。魔王也準時下班了，今天由他開車。':'18:00，末班車準時開走。清潔員在車頂睡著了，總機說用飛的比較快。'],
+  all=>[office(all,false),all?'冒險者找遍辦公室，只找到魔王留的紙條：「桌上這些今天要交。」':'冒險者終於找到魔王。魔王說：「來得正好，桌上這些今天要交。」'],
+  all=>[office(all,true),all?'於是換冒險者加班了。電話響了，他們也接了。':'於是換冒險者加班了。魔王也還不能走，他要等大家交齊。'],
+  all=>all?[award(),'全員準時下班，連魔王也是。明天見！']:[chart(),`全員準時下班！★ 有 ${stars()} 顆，${INFO.length} 顆都拿到，魔王也能準時下班。`],
+];
+let page=0;
+function ending(k=0){
+  page=k;const [art,text]=ENDING[k](perfect()),end=k===ENDING.length-1;$('finPic').innerHTML=art;$('finPic').setAttribute('aria-label',`結局，第 ${k+1} 張`);$('finT').textContent=text;
+  $('finNo').textContent=end?'看出勤表':'跳過';$('finGo').textContent=end?'回到遊戲':'繼續';if(!$('fin').open)$('fin').showModal();$('finGo').focus();
+}
+$('finGo').onclick=()=>page<ENDING.length-1?ending(page+1):$('fin').close();
+$('finNo').onclick=()=>{$('fin').close();if(page===ENDING.length-1)$('menu').showModal()};
+$('finBtn').onclick=()=>{$('menu').close();ending()};
 async function show(){
   reset(false);demo=true;const id=run;draw();
   for(let k=0;k<LEVELS[level].demo.length;k++){for(const [i,d] of LEVELS[level].demo[k]){sel=i;await wait(200);if(id!==run)return;await act(i,[d],false);if(id!==run)return}
@@ -740,12 +798,12 @@ $('hits').addEventListener('click',ev=>{const c=+ev.target.dataset.c;if(Number.i
   if(G.PCS.includes(c)){const d=G.presses(s,sel).get(c);return d===undefined?say(noPress()):act(sel,[d])}
   const p=G.reach(s,sel).get(c);if(p)act(sel,p);else if(G.door(c)>=0)say(`這扇單向門只能往${'上右下左'[G.door(c)]}走。`)});
 document.querySelectorAll('.levels').forEach(e=>e.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;$('menu').close();if(+b.dataset.k!==level)load(+b.dataset.k)}));
-$('menuBtn').onclick=()=>$('menu').showModal();$('helpBtn').onclick=()=>$('how').showModal();
+$('menuBtn').onclick=$('starBtn').onclick=()=>$('menu').showModal();$('helpBtn').onclick=()=>$('how').showModal();
 // 按關閉或點視窗外面都能關
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',ev=>{if(ev.target===d||ev.target.className==='close')d.close()}));
 $('crew').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b&&!demo)pick(+b.dataset.i)});
 $('end').onclick=()=>end();$('undo').onclick=undo;$('again').onclick=()=>reset();$('hint').onclick=hint;$('full').onclick=()=>{$('help').close();show()};
-$('oa').addEventListener('click',ev=>{if(ev.target.id==='ou')undo();if(ev.target.id==='oz')reset();if(ev.target.id==='on')load(level+1)});
+$('oa').addEventListener('click',ev=>{if(ev.target.id==='ou')undo();if(ev.target.id==='oz')reset();if(ev.target.id==='on')load(level+1);if(ev.target.id==='oe')ending()});
 document.addEventListener('keydown',ev=>{if(ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('dialog[open]'))return;const k=ev.key,a=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k);
   if(a>=0){ev.preventDefault();arrow(a)}else if('123'.includes(k)&&!demo){if(!ev.repeat)pick(+k-1)}else if('456'.includes(k)&&G.CALLS){if(!ev.repeat&&!demo&&!busy&&!s.over){const c=G.PCS[k-4];if(c!==undefined)dial(c)}}else if(k==='e'||k==='E'){if(!demo)end()}else if(k==='z'||k==='Z')undo()});
 
