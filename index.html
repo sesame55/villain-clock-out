@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>反派的下班時間</title>
-<meta name="claude:search" content="反派的下班時間，二十四關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員、請蝙蝠總機打電話把人支開，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
+<meta name="claude:search" content="反派的下班時間，四十八關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員、請蝙蝠總機打電話把人支開，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
 :root{color-scheme:light;--sun:#f6a35c;--ink:#2e1833;--plum:#43264a;--deep:#2a1530;--floor:#f3d6a6;--bus:#ffd12e;--red:#c9213a;--paper:#fff3dc}
@@ -353,24 +353,29 @@ const LEVELS=[
 const makeGame=({map:MAP,last:LAST,papers=0,demo:DEMO=[]})=>{
   const W=9,H=7,SPEED=[1,2,3],SEE=4,REST=1,FIGHT=3,MEAL=2,OUT=-1,DROP=4,CALL=5;
   const at=ch=>{for(let r=0;r<H;r++){const c=MAP[r].indexOf(ch);if(c>=0)return r*W+c}};
-  const wall=i=>'#M'.includes(MAP[i/W|0][i%W]),EXIT=at('X');
-  const DIR=[[-1,0],[0,1],[1,0],[0,-1]],NAPS=at('Z')!==undefined,CALLS=at('V')!==undefined,SLIME=at('S')!==undefined,COOK=at('F')!==undefined,GHOST=at('Y')!==undefined,PAPERS=COOK||GHOST?1:papers,SPLIT=at('K')!==undefined,BOSS=at('D')!==undefined;
+  // 地圖不會變，所以牆、門和隔壁是哪一格都先算好，求解才快
+  const FLAT=MAP.join(''),each=f=>Array.from({length:W*H},(_,i)=>f(i)),table=f=>{const t=each(i=>[0,1,2,3].map(d=>f(i,d)));return(i,d)=>t[i][d]};
+  const WALLS=each(i=>'#M'.includes(FLAT[i])),wall=i=>WALLS[i],EXIT=at('X');
+  // 第二位員工每關可以換人：地圖上的字母和代號。每個人的本事不一樣
+  const [MARK,ROLE]=Object.entries({B:'goblin',Z:'cleaner',V:'bat',S:'slime',F:'chef',Y:'guard'}).find(([ch])=>at(ch)!==undefined)??[];
+  const NAPS=ROLE==='cleaner',CALLS=ROLE==='bat',SLIME=ROLE==='slime',COOK=ROLE==='chef',GHOST=ROLE==='guard';
+  const DIR=[[-1,0],[0,1],[1,0],[0,-1]],PAPERS=COOK||GHOST?1:papers,SPLIT=at('K')!==undefined,BOSS=at('D')!==undefined;
   // 廚師的便當跟哥布林的文件共用 PAPERS、bag 和 mess：一樣放在腳下、用掉一步。不同的是冒險者在 4 步內聞到就會自己去吃，停 MEAL 回合
   // 警衛還能穿幾次牆也記在 bag，但是他不會放東西在地上
   // 冒險者。平常是一整隊，一次走 2 格，寶箱、開會和便當都會分心；分頭行動時三個人各走 1 格，騎士愛寶箱，法師會去開會，弓箭手只追人，但是抵擋不了便當
   const HEROES=SPLIT?[{at:at('K'),step:1,chest:true},{at:at('W'),step:1,meet:true},{at:at('A'),step:1,food:true}]:[{at:at('P'),step:2,chest:true,meet:true,food:true}];
   // 魔王跟寶箱用同一個位置 c：一樣要站在旁邊推，一樣 4 步內會被看到。不同的是椅子有輪子，會一路滑到底；冒險者走到旁邊就開始打王，停 FIGHT 回合
   // 單向門的方向；不是門就是 -1
-  const door=i=>'^>v<'.indexOf(MAP[i/W|0][i%W]),shut=(i,d)=>door(i)>=0&&door(i)!==d;
+  const DOORS=each(i=>'^>v<'.indexOf(FLAT[i])),door=i=>DOORS[i],shut=(i,d)=>door(i)>=0&&door(i)!==d;
   // 從 i 往 d 的隔壁格，出界回傳 -1；near 連牆也算走不過去
-  const side=(i,d)=>{const r=(i/W|0)+DIR[d][0],c=i%W+DIR[d][1];return r<0||c<0||r>=H||c>=W?-1:r*W+c};
-  const near=(i,d)=>{const v=side(i,d);return v<0||wall(v)?-1:v};
+  const side=table((i,d)=>{const r=(i/W|0)+DIR[d][0],c=i%W+DIR[d][1];return r<0||c<0||r>=H||c>=W?-1:r*W+c});
+  const near=table((i,d)=>{const v=side(i,d);return v<0||wall(v)?-1:v});
   // 電腦在牆上；desk 是電腦旁邊站得了人的格子
   const PCS=[...Array(W*H).keys()].filter(i=>MAP[i/W|0][i%W]==='M'),desk=i=>[0,1,2,3].map(d=>near(i,d)).filter(v=>v>=0);
   // 隔壁有路，但是被單向門擋住
-  const gated=(i,d)=>{const v=near(i,d);return v>=0&&(shut(i,d)||shut(v,d))};
+  const gated=table((i,d)=>{const v=near(i,d);return v>=0&&(shut(i,d)||shut(v,d))});
   // 從 i 往 d 走一步會到哪一格；走不過去回傳 -1。員工、冒險者和寶箱都用這一條
-  const go=(i,d)=>gated(i,d)?-1:near(i,d);
+  const go=table((i,d)=>gated(i,d)?-1:near(i,d));
   // 第 i 位員工從 v 往 d 走一步。只有史萊姆能從門縫擠過去，單向門擋不住他；他推的寶箱還是過不去
   const pass=(i,v,d)=>i===1&&SLIME?near(v,d):go(v,d);
   // 警衛從 i 往 d 穿過一道牆會到哪一格：牆只能一格厚，後面要是走道，算走一步。電腦、棋盤外面和單向門旁邊的牆都穿不過去，回傳 -1
@@ -391,9 +396,9 @@ const makeGame=({map:MAP,last:LAST,papers=0,demo:DEMO=[]})=>{
   const beside=(a,b)=>[0,1,2,3].some(d=>near(a,d)===b);
   // p、rest、why 是每位冒險者在哪一格、還要停幾回合、為什麼停（cash 數錢、meet 開會、pick 撿文件、eat 吃便當、boss 打王），順序跟 HEROES 一樣
   // nap 是清潔員還在睡；ring 是正在響的電腦，rung 是已經按過了；bag 是還能撒幾次文件（或放幾個便當、穿幾次牆），mess 是撒在哪一格；used 是總機打過哪幾台，第 k 台記在第 k 個位元
-  const start=()=>({e:[at('G'),at('B')??at('Z')??at('V')??at('S')??at('F')??at('Y'),at('I')],m:[...SPEED],c:at('C')??at('D')??-1,o:-1,p:HEROES.map(h=>h.at),seen:false,rest:HEROES.map(()=>0),why:HEROES.map(()=>''),ring:-1,rung:false,bag:PAPERS,mess:-1,nap:NAPS,used:0,t:1,push:0,off:[0,0,0],over:null});
+  const start=()=>({e:[at('G'),at(MARK),at('I')],m:[...SPEED],c:at('C')??at('D')??-1,o:-1,p:HEROES.map(h=>h.at),seen:false,rest:HEROES.map(()=>0),why:HEROES.map(()=>''),ring:-1,rung:false,bag:PAPERS,mess:-1,nap:NAPS,used:0,t:1,push:0,off:[0,0,0],over:null});
   // off 是每個人在第幾回合上車，0 是還沒上車；只給結算的打卡單看，不影響規則
-  const copy=s=>({...s,e:[...s.e],m:[...s.m],p:[...s.p],rest:[...s.rest],why:[...s.why],off:[...s.off||[0,0,0]]});
+  const copy=s=>({...s,e:s.e.slice(),m:s.m.slice(),p:s.p.slice(),rest:s.rest.slice(),why:s.why.slice(),off:s.off?s.off.slice():[0,0,0]});
   // 寶箱或魔王被往 d 推，會停在哪一格；推不動就是原地。寶箱只走一格，魔王會滑到前面有東西擋住為止。打王時推不動
   const free=(s,w)=>w>=0&&w!==EXIT&&!s.p.includes(w)&&w!==s.mess&&!s.e.includes(w),fighting=s=>s.why.includes('boss');
   function roll(s,d){let c=s.c;if(fighting(s))return c;do{const w=go(c,d);if(!free(s,w))break;c=w}while(BOSS);return c}
@@ -562,18 +567,17 @@ const makeGame=({map:MAP,last:LAST,papers=0,demo:DEMO=[]})=>{
     for(const [r,,act] of ends){if(Date.now()>stop)break;if(canWin(r,Math.min(stop,Date.now()+150)))return act}
     return ends.find(([,k])=>memo.get(k))?.[2];
   }
-  return{MAP,W,H,SPEED,HEROES,SPLIT,BOSS,SEE,FIGHT,LAST,OUT,EXIT,PCS,PAPERS,DROP,NAPS,CALLS,CALL,SLIME,COOK,GHOST,MEAL,D,HOME,home,through,side,go,pass,wall,door,gated,start,copy,step,reach,pushDir,presses,calls,drops,roll,fighting,moves,statue,unseen,heroes,endTurn,need,left,canWin,lastSafe,advise};
+  return{MAP,W,H,SPEED,ROLE,HEROES,SPLIT,BOSS,SEE,FIGHT,LAST,OUT,EXIT,PCS,PAPERS,DROP,NAPS,CALLS,CALL,SLIME,COOK,GHOST,MEAL,D,HOME,home,through,side,go,pass,wall,door,gated,start,copy,step,reach,pushDir,presses,calls,drops,roll,fighting,moves,statue,unseen,heroes,endTurn,need,left,canWin,lastSafe,advise};
 };
 const GAMES=LEVELS.map(makeGame);
 if(typeof module!=='undefined')module.exports={LEVELS,GAMES,makeGame};
 </script>
 <script>
 {
-const {W,H,OUT,EXIT}=GAMES[0],$=id=>document.getElementById(id),NAME=['石像','哥布林','小鬼'],SYM=['golem-statue','goblin','imp'],WHO=['golem','goblin','imp'];
+const {W,H,OUT,EXIT}=GAMES[0],$=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,wait=ms=>new Promise(r=>setTimeout(r,calm?0:ms));
 const SEAT=[566,628,690],DRIVER=[804,-131,60,50];// 公車三扇窗的左緣，和擋風玻璃的位置（左、上、寬、高），換公車圖時要對一下
 const X=i=>i%W*100,Y=i=>(i/W|0)*100;
-const LINES=[['我站著別動，他們就認不出來。','我膝蓋是石頭做的，慢慢來。','今天有準時下班的可能嗎？'],['這疊文件明天再說。','借過，我趕車。','打卡了嗎？我打了。'],['重的交給我推。','冒險者又來了，都幾點了。','你們先走，我跑得快。']];
 // 每一關的文字和牆上的擺設，順序跟 LEVELS 一樣。extra 是過關後的挑戰：推寶箱超過 push 次才會出現。talk 是過關後印在打卡單上的對白：誰說的、說什麼，十二句連起來是一個故事
 const INFO=[
   {name:'裝雕像',intro:'冒險者闖進來了，哥布林離他們最近。',push:1,extra:'寶箱只推 1 次也能過關，試試看。',talk:['騎士','主管說，沒打倒魔王不能下班。欸，有寶箱。'],
@@ -724,9 +728,84 @@ const INFO=[
     hint:['石像沿著最上面那排一直往右走，兩道單向門都順路。最晚第 5 回合要出發。','警衛往上穿牆，出口就在上面。最晚第 6 回合要穿。','小鬼往上走到魔王旁邊，再往右推。椅子會滑到冒險者面前，他們停下來打王，他就能過去。'],
     props:{'1,0':'car','1,1':'cone','1,2':'meter','1,5':'hose','3,1':'hose','3,2':'meter','3,4':'cone','3,7':'cone','3,8':'car','5,3':'car','5,7':'car','6,1':'hose','6,3':'meter','6,7':'cone'}},
 ];
-const BYE=['石像上車了，公車往下沉了一點。','哥布林上車了，文件還抱著。','小鬼上車了，還搶到靠窗的位子。'];
-// 1 號員工每關可以換人，進關卡時由 load 換上
-const ONE={goblin:[NAME[1],LINES[1],BYE[1]],slime:['史萊姆',['我沒有腳，慢慢滑。','肚子有點撐。嗝。','我軟軟的，門縫也過得去。'],'史萊姆上車了，一個人佔兩個位子。'],cleaner:['清潔員',['我剛剛只是閉目養神。','地板還沒乾，慢慢走。','今天的垃圾明天再倒。'],'清潔員上車了，一坐下又睡著了。'],chef:['廚師',['湯還在滾，等我關火。','今天的便當都是主菜。','我的鍋子不外借。'],'廚師上車了，整台公車都是咖哩味。'],guard:['警衛',['我巡邏一百年，沒請過假。','停車請熄火，走路請靠邊。','誰？喔，是自己人。'],'警衛上車了，旁邊的座位突然變冷。'],bat:['總機',['您好，請問要轉接哪裡？','耳機戴一整天，耳朵好痛。','下班後的電話我都不接。'],'總機上車了，手機馬上關靜音。']};
+// ---- 人物 ----
+// 每個人的資料都集中在這張表。加新角色時先在這裡加一列，再執行 node --test，會說還缺哪些圖和說明
+//   name 名字　art 靜態圖　films 有哪些動作圖（檔名前面加 anim-）　box 圖在格子裡的左、上、寬　pace 走一格要幾毫秒
+// 員工另外有：
+//   lines 點到他時說的話，三句輪流　bye 上車時的旁白
+//   drop 能放在地上的東西：art 圖、tag 牌子、ask 再點一次會怎樣、none 放完了、said 放下去時說的話、did 示範時的說明、smell 冒險者聞不聞得到
+//   call 打電話、squeeze 擠過單向門、ghost 穿牆、asleep 還在睡：有這個本事的人，做的時候要說的話
+// 分頭行動的冒險者有 about：點他時看到的介紹
+const BODY={box:[6,-4,88],pace:190},ALONE={box:[2,-10,96],pace:230};
+const CAST={
+  golem:{name:'石像',art:'golem-statue',films:['golem-walk','golem-freeze'],box:[-4,-18,108],pace:320,
+    lines:['我站著別動，他們就認不出來。','我膝蓋是石頭做的，慢慢來。','今天有準時下班的可能嗎？'],bye:'石像上車了，公車往下沉了一點。'},
+  goblin:{name:'哥布林',art:'goblin',films:['goblin-walk'],...BODY,
+    lines:['這疊文件明天再說。','借過，我趕車。','打卡了嗎？我打了。'],bye:'哥布林上車了，文件還抱著。',
+    drop:{art:'papers-floor',tag:'撒文件',ask:'再點一次哥布林，他就把文件撒在腳下。',none:'文件只能撒一次，已經撒完了。',said:'哥布林：「哎呀，手滑！」文件撒了一地。',did:'撒了文件'}},
+  imp:{name:'小鬼',art:'imp',films:['imp-walk','imp-push'],...BODY,pace:140,
+    lines:['重的交給我推。','冒險者又來了，都幾點了。','你們先走，我跑得快。'],bye:'小鬼上車了，還搶到靠窗的位子。'},
+  cleaner:{name:'清潔員',art:'cleaner',films:['cleaner-walk'],...BODY,
+    lines:['我剛剛只是閉目養神。','地板還沒乾，慢慢走。','今天的垃圾明天再倒。'],bye:'清潔員上車了，一坐下又睡著了。',
+    asleep:'清潔員睡得很熟，叫不動。要有同事走到他旁邊。'},
+  bat:{name:'總機',art:'bat',films:['bat-walk'],...BODY,
+    lines:['您好，請問要轉接哪裡？','耳機戴一整天，耳朵好痛。','下班後的電話我都不接。'],bye:'總機上車了，手機馬上關靜音。',
+    call:'總機：「請立刻來開會！」電腦響了，冒險者要過去看看。'},
+  slime:{name:'史萊姆',art:'slime',films:['slime-walk'],...BODY,
+    lines:['我沒有腳，慢慢滑。','肚子有點撐。嗝。','我軟軟的，門縫也過得去。'],bye:'史萊姆上車了，一個人佔兩個位子。',
+    squeeze:'史萊姆：「借過，借過。」從門縫擠了過去。'},
+  chef:{name:'廚師',art:'chef',films:['chef-walk'],...BODY,
+    lines:['湯還在滾，等我關火。','今天的便當都是主菜。','我的鍋子不外借。'],bye:'廚師上車了，整台公車都是咖哩味。',
+    drop:{art:'bento',tag:'放便當',ask:'再點一次廚師，他就把便當放在腳下。冒熱氣的格子都聞得到。',none:'便當只有一個，已經放下去了。',said:'廚師：「趁熱吃！」便當的香味飄了出去。',did:'放了便當',smell:true}},
+  guard:{name:'警衛',art:'guard',films:['guard-walk'],...BODY,
+    lines:['我巡邏一百年，沒請過假。','停車請熄火，走路請靠邊。','誰？喔，是自己人。'],bye:'警衛上車了，旁邊的座位突然變冷。',
+    ghost:'警衛：「不好意思，借個牆。」從牆裡穿了過去。'},
+  // 平常一整隊是一個單位，分頭行動時是三個
+  heroes:{name:'冒險者',art:'heroes',films:['heroes-walk','heroes-count'],box:[-6,-18,112],pace:230},
+  knight:{name:'騎士',art:'knight',films:['knight-walk'],...ALONE,
+    about:()=>G.BOSS?'騎士看到魔王就會去打王，平常追最近的人。':'騎士看到寶箱就會去開，平常追最近的人。'},
+  mage:{name:'法師',art:'mage',films:['mage-walk'],...ALONE,
+    about:()=>G.PCS.length?'法師聽到電腦響就會去開會，平常追最近的人。':'法師愛開會，可是這一關沒有電腦，所以他只追最近的人。'},
+  archer:{name:'弓箭手',art:'archer',films:['archer-walk'],...ALONE,
+    about:()=>G.COOK?'弓箭手愛吃，便當在 4 步內就會自己走過去。平常追最近的人。':'弓箭手什麼都不理，只追最近的人。'},
+  // 推得動的東西
+  chest:{name:'寶箱',art:'chest',films:[],box:[6,4,88],pace:180},
+  opened:{name:'打開的寶箱',art:'chest-open',films:['chest-open'],box:[6,4,88],pace:180},
+  boss:{name:'魔王',art:'boss',films:['boss-fight'],box:[-6,-18,112],pace:180},
+};
+for(const id in CAST)CAST[id].id=id;
+const faceOf=name=>Object.values(CAST).find(x=>x.name===name).art;
+
+// 冒險者停下來的原因，代號跟規則裡的 why 一樣。tag 腳下的牌子　wait 預告　more 還沒停完時的說明　end 停完以後的說明。n 是還要停幾回合
+const STOPS={
+  cash:{tag:'數錢中',wait:()=>'在數錢，不會動',end:'數完錢，又想起正事了。'},
+  meet:{tag:'開會中',wait:()=>'在開會，不會動',end:'發現會議取消了，又想起正事。'},
+  pick:{tag:'撿文件',wait:()=>'在撿文件，不會動',end:'把文件疊好，又想起正事了。'},
+  eat:{tag:'吃飯中',wait:n=>`在吃飯，還要 ${n} 回合`,more:n=>`：「這個好吃！」還要再吃 ${n} 回合。`,end:'吃完便當，又想起正事了。'},
+  boss:{tag:'打王中',wait:n=>`在打王，還要 ${n} 回合`,more:n=>`打得正起勁，還要 ${n} 回合。`},
+};
+// 冒險者要去哪裡，代號跟規則裡的 aim 一樣；追人時 aim 是第幾位員工，不在這裡。art 頭上泡泡的圖　next 預告　cry 他喊的話
+// rank 是同一回合好幾個人都有事時，誰的事先說，小的先說
+const AIMS={
+  meet:{art:'prop-monitor',next:'去開會',rank:4,cry:()=>`有人叫${G.SPLIT?'我':'我們'}去開會！`},
+  boss:{art:'boss',next:'走向魔王',rank:5,cry:()=>'魔王在那裡！'},
+  chest:{art:'chest',next:'走向寶箱',rank:5,cry:()=>'前面有寶箱！'},
+  food:{art:'bento',next:'走向便當',rank:5,cry:()=>'好香！哪裡有便當？'},
+};
+// 冒險者這回合遇到的事，代號跟規則回傳的一樣。next 預告　cry 他喊的話　then 接著做什麼
+const EVENTS={
+  met:{rank:0,cry:'開會？怎麼沒有人？',then:'坐下來等。'},
+  slip:{next:'停下來撿文件',rank:1,cry:'這些文件是不是很重要？',then:'停下來撿。'},
+  ate:{next:'坐下來吃便當',rank:1,cry:'有便當！還是熱的！',then:'坐下來吃。'},
+  opened:{next:'打開寶箱',rank:2,cry:'有寶箱！',then:'停下來數錢。'},
+  fight:{next:'開始打王',rank:2,cry:'找到大魔王了！',then:'衝上去打王。'},
+};
+// 這一關的三位員工，第二位每關可以換人；foes 是冒險者，順序跟規則裡的 HEROES 一樣。進關卡時由 load 換上
+let staff=[CAST.golem,CAST.goblin,CAST.imp],foes=[CAST.heroes];
+// 這一關能放在地上的東西，沒有就是 undefined
+const cargo=()=>G.PAPERS>0?staff[1].drop:undefined;
+// 這一關推得動的東西
+const heavy=()=>G.BOSS?CAST.boss:CAST.chest;
 const clock=t=>'17:'+(59-G.LAST+t);
 let level=0,now=LEVELS[0],G=GAMES[0],info=INFO[0],s,sel,past,stat,busy=false,hinted=0,demo=false,run=0,aid=0;// aid 是這一局看了幾次下一步
 // 每一關的最佳回合數，存在瀏覽器裡；瀏覽器不給存時，關掉網頁以前還是記得。0 是還沒過關，99 是看過下一步才過關的
@@ -745,32 +824,32 @@ const SIZE=12,CHAPTERS=[
 const part=k=>k/SIZE|0,ofPart=c=>INFO.map((_,k)=>k).slice(c*SIZE,c*SIZE+SIZE),nth=c=>`第${'一二三四五六'[c]}章`,stars=(c=part(level))=>ofPart(c).filter(star).length,perfect=(c=part(level))=>stars(c)===SIZE,done=c=>!!bests[c*SIZE+SIZE-1];
 let tab=0;// 選關畫面正在看哪一章
 
-// ---- 動作 ----
-// 畫面上會動的東西，後面的蓋在前面上：代號、靜態圖、x、y、寬、走一格要幾毫秒
-const CHEST=['uc','chest',6,4,88,180],DESK=['uc','boss',-6,-18,112,180],SLIDE=110;// SLIDE 是魔王的椅子滑一格要幾毫秒
-const UNITS=[['uo','chest-open',6,4,88,180],CHEST,['u0','golem-statue',-4,-18,108,320],['u1','goblin',6,-4,88,190],['u2','imp',6,-4,88,140]];
-// 冒險者走在最前面：平常一整隊是一個單位，分頭行動時是三個。順序跟規則裡的 HEROES 一樣
-const SQUAD=[['h0','heroes',-6,-18,112,230]],TRIO=[['h0','knight',2,-10,96,230],['h1','mage',2,-10,96,230],['h2','archer',2,-10,96,230]],FOE=['騎士','法師','弓箭手'];
-const about=k=>[G.BOSS?'騎士看到魔王就會去打王，平常追最近的人。':'騎士看到寶箱就會去開，平常追最近的人。',G.PCS.length?'法師聽到電腦響就會去開會，平常追最近的人。':'法師愛開會，可是這一關沒有電腦，所以他只追最近的人。',G.COOK?'弓箭手愛吃，便當在 4 步內就會自己走過去。平常追最近的人。':'弓箭手什麼都不理，只追最近的人。'][k];
-let foes=SQUAD;
-const units=()=>[...UNITS,...foes],PACE=id=>units().find(u=>u[0]===id)[5];
-// 每個單位有哪些動作圖，檔名是 anim- 加上這裡的名字
-const FILMS={uo:['chest-open'],uc:['boss-fight'],u0:['golem-walk','golem-freeze'],u1:['goblin-walk','cleaner-walk','bat-walk','slime-walk','chef-walk','guard-walk'],u2:['imp-walk','imp-push'],h0:['heroes-walk','heroes-count','knight-walk'],h1:['mage-walk'],h2:['archer-walk']};
+// ---- 動作圖 ----
+const SLIDE=110;// 魔王的椅子滑一格要幾毫秒
+// 畫面上會動的東西，後面的蓋在前面上：代號、是誰
+const units=()=>[['uo',CAST.opened],['uc',heavy()],...staff.map((x,i)=>['u'+i,x]),...foes.map((x,k)=>['h'+k,x])],PACE=id=>units().find(u=>u[0]===id)[1].pace;
 const playing={},left={},still=id=>$(id).querySelector('use'),film=(id,name)=>$(id).querySelector(`[data-film="${name}"]`);
 // 動作圖是 4 格排成一列，每格 120×110：比靜態圖的 100×100 左、右、上各多 10，手腳伸出去才不會被切掉。先放好再藏起來，播放時才不會閃
 function films(){
-  for(const [id,art,x,y,w] of units())for(const name of FILMS[id]||[]){
+  for(const [id,{art,films:names,box:[x,y,w]}] of units())for(const name of names){
     if(!$('art-anim-'+name)||!$(id)||film(id,name))continue;
-    still(id).insertAdjacentHTML('afterend',`<svg data-film="${name}" visibility="hidden" x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 100 100" overflow="visible">${$('art-'+art).querySelector('.shade')?.outerHTML||''}<svg x="-10" y="-10" width="120" height="110" viewBox="0 0 120 110"><use href="#art-anim-${name}"/></svg></svg>`);
+    const shade=$('art-'+art).querySelector('.shade')?.outerHTML||'',strip=`<svg x="-10" y="-10" width="120" height="110" viewBox="0 0 120 110"><use href="#art-anim-${name}"/></svg>`;
+    still(id).insertAdjacentHTML('afterend',`<svg data-film="${name}" visibility="hidden" x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 100 100" overflow="visible">${shade}${strip}</svg>`);
   }
 }
 // 播放動作，ms 是一格的時間。沒有動作圖時，走路改成把靜態圖左右搖一搖，其他動作就不播
 function play(id,name,ms,loop){
-  if(calm||playing[id]?.name===name&&loop)return;stop(id);
-  const f=film(id,name),sway=!f&&/walk|push|fight/.test(name);if(!f&&!sway)return;
-  let k=0;if(f){still(id).setAttribute('visibility','hidden');f.setAttribute('visibility','visible')}
-  const tick=()=>{if(k===4){if(!loop)return stop(id);k=0}
-    if(f)f.lastElementChild.setAttribute('viewBox',`${k*120} 0 120 110`);else still(id).setAttribute('transform',['rotate(-5 50 90)','translate(0 -5)','rotate(5 50 90)','translate(0 -5)'][k]);k++};
+  if(calm||playing[id]?.name===name&&loop)return;
+  stop(id);
+  const f=film(id,name);if(!f&&!/walk|push|fight/.test(name))return;
+  if(f){still(id).setAttribute('visibility','hidden');f.setAttribute('visibility','visible')}
+  let k=0;
+  const tick=()=>{
+    if(k===4){if(!loop)return stop(id);k=0}
+    if(f)f.lastElementChild.setAttribute('viewBox',`${k*120} 0 120 110`);
+    else still(id).setAttribute('transform',['rotate(-5 50 90)','translate(0 -5)','rotate(5 50 90)','translate(0 -5)'][k]);
+    k++;
+  };
   playing[id]={name,timer:setInterval(tick,ms)};tick();
 }
 function stop(id){
@@ -782,33 +861,47 @@ const stopAll=()=>Object.keys(playing).forEach(stop);
 const turn=(id,dx)=>{if(dx)left[id]=dx<0};
 
 // ---- 場景 ----
+// 走道、牆和單獨一格的牆。F 是地板的顏色，L 是牆的顏色，見 CHAPTERS
+const tile=(i,F)=>`<rect x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="${F[((i/W|0)+i%W)%2?0:1]}"/>`;
+function floorArt(i,{floor:F}){
+  const x=X(i),y=Y(i);
+  return tile(i,F)+`<path d="M${x+4} ${y+97}h92" stroke="${F[2]}" stroke-width="3"/>`
+    // 上面和右邊是牆的話，加一點陰影
+    +(i<W||G.wall(i-W)?`<rect x="${x}" y="${y}" width="100" height="16" fill="#2a1530" opacity=".28"/>`:'')
+    +(i%W<8&&G.wall(i+1)?`<rect x="${x+86}" y="${y}" width="14" height="100" fill="#2a1530" opacity=".16"/>`:'');
+}
+function wallArt(i,{floor:F,wall:L,rib}){
+  const x=X(i),y=Y(i),face=i>=W*6||!G.wall(i+W);// 下面不是牆，才看得到側面
+  return `<rect x="${x}" y="${y}" width="100" height="100" fill="${L[0]}"/><rect x="${x}" y="${y}" width="100" height="7" fill="${L[1]}"/>`
+    +(face?`<rect x="${x}" y="${y+68}" width="100" height="32" fill="${L[2]}"/><path transform="translate(${x} ${y})" d="${rib}" stroke="${L[3]}" stroke-width="3"/>`:'');
+}
+// 餐桌：先補地板，再放桌布。擺設放在桌上
+const tableArt=(i,{floor:F},x=X(i),y=Y(i))=>tile(i,F)+`<path d="M${x+8} ${y+90}h84v8h-84z" fill="#2a1530" opacity=".28"/><rect x="${x+4}" y="${y+4}" width="92" height="66" rx="12" fill="#fff6e2"/>`
+  +`<path d="M${x+4} ${y+58}h92v26l-11.5 9-11.5-9-11.5 9-11.5-9-11.5 9-11.5-9-11.5 9-11.5-9z" fill="#c9213a"/><path d="M${x+4} ${y+58}h92v7h-92z" fill="#e8dcc0"/>`;
+const postArt=(i,{floor:F,wall:L},x=X(i),y=Y(i))=>tile(i,F)+`<ellipse cx="${x+50}" cy="${y+86}" rx="46" ry="12" fill="#2a1530" opacity=".28"/><path d="M${x+12} ${y+18}h76v66q-38 20-76 0z" fill="${L[2]}"/>`
+  +`<path d="M${x+12} ${y+18}h22v74q-14-3-22-8z" fill="#2a1530" opacity=".25"/><path d="M${x+12} ${y+58}q38 20 76 0v18q-38 20-76 0z" fill="${L[3]}"/>`
+  +`<ellipse cx="${x+50}" cy="${y+18}" rx="38" ry="14" fill="${L[0]}"/><ellipse cx="${x+50}" cy="${y+15}" rx="38" ry="14" fill="${L[1]}"/>`;
+const doorArt=i=>`<g transform="translate(${X(i)+50} ${Y(i)+50}) rotate(${G.door(i)*90})"><path d="M-50-50h11V50h-11zM39-50h11V50H39z" fill="#17614f"/><path d="M0-36L30-4H13v34h-26V-4h-17z" fill="#1f8a70" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>`;
+const EXITART='<path d="M800 0h100v100H800z" fill="#ffd98a"/><path d="M806-22h88V6h-88z" fill="#ffd98a"/><path d="M800 20h100M800 82h100" stroke="#e8a94a" stroke-width="4"/><text x="850" y="63" font-size="36" text-anchor="middle" fill="#7a3b1c">出口</text><path d="M790-44h16V8h-16zM894-44h6V8h-6z" fill="#7b4f7c"/>';
+const BUSART='<g id="bus"><use href="#art-bus" x="552" y="-142" width="338" height="136"/><g id="seats"></g><rect x="560" y="-168" width="236" height="42" rx="8" fill="#2a1530"/><text x="678" y="-136" font-size="34" text-anchor="middle" fill="#ffd12e">末班車 18:00</text></g>';
 function scene(){
-stopAll();const {floor:F,wall:L,rib,table,post,sky='skyline'}=CHAPTERS[part(level)],alone=i=>(table||post)&&!G.PCS.includes(i)&&[0,1,2,3].every(d=>{const v=G.side(i,d);return v<0||!G.wall(v)});
-let b='<use href="#art-'+sky+'" y="-170" width="900" height="170"/><path d="M0-22h900V0H0z" fill="#43264a"/>';
-b+=`<rect width="900" height="710" fill="#2a1530"/>`;
-for(let i=0;i<W*H;i++){const x=X(i),y=Y(i),r=i/W|0,c=i%W;
-  if(!G.wall(i)){b+=`<rect x="${x}" y="${y}" width="100" height="100" fill="${F[(r+c)%2?0:1]}"/><path d="M${x+4} ${y+97}h92" stroke="${F[2]}" stroke-width="3"/>`;if(r===0||G.wall(i-W))b+=`<rect x="${x}" y="${y}" width="100" height="16" fill="#2a1530" opacity=".28"/>`;if(c<8&&G.wall(i+1))b+=`<rect x="${x+86}" y="${y}" width="14" height="100" fill="#2a1530" opacity=".16"/>`}
+  stopAll();
+  const chapter=CHAPTERS[part(level)],{sky='skyline',table,post}=chapter,lone=table?tableArt:post?postArt:null,cells=[...Array(W*H).keys()],doors=cells.filter(i=>G.door(i)>=0);
+  // 四面都不是牆的那一格，餐廳畫成餐桌，停車場畫成柱子
+  const alone=i=>lone&&!G.PCS.includes(i)&&[0,1,2,3].every(d=>{const v=G.side(i,d);return v<0||!G.wall(v)});
+  const prop=i=>{const name=info.props[(i/W|0)+','+i%W];return name?`<use href="#art-prop-${name}" x="${X(i)+12}" y="${Y(i)-8}" width="76" height="76"/>`:''};
+  $('doors').innerHTML=doors.map(doorArt).join('');
+  $('back').innerHTML=`<use href="#art-${sky}" y="-170" width="900" height="170"/><path d="M0-22h900V0H0z" fill="#43264a"/><rect width="900" height="710" fill="#2a1530"/>`
+    +cells.filter(i=>!G.wall(i)).map(i=>floorArt(i,chapter)).join('')
+    +cells.filter(G.wall).map(i=>(alone(i)?lone:wallArt)(i,chapter)+prop(i)).join('')
+    +doors.map(i=>`<rect x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="#a9d8b8"/>`).join('')
+    +EXITART+BUSART+'<rect y="0" width="900" height="710" fill="url(#glow)"/>';
+  $('units').innerHTML=units().map(([id,{art,pace,box:[x,y,w]}])=>`<g class="u" id="${id}" style="--t:${pace-10}ms"><g><use href="#art-${art}" x="${x}" y="${y}" width="${w}" height="${w}"/></g></g>`).join('');
+  foes.forEach((_,k)=>$('h'+k).insertAdjacentHTML('beforeend',`<g class="wow" id="wow${k}" transform="translate(50 -4)"></g>`));
+  $('hits').innerHTML=cells.filter(i=>!G.wall(i)||G.PCS.includes(i)).map(i=>`<rect data-c="${i}" x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="transparent"/>`).join('');
+  films();
 }
-for(let i=0;i<W*H;i++)if(G.wall(i)){const x=X(i),y=Y(i),r=i/W|0,c=i%W,below=r<6&&G.wall(i+W);
-  // 餐桌：先補地板，再放桌布。擺設放在桌上
-  if(post&&alone(i))b+=`<rect x="${x}" y="${y}" width="100" height="100" fill="${F[(r+c)%2?0:1]}"/><ellipse cx="${x+50}" cy="${y+86}" rx="46" ry="12" fill="#2a1530" opacity=".28"/><path d="M${x+12} ${y+18}h76v66q-38 20-76 0z" fill="${L[2]}"/><path d="M${x+12} ${y+18}h22v74q-14-3-22-8z" fill="#2a1530" opacity=".25"/><path d="M${x+12} ${y+58}q38 20 76 0v18q-38 20-76 0z" fill="${L[3]}"/><ellipse cx="${x+50}" cy="${y+18}" rx="38" ry="14" fill="${L[0]}"/><ellipse cx="${x+50}" cy="${y+15}" rx="38" ry="14" fill="${L[1]}"/>`;
-  else if(alone(i))b+=`<rect x="${x}" y="${y}" width="100" height="100" fill="${F[(r+c)%2?0:1]}"/><path d="M${x+8} ${y+90}h84v8h-84z" fill="#2a1530" opacity=".28"/><rect x="${x+4}" y="${y+4}" width="92" height="66" rx="12" fill="#fff6e2"/><path d="M${x+4} ${y+58}h92v26l-11.5 9-11.5-9-11.5 9-11.5-9-11.5 9-11.5-9-11.5 9-11.5-9z" fill="#c9213a"/><path d="M${x+4} ${y+58}h92v7h-92z" fill="#e8dcc0"/>`;
-  else b+=`<rect x="${x}" y="${y}" width="100" height="100" fill="${L[0]}"/><rect x="${x}" y="${y}" width="100" height="7" fill="${L[1]}"/>`;
-  if(!below&&!alone(i))b+=`<rect x="${x}" y="${y+68}" width="100" height="32" fill="${L[2]}"/><path transform="translate(${x} ${y})" d="${rib}" stroke="${L[3]}" stroke-width="3"/>`;
-  const p=info.props[r+','+c];if(p)b+=`<use href="#art-prop-${p}" x="${x+12}" y="${y-8}" width="76" height="76"/>`}
-const doors=[...Array(W*H).keys()].filter(i=>G.door(i)>=0);
-for(const i of doors)b+=`<rect x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="#a9d8b8"/>`;
-$('doors').innerHTML=doors.map(i=>`<g transform="translate(${X(i)+50} ${Y(i)+50}) rotate(${G.door(i)*90})"><path d="M-50-50h11V50h-11zM39-50h11V50H39z" fill="#17614f"/><path d="M0-36L30-4H13v34h-26V-4h-17z" fill="#1f8a70" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>`).join('');
-b+=`<path d="M800 0h100v100H800z" fill="#ffd98a"/><path d="M806-22h88V6h-88z" fill="#ffd98a"/><path d="M800 20h100M800 82h100" stroke="#e8a94a" stroke-width="4"/><text x="850" y="63" font-size="36" text-anchor="middle" fill="#7a3b1c">出口</text><path d="M790-44h16V8h-16zM894-44h6V8h-6z" fill="#7b4f7c"/>`;
-b+=`<g id="bus"><use href="#art-bus" x="552" y="-142" width="338" height="136"/><g id="seats"></g><rect x="560" y="-168" width="236" height="42" rx="8" fill="#2a1530"/><text x="678" y="-136" font-size="34" text-anchor="middle" fill="#ffd12e">末班車 18:00</text></g>`;
-b+='<rect y="0" width="900" height="710" fill="url(#glow)"/>';
-$('back').innerHTML=b;
-$('units').innerHTML=units().map(([id,art,x,y,w,ms])=>`<g class="u" id="${id}" style="--t:${ms-10}ms"><g><use href="#art-${art}" x="${x}" y="${y}" width="${w}" height="${w}"/></g></g>`).join('');foes.forEach((_,k)=>$('h'+k).insertAdjacentHTML('beforeend',`<g class="wow" id="wow${k}" transform="translate(50 -4)"></g>`));
-let h='';for(let i=0;i<W*H;i++)if(!G.wall(i)||G.PCS.includes(i))h+=`<rect data-c="${i}" x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="transparent"/>`;
-$('hits').innerHTML=h;
-films();
-}
-const crew=()=>$('crew').innerHTML=NAME.map((n,i)=>`<button id="w${i}" data-i="${i}"><span class="pic"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span class="dots" id="d${i}"></span></span><span class="txt"><span>${n}</span><small id="n${i}"></small></span></button>`).join('');
+const crew=()=>$('crew').innerHTML=staff.map((x,i)=>`<button id="w${i}" data-i="${i}"><span class="pic"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${x.art}"/></svg><span class="dots" id="d${i}"></span></span><span class="txt"><span>${x.name}</span><small id="n${i}"></small></span></button>`).join('');
 
 // ---- 畫面 ----
 const put=(id,c,show=true,dx=0)=>{const e=$(id);e.style.display=show?'':'none';if(show)e.style.transform=`translate(${X(c)+dx}px,${Y(c)}px)`};
@@ -827,147 +920,278 @@ function spread(){
   for(const l of Object.values(at))l.forEach((id,n)=>dx[id]=(n-(l.length-1)/2)*[0,0,44,34,26][l.length]);
   return dx;
 }
+// 一格裡的方框，pad 是離邊多遠；箭頭和記號放在 x、y，轉 turn 度
+const frame=(c,pad,rx,style)=>`<rect x="${X(c)+pad}" y="${Y(c)+pad}" width="${100-pad*2}" height="${100-pad*2}" rx="${rx}" ${style}/>`;
+const pin=(x,y,turn,art)=>`<g transform="translate(${x} ${y}) rotate(${turn})">${art}</g>`;
+const HERE='fill="#ffd12e" stroke="#fff" stroke-width="5"',GHOST='fill="#8fb8f5" stroke="#fff" stroke-width="5"';// 走得到的格子，和要穿牆才到得了的格子
+// 棋盤上某一格 4 步內的格子，聞得到便當或看得到寶箱的範圍
+const around=(from,mark)=>{let m='';for(let i=0;i<W*H;i++)if(!G.wall(i)&&i!==from&&i!==EXIT&&G.D[i][from]<=G.SEE)m+=mark(i);return m};
+
+// 整個畫面重畫。ink 是這次要畫的記號：low 畫在人的腳下，top 蓋在人上面
 function draw(){
-  put('uc',s.c,s.c>=0);put('uo',s.o,s.o>=0);const dx=spread();s.p.forEach((p,k)=>put('h'+k,p,true,dx['h'+k]));
-  s.e.forEach((c,i)=>put('u'+i,c,c!==OUT,dx['u'+i]));
-  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('u1',s.nap?'cleaner-sleep':SYM[1]);look('u2','imp');const cash=!G.SPLIT&&s.why[0]==='cash';foes.forEach(([id,art])=>look(id,cash?'heroes-count':art));
-  if(cash&&!s.over)play('h0','heroes-count',320,true);else if(playing.h0?.name==='heroes-count')stop('h0');
-  // 打王的時候，兩邊都一直動
-  if(G.fighting(s)&&!s.over){play('uc','boss-fight',260,true);play('h0','heroes-fight',260,true)}else for(const u of ['uc','h0'])if(/fight/.test(playing[u]?.name))stop(u);
-  $('seats').innerHTML=[0,1,2].filter(i=>s.e[i]===OUT).map((i,k)=>`<use href="#art-${SYM[i]}" x="${SEAT[k]}" y="-134" width="52" height="52"/>`).join('');
-  let m='',t='';
-  // 電腦：還沒用過的畫框，選到的人按得到就變黃，響的時候有波紋
-  const near=s.over||busy||sel<0?new Map():G.CALLS?sel===1?G.calls(s):new Map():G.presses(s,sel),pc=(i,w)=>`<use href="#art-prop-monitor" x="${X(i)+50-w/2}" y="${Y(i)+34-w/2}" width="${w}" height="${w}"/>`;
-  for(const i of G.PCS){
-    if(G.CALLS?!(s.used>>G.PCS.indexOf(i)&1):!s.rung)m+=`<rect x="${X(i)+5}" y="${Y(i)-3}" width="90" height="74" rx="12" fill="${near.has(i)?'#ffd12e':'#2a1530'}" stroke="#fff" stroke-width="5"${near.has(i)?'':' stroke-dasharray="11 8" fill-opacity=".35"'}/>`+pc(i,76);
-    if(s.ring===i)m+=`<g class="ring">${[42,58,74].map(q=>`<circle cx="${X(i)+50}" cy="${Y(i)+34}" r="${q}"/>`).join('')}</g>`+pc(i,84);
-  }
-  // 地上的文件或便當。冒險者撿的時候文件還散在他們腳邊；便當已經拿在手上吃，就不畫了
-  const mess=s.mess>=0?s.mess:s.p[s.why.indexOf('pick')]??-1,litter=mess<0?'':`<g transform="translate(${X(mess)} ${Y(mess)})"><use href="#art-${G.COOK?'bento':'papers-floor'}" width="100" height="100"${tossed?' class="toss"':''}/></g>`;
-  if(s.over||busy)m+=litter;else{
-    if(s.c>=0&&!G.fighting(s))for(let i=0;i<W*H;i++)if(!G.wall(i)&&i!==s.c&&i!==EXIT&&G.D[i][s.c]<=G.SEE)m+=`<path d="M${X(i)+50} ${Y(i)+41}l9 9-9 9-9-9z" fill="#c98a12"/>`;
-    // 便當的香味飄多遠：放下去以後，或正要放的時候，用熱氣標出冒險者聞得到的格子
-    const smell=!G.COOK?-1:s.mess>=0?s.mess:sel===1&&armed&&G.drops(s,1)?s.e[1]:-1;if(smell>=0)for(let i=0;i<W*H;i++)if(!G.wall(i)&&i!==smell&&i!==EXIT&&G.D[i][smell]<=G.SEE)m+=`<path transform="translate(${X(i)+50} ${Y(i)+52})" d="M-9 14q-9-8 0-16t0-16M9 14q-9-8 0-16t0-16" fill="none" stroke="#17735a" stroke-width="6" stroke-linecap="round"/>`;
-    if(sel>=0){const c=s.e[sel];if(c!==OUT){m+=`<rect x="${X(c)+5}" y="${Y(c)+5}" width="90" height="90" rx="14" fill="#fff" opacity=".75"/>`;
-      let pale=false;for(const [v,path] of G.reach(s,sel)){const w=wisp(sel,path);m+=`<rect x="${X(v)+7}" y="${Y(v)+7}" width="86" height="86" rx="12" fill="${w?'#8fb8f5':'#ffd12e'}" stroke="#fff" stroke-width="5"/>`;if(w){t+=w;pale=true}}
-      const d=G.pushDir(s,sel);if(d>=0){const v=G.go(s.c,d),z=G.roll(s,d);m+=`<rect x="${X(s.c)+4}" y="${Y(s.c)+4}" width="92" height="92" rx="12" fill="#ffd12e" stroke="#fff" stroke-width="5"/>`;
-        // 魔王會滑到哪裡，先用淡淡的樣子畫出來
-        if(G.BOSS)m+=`<path d="M${X(s.c)+50} ${Y(s.c)+50}L${X(z)+50} ${Y(z)+50}" stroke="#fff" stroke-width="30" stroke-linecap="round" opacity=".6"/><use href="#art-boss" x="${X(z)-6}" y="${Y(z)-18}" width="112" height="112" opacity=".5"/>`;t+=`<g transform="translate(${(G.BOSS?X(v):(X(s.c)+X(v))/2)+50} ${(G.BOSS?Y(v):(Y(s.c)+Y(v))/2)+50}) rotate(${d*90})"><path d="M0-26L22 2H9v20H-9V2h-13z" fill="#fff" stroke="#2e1833" stroke-width="5" stroke-linejoin="round"/></g>`}
-      if(pale)t+=tag(c,0,'能穿牆',false);
-      if(sel===1&&G.drops(s,1))t+=tag(c,0,armed?'再點一次':G.COOK?'放便當':'撒文件',false,armed)}}
-    m+=litter;const r=G.heroes(s);
-    r.each.forEach((x,k)=>{if(!x.path.length)return;let a=s.p[k],p=`M${X(a)+50} ${Y(a)+50}`;for(const c of x.path)p+=`L${X(c)+50} ${Y(c)+50}`;const z=x.path[x.path.length-1],y=x.path.length>1?x.path[x.path.length-2]:a,g=Math.atan2(Y(z)-Y(y),X(z)-X(y))*180/Math.PI;
-      m+=`<path d="${p}" fill="none" stroke="#c9213a" stroke-width="13" stroke-linecap="round" stroke-dasharray="4 24"/>`;t+=`<g transform="translate(${X(z)+50} ${Y(z)+50}) rotate(${g})"><path d="M-14-20L18 0-14 20z" fill="#c9213a" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>`;
-      if(x.caught>=0)t+=`<rect x="${X(z)+4}" y="${Y(z)+4}" width="92" height="92" rx="16" fill="none" stroke="#c9213a" stroke-width="9"/>`});
-    // 分頭行動時，每個人頭上的泡泡畫著他要去找誰
-    if(G.SPLIT)r.each.forEach((x,k)=>{if(x.rest||x.aim===null)return;const c=s.p[k],l=c%W===W-1||dx['h'+k]<0&&c%W?-1:1,bx=X(c)+50+dx['h'+k]+l*40,by=Y(c)-8,art={chest:'chest',boss:'boss',meet:'prop-monitor',food:'bento'}[x.aim]??SYM[x.aim];
-      t+=`<g transform="translate(${bx} ${by})"><circle cx="${-l*20}" cy="27" r="6" fill="#fff" stroke="#2e1833" stroke-width="3"/><circle r="27" fill="#fff" stroke="#2e1833" stroke-width="4"/><use href="#art-${art}" x="-23" y="${x.aim==='meet'?-19:-24}" width="46" height="46"/></g>`});
-    if(s.e[0]!==OUT&&G.statue(s))t+=tag(s.e[0],dx.u0,'雕像',true);
-    if(s.nap)t+=tag(s.e[1],0,'睡著了',true);
-    s.p.forEach((p,k)=>{if(s.rest[k])t+=tag(p,dx['h'+k],{meet:'開會中',pick:'撿文件',cash:'數錢中',boss:'打王中',eat:'吃飯中'}[s.why[k]],false);
-      // 打架的星星放在兩邊中間，不蓋住臉：上下站就往旁邊放，左右站就往上放
-      if(s.rest[k]&&s.why[k]==='boss')t+=`<g transform="translate(${(X(p)+X(s.c))/2+50+(X(p)===X(s.c)?p%W===W-1?-46:46:0)} ${(Y(p)+Y(s.c))/2+(X(p)===X(s.c)?50:6)}) scale(.8)"><path class="pow" d="M0-34l8 17 18-9-6 19 18 7-18 7 6 19-18-9-8 17-8-17-18 9 6-19-18-7 18-7-6-19 18 9z" fill="#ffd12e" stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/></g>`});
-  }
-  $('marks').innerHTML=m;$('top').innerHTML=t;
-  $('time').textContent=s.over&&s.over.type==='late'?'18:00':clock(s.t);
-  // 小公車每回合往站牌開一格，前面還有幾個點就是還剩幾回合
-  const rest=s.over&&s.over.type==='late'?0:G.LAST-s.t+1,at=G.LAST-rest;
-  $('left').textContent=s.over?'':rest===1?'最後一回合':`還剩 ${rest} 回合`;$('hud').setAttribute('class',rest<4?'hurry':'');
-  $('mini').style.transform=`translateX(${at*ROAD/G.LAST}px)`;$('gone').style.transform=`scaleX(${at/G.LAST})`;
-  $('road').querySelectorAll('circle').forEach((e,i)=>e.setAttribute('class',i<at?'used':''));
-  for(let i=0;i<3;i++){const out=s.e[i]===OUT;$('w'+i).setAttribute('aria-pressed',sel===i);$('w'+i).disabled=out;const need=G.need(s,i),room=G.left(s)-need;$('n'+i).innerHTML=out?'上車了':room<0?'趕不上':`<i>最快</i>再 ${need} 回合`;$('n'+i).className=out||s.over||room>0?'':room?'late':'tight';$('d'+i).innerHTML=out?'':Array.from({length:G.SPEED[i]},(_,k)=>`<b class="${k<s.m[i]&&!(i===1&&s.nap)?'':'off'}"></b>`).join('')}
-  $('undo').disabled=!past.length||busy||demo;$('end').disabled=busy||demo||!!s.over;$('hint').textContent=hinted<info.hint.length?`提示 ${hinted}/${info.hint.length}`:'看示範';$('hint').disabled=busy||demo;
+  const dx=spread(),ink={low:'',top:''};
+  drawUnits(dx);drawPCs(ink);
+  if(s.over||busy)drawLitter(ink);
+  else{drawRange(ink);if(sel>=0&&s.e[sel]!==OUT)drawChoices(ink);drawLitter(ink);drawPlans(ink,dx);drawTags(ink,dx)}
+  $('marks').innerHTML=ink.low;$('top').innerHTML=ink.top;
+  drawClock();drawCrew();drawButtons();
   document.querySelectorAll('#hits rect').forEach(e=>e.classList.toggle('tap',!busy&&!demo&&canTap(+e.dataset.c)));
   forecast();
 }
+// 每個人站在哪裡、用哪張圖
+function drawUnits(dx){
+  put('uc',s.c,s.c>=0);put('uo',s.o,s.o>=0);
+  s.p.forEach((p,k)=>put('h'+k,p,true,dx['h'+k]));s.e.forEach((c,i)=>put('u'+i,c,c!==OUT,dx['u'+i]));
+  const cash=!G.SPLIT&&s.why[0]==='cash';
+  look('u0',G.statue(s)?'golem-statue':'golem-walk');look('u1',s.nap?'cleaner-sleep':staff[1].art);look('u2',staff[2].art);foes.forEach((x,k)=>look('h'+k,cash?'heroes-count':x.art));
+  if(cash&&!s.over)play('h0','heroes-count',320,true);else if(playing.h0?.name==='heroes-count')stop('h0');
+  // 打王的時候，兩邊都一直動
+  if(G.fighting(s)&&!s.over){play('uc','boss-fight',260,true);play('h0','heroes-fight',260,true)}else for(const u of ['uc','h0'])if(/fight/.test(playing[u]?.name))stop(u);
+  // 上車的人坐在車窗裡
+  $('seats').innerHTML=[0,1,2].filter(i=>s.e[i]===OUT).map((i,k)=>`<use href="#art-${staff[i].art}" x="${SEAT[k]}" y="-134" width="52" height="52"/>`).join('');
+}
+// 電腦：還沒用過的畫框，選到的人按得到就變黃，響的時候有波紋
+function drawPCs(ink){
+  const near=s.over||busy||sel<0?new Map():!G.CALLS?G.presses(s,sel):sel===1?G.calls(s):new Map();
+  const screen=(i,w)=>`<use href="#art-prop-monitor" x="${X(i)+50-w/2}" y="${Y(i)+34-w/2}" width="${w}" height="${w}"/>`;
+  G.PCS.forEach((i,k)=>{
+    const fresh=G.CALLS?!(s.used>>k&1):!s.rung,hot=near.has(i);
+    if(fresh)ink.low+=`<rect x="${X(i)+5}" y="${Y(i)-3}" width="90" height="74" rx="12" fill="${hot?'#ffd12e':'#2a1530'}" stroke="#fff" stroke-width="5"${hot?'':' stroke-dasharray="11 8" fill-opacity=".35"'}/>`+screen(i,76);
+    if(s.ring===i)ink.low+=`<g class="ring">${[42,58,74].map(r=>`<circle cx="${X(i)+50}" cy="${Y(i)+34}" r="${r}"/>`).join('')}</g>`+screen(i,84);
+  });
+}
+// 地上的文件或便當。冒險者撿的時候文件還散在他們腳邊；便當已經拿在手上吃，就不畫了
+function drawLitter(ink){
+  const c=s.mess>=0?s.mess:s.p[s.why.indexOf('pick')]??-1;
+  if(c>=0)ink.low+=`<g transform="translate(${X(c)} ${Y(c)})"><use href="#art-${cargo().art}" width="100" height="100"${tossed?' class="toss"':''}/></g>`;
+}
+// 冒險者看得到寶箱或魔王的範圍畫小菱形。便當放下去以後，或正要放的時候，用熱氣標出聞得到的格子
+function drawRange(ink){
+  if(s.c>=0&&!G.fighting(s))ink.low+=around(s.c,i=>`<path d="M${X(i)+50} ${Y(i)+41}l9 9-9 9-9-9z" fill="#c98a12"/>`);
+  const smell=!cargo()?.smell?-1:s.mess>=0?s.mess:sel===1&&armed&&G.drops(s,1)?s.e[1]:-1;
+  if(smell>=0)ink.low+=around(smell,i=>`<path transform="translate(${X(i)+50} ${Y(i)+52})" d="M-9 14q-9-8 0-16t0-16M9 14q-9-8 0-16t0-16" fill="none" stroke="#17735a" stroke-width="6" stroke-linecap="round"/>`);
+}
+// 選到的人：他站的格子、走得到的格子、推得動的方向、能不能放東西
+function drawChoices(ink){
+  const c=s.e[sel];let pale=false;
+  ink.low+=frame(c,5,14,'fill="#fff" opacity=".75"');
+  for(const [v,path] of G.reach(s,sel)){const w=wisp(sel,path);ink.low+=frame(v,7,12,w?GHOST:HERE);if(w){ink.top+=w;pale=true}}
+  const d=G.pushDir(s,sel);
+  if(d>=0){
+    const to=G.go(s.c,d),end=G.roll(s,d),mid=xy=>G.BOSS?xy(to):(xy(s.c)+xy(to))/2;
+    ink.low+=frame(s.c,4,12,HERE);
+    // 魔王會滑到哪裡，先用淡淡的樣子畫出來
+    if(G.BOSS)ink.low+=`<path d="M${X(s.c)+50} ${Y(s.c)+50}L${X(end)+50} ${Y(end)+50}" stroke="#fff" stroke-width="30" stroke-linecap="round" opacity=".6"/><use href="#art-boss" x="${X(end)-6}" y="${Y(end)-18}" width="112" height="112" opacity=".5"/>`;
+    ink.top+=pin(mid(X)+50,mid(Y)+50,d*90,'<path d="M0-26L22 2H9v20H-9V2h-13z" fill="#fff" stroke="#2e1833" stroke-width="5" stroke-linejoin="round"/>');
+  }
+  if(pale)ink.top+=tag(c,0,'能穿牆',false);
+  if(sel===1&&G.drops(s,1))ink.top+=tag(c,0,armed?'再點一次':cargo().tag,false,armed);
+}
+// 冒險者下一步會怎麼走：紅色虛線和箭頭，會抓到人就加紅框。分頭行動時，每個人頭上的泡泡畫著他要去找誰
+function drawPlans(ink,dx){
+  const plans=G.heroes(s).each;
+  plans.forEach((x,k)=>{
+    if(!x.path.length)return;
+    const way=[s.p[k],...x.path],end=way.at(-1),from=way.at(-2),turn=Math.atan2(Y(end)-Y(from),X(end)-X(from))*180/Math.PI;
+    ink.low+=`<path d="${way.map((c,n)=>`${n?'L':'M'}${X(c)+50} ${Y(c)+50}`).join('')}" fill="none" stroke="#c9213a" stroke-width="13" stroke-linecap="round" stroke-dasharray="4 24"/>`;
+    ink.top+=pin(X(end)+50,Y(end)+50,turn,'<path d="M-14-20L18 0-14 20z" fill="#c9213a" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>');
+    if(x.caught>=0)ink.top+=frame(end,4,16,'fill="none" stroke="#c9213a" stroke-width="9"');
+  });
+  if(G.SPLIT)plans.forEach((x,k)=>{
+    if(x.rest||x.aim===null)return;
+    const c=s.p[k],off=dx['h'+k],side=c%W===W-1||off<0&&c%W?-1:1,art=(AIMS[x.aim]??staff[x.aim]).art;
+    ink.top+=`<g transform="translate(${X(c)+50+off+side*40} ${Y(c)-8})"><circle cx="${-side*20}" cy="27" r="6" fill="#fff" stroke="#2e1833" stroke-width="3"/><circle r="27" fill="#fff" stroke="#2e1833" stroke-width="4"/><use href="#art-${art}" x="-23" y="${x.aim==='meet'?-19:-24}" width="46" height="46"/></g>`;
+  });
+}
+const STAR='<path class="pow" d="M0-34l8 17 18-9-6 19 18 7-18 7 6 19-18-9-8 17-8-17-18 9 6-19-18-7 18-7-6-19 18 9z" fill="#ffd12e" stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/>';
+// 誰正在裝雕像、睡覺、停下來做什麼
+function drawTags(ink,dx){
+  if(s.e[0]!==OUT&&G.statue(s))ink.top+=tag(s.e[0],dx.u0,'雕像',true);
+  if(s.nap)ink.top+=tag(s.e[1],0,'睡著了',true);
+  s.p.forEach((p,k)=>{
+    if(!s.rest[k])return;
+    ink.top+=tag(p,dx['h'+k],STOPS[s.why[k]].tag,false);
+    if(s.why[k]!=='boss')return;
+    // 打架的星星放在兩邊中間，不蓋住臉：上下站就往旁邊放，左右站就往上放
+    const above=X(p)===X(s.c),x=(X(p)+X(s.c))/2+50+(above?p%W===W-1?-46:46:0),y=(Y(p)+Y(s.c))/2+(above?50:6);
+    ink.top+=`<g transform="translate(${x} ${y}) scale(.8)">${STAR}</g>`;
+  });
+}
+// 時鐘，和每回合往站牌開一格的小公車。前面還有幾個點就是還剩幾回合
+function drawClock(){
+  const late=s.over?.type==='late',rest=late?0:G.LAST-s.t+1,at=G.LAST-rest;
+  $('time').textContent=late?'18:00':clock(s.t);
+  $('left').textContent=s.over?'':rest===1?'最後一回合':`還剩 ${rest} 回合`;$('hud').setAttribute('class',rest<4?'hurry':'');
+  $('mini').style.transform=`translateX(${at*ROAD/G.LAST}px)`;$('gone').style.transform=`scaleX(${at/G.LAST})`;
+  $('road').querySelectorAll('circle').forEach((e,i)=>e.setAttribute('class',i<at?'used':''));
+}
+// 三位員工的按鈕：最快再幾回合、這回合還有幾步
+function drawCrew(){
+  for(let i=0;i<3;i++){
+    const out=s.e[i]===OUT,need=G.need(s,i),room=G.left(s)-need,steps=i===1&&s.nap?0:s.m[i];
+    $('w'+i).setAttribute('aria-pressed',sel===i);$('w'+i).disabled=out;
+    $('n'+i).innerHTML=out?'上車了':room<0?'趕不上':`<i>最快</i>再 ${need} 回合`;$('n'+i).className=out||s.over||room>0?'':room?'late':'tight';
+    $('d'+i).innerHTML=out?'':Array.from({length:G.SPEED[i]},(_,k)=>`<b class="${k<steps?'':'off'}"></b>`).join('');
+  }
+}
+function drawButtons(){
+  $('undo').disabled=!past.length||busy||demo;$('end').disabled=busy||demo||!!s.over;
+  $('hint').textContent=hinted<info.hint.length?`提示 ${hinted}/${info.hint.length}`:'看示範';$('hint').disabled=busy||demo;
+}
 // 這條路有沒有穿牆。有的話，回傳畫在牆上的箭頭，看得出來是從哪裡穿過去；沒有就回傳空字串
-function wisp(i,path){let c=s.e[i];for(const d of path){const v=G.pass(i,c,d);if(v>=0){c=v;continue}const w=G.side(c,d);return`<g transform="translate(${X(w)+50} ${Y(w)+50}) rotate(${d*90})"><path d="M0-34L20-10H8v44H-8v-44h-12z" fill="#e6efff" stroke="#2b3f7a" stroke-width="5" stroke-linejoin="round"/></g>`}return''}
+function wisp(i,path){
+  let c=s.e[i];
+  for(const d of path){
+    const v=G.pass(i,c,d);if(v>=0){c=v;continue}
+    const w=G.side(c,d);return pin(X(w)+50,Y(w)+50,d*90,'<path d="M0-34L20-10H8v44H-8v-44h-12z" fill="#e6efff" stroke="#2b3f7a" stroke-width="5" stroke-linejoin="round"/>');
+  }
+  return '';
+}
 const canTap=c=>s.e.includes(c)||(sel>=0&&(G.reach(s,sel).has(c)||(c===s.c&&G.pushDir(s,sel)>=0)||G.presses(s,sel).has(c)))||G.calls(s).has(c);
 // 冒險者換目標時，頭上跳出驚嘆號。eye 是每一位上次盯著誰；裡面的 null 是沒有目標，整個是 undefined 表示剛退回來，這次不跳
 let eye=[];
 function wow(k){$('wow'+k).innerHTML='<g><path d="M-11-66h22l-5 42H-6z"/><circle cy="-9" r="10"/></g>'}
 function forecast(){
-  const box=$('end'),r=s.over||busy?null:G.heroes(s),x=r?.each[0];
-  if(r)eye=r.each.map((y,k)=>{const now=y.rest?null:y.aim;if(eye===undefined)$('wow'+k).innerHTML='';else if(now!==null&&now!==eye[k])wow(k);return now});
-  box.className=r&&r.caught>=0?'warn':'';
-  $('next').textContent=!r?'':r.caught>=0?`${NAME[r.caught]}會被抓到！`:G.SPLIT?'冒險者：各走一格':x.rest?s.why[0]==='boss'?`冒險者在打王，還要 ${s.rest[0]} 回合`:s.why[0]==='eat'?`冒險者在吃飯，還要 ${s.rest[0]} 回合`:`冒險者在${{meet:'開會',pick:'撿文件',cash:'數錢'}[s.why[0]]}，不會動`:x.aim===null?'冒險者找不到人，不會動':'冒險者：'+(x.aim==='meet'?'去開會':x.opened?'打開寶箱':x.slip?'停下來撿文件':x.ate?'坐下來吃便當':x.fight?'開始打王':x.aim==='boss'?'走向魔王':x.aim==='chest'?'走向寶箱':x.aim==='food'?'走向便當':'追'+NAME[x.aim]);
+  const r=s.over||busy?null:G.heroes(s);
+  if(r)eye=r.each.map((x,k)=>{const now=x.rest?null:x.aim;if(eye===undefined)$('wow'+k).innerHTML='';else if(now!==null&&now!==eye[k])wow(k);return now});
+  $('end').className=r&&r.caught>=0?'warn':'';$('next').textContent=r?guess(r):'';
+}
+// 「結束回合」上面那行：冒險者接下來要做什麼
+function guess({caught,each:[x]}){
+  if(caught>=0)return `${staff[caught].name}會被抓到！`;
+  if(G.SPLIT)return '冒險者：各走一格';
+  if(x.rest)return '冒險者'+STOPS[s.why[0]].wait(s.rest[0]);
+  if(x.aim===null)return '冒險者找不到人，不會動';
+  const happen=x.aim!=='meet'&&Object.keys(EVENTS).find(k=>x[k]);// 趕著去開會的時候，只說要去開會
+  return '冒險者：'+(happen?EVENTS[happen].next:AIMS[x.aim]?.next??'追'+staff[x.aim].name);
 }
 const say=t=>{$('line').textContent=t;$('say').className=t.length>36?'long':''};
 // 點兩次哥布林就撒文件，廚師是放便當。armed 是已經點過一次；tossed 是剛撒下去，要播飛散的動作
 let armed=false,tossed=false,poke=-1;// poke 是方向鍵剛剛往哪一面牆推過，再推一次警衛才穿過去
-const pick=i=>{if(s.over||busy||s.e[i]===OUT)return;const again=armed&&i===sel;sel=i;armed=i===1&&G.PAPERS>0&&!G.GHOST;poke=-1;
-  if(armed&&G.drops(s,1))return again?act(1,[G.DROP]):(say(G.COOK?'再點一次廚師，他就把便當放在腳下。冒熱氣的格子都聞得到。':'再點一次哥布林，他就把文件撒在腳下。'),draw());
-  if(i===1&&s.nap)say('清潔員睡得很熟，叫不動。要有同事走到他旁邊。');else say(again?s.bag?`${G.COOK?'放便當':'撒文件'}要用掉一步，這回合沒有步數了。`:G.COOK?'便當只有一個，已經放下去了。':'文件只能撒一次，已經撒完了。':`${NAME[i]}：「${LINES[i][(s.t+past.length)%3]}」`);draw()};
+function pick(i){
+  if(s.over||busy||s.e[i]===OUT)return;
+  const again=armed&&i===sel,{name,lines,asleep}=staff[i],drop=i===1&&cargo();
+  sel=i;armed=!!drop;poke=-1;
+  if(drop&&G.drops(s,1)){if(again)return act(1,[G.DROP]);say(drop.ask)}
+  else if(i===1&&s.nap)say(asleep);
+  else if(again)say(s.bag?`${drop.tag}要用掉一步，這回合沒有步數了。`:drop.none);
+  else say(`${name}：「${lines[(s.t+past.length)%3]}」`);
+  draw();
+}
 const nextSel=()=>{armed=false;const can=i=>s.e[i]!==OUT&&s.m[i]>0&&!(i===1&&s.nap);if(sel>=0&&can(sel))return;const k=[2,1,0].find(can);if(k!==undefined)sel=k;else if(sel>=0&&s.e[sel]===OUT)sel=-1};
 
 // ---- 動作 ----
+// 從局面 a 到 b，員工做了哪些事
+const changes=(a,b)=>({push:b.push>a.push,press:b.rung&&!a.rung,call:b.used!==a.used,drop:b.bag<a.bag&&!G.GHOST,ghost:b.bag<a.bag&&G.GHOST,wake:a.nap&&!b.nap});
+// 第 i 位員工照 dirs 一步一步走。rec 是要不要記下來讓人退一步，看示範時不用
 async function act(i,dirs,rec=true){
-  const id=run;if(rec)past.push(G.copy(s));busy=true;poke=-1;
-  const u='u'+i,ms=PACE(u);
-  for(const d of dirs){const n=G.step(s,i,d),was=s.c;if(!n)break;const thin=i===1&&G.SLIME&&d<4&&G.gated(s.e[1],d),pushed=n.push>s.push,rang=n.rung&&!s.rung||n.used!==s.used,drop=n.bag<s.bag&&!G.GHOST,fade=G.GHOST&&n.bag<s.bag,woke=s.nap&&!n.nap;s=n;turn(u,[0,1,0,-1][d]);if(thin){say('史萊姆：「借過，借過。」從門縫擠了過去。');$(u).firstElementChild.firstElementChild.classList.add('thin')}
+  const id=run,u='u'+i,{pace,...me}=staff[i],body=$(u).firstElementChild.firstElementChild;
+  if(rec)past.push(G.copy(s));
+  busy=true;poke=-1;
+  for(const d of dirs){
+    const old=s,n=G.step(s,i,d);if(!n)break;
+    const did=changes(old,n),thin=i===1&&me.squeeze&&d<4&&G.gated(old.e[1],d);
+    s=n;turn(u,[0,1,0,-1][d]);
+    if(thin){say(me.squeeze);body.classList.add('thin')}
     // 穿牆一步走兩格，多花一點時間，身體變淡
-    if(fade){say('警衛：「不好意思，借個牆。」從牆裡穿了過去。');$(u).firstElementChild.firstElementChild.classList.add('mist');$(u).style.setProperty('--t',ms*2+'ms')}
-    if(rang){stop(u);draw();say(G.CALLS?'總機：「請立刻來開會！」電腦響了，冒險者要過去看看。':`${NAME[i]}按下電腦，另一台響了：「請立刻來開會！」`);await wait(320);if(id!==run)return;break}
-    if(drop){stop(u);tossed=true;draw();tossed=false;say(G.COOK?'廚師：「趁熱吃！」便當的香味飄了出去。':'哥布林：「哎呀，手滑！」文件撒了一地。');await wait(400);if(id!==run)return;break}
+    if(did.ghost){say(me.ghost);body.classList.add('mist');$(u).style.setProperty('--t',pace*2+'ms')}
+    // 按電腦、打電話、放東西都是站著做
+    if(did.press||did.call){stop(u);draw();say(did.call?me.call:`${me.name}按下電腦，另一台響了：「請立刻來開會！」`);await wait(320);if(id!==run)return;break}
+    if(did.drop){stop(u);tossed=true;draw();tossed=false;say(me.drop.said);await wait(400);if(id!==run)return;break}
     // 走兩格剛好是一輪 4 格；石像慢，一格就走一輪。小鬼推寶箱有自己的動作，其他人用走路代替
-    const shove=pushed&&i===2&&film(u,'imp-push');if(shove)play(u,'imp-push',90,false);else play(u,WHO[i]+'-walk',i?ms/2:ms/4,true);
+    const shove=did.push&&i===2&&film(u,'imp-push');
+    if(shove)play(u,'imp-push',90,false);else play(u,me.id+'-walk',i?pace/2:pace/4,true);
     // 椅子滑得越遠，花的時間越久
-    const glide=fade?ms*2:pushed&&G.BOSS?Math.max(ms,SLIDE*G.D[was][s.c]):0;if(glide&&!fade)$('uc').style.setProperty('--t',glide+'ms');
-    draw();if(pushed)say(G.BOSS?'魔王：「欸，誰推我？我報表還沒做完！」椅子一路滑了出去。':`${NAME[i]}推動了寶箱。`);if(woke)say(`${NAME[i]}：「下班了，快起床！」清潔員醒了，馬上能走。`);await wait(Math.max(shove?360:ms,glide));if(id!==run)return}
-  document.querySelector('.thin')?.classList.remove('thin');const fog=document.querySelector('.mist');if(fog){fog.classList.remove('mist');$(u).style.setProperty('--t',ms-10+'ms')}stop(u);busy=false;if(s.e[i]===OUT)say(BYE[i]);
+    const slide=did.push&&G.BOSS?Math.max(pace,SLIDE*G.D[old.c][s.c]):0;if(slide)$('uc').style.setProperty('--t',slide+'ms');
+    draw();
+    if(did.push)say(G.BOSS?'魔王：「欸，誰推我？我報表還沒做完！」椅子一路滑了出去。':`${me.name}推動了寶箱。`);
+    if(did.wake)say(`${me.name}：「下班了，快起床！」清潔員醒了，馬上能走。`);
+    await wait(Math.max(shove?360:pace,slide,did.ghost?pace*2:0));if(id!==run)return;
+  }
+  document.querySelector('.thin')?.classList.remove('thin');
+  if(document.querySelector('.mist')){body.classList.remove('mist');$(u).style.setProperty('--t',pace-10+'ms')}
+  stop(u);busy=false;if(s.e[i]===OUT)say(me.bye);
   if(s.over)return finish();
   nextSel();draw();
 }
-// 一位（或一整隊）冒險者這回合做了什麼：要緊的程度（小的先說）、要說的話。why 是他這回合開始前停下來的原因
-function news(x,why,who,they,k){
-  if(x.met)return[0,`${who}：「開會？怎麼沒有人？」${they}坐下來等。`];
-  if(x.slip)return[1,`${who}：「這些文件是不是很重要？」${they}停下來撿。`];
-  if(x.ate)return[1,`${who}：「有便當！還是熱的！」${they}坐下來吃。`];
-  if(x.opened)return[2,`${who}：「有寶箱！」${they}停下來數錢。`];
-  if(x.fight)return[2,`${who}：「找到大魔王了！」${they}衝上去打王。`];
+// 一位（或一整隊）冒險者這回合做了什麼：要緊的程度（小的先說）、要說的話。why 是他這回合開始前停下來的原因，k 是第幾位
+function news(x,why,k){
+  const who=foes[k].name,they=G.SPLIT?'他':'他們',left=s.rest[k];
+  const happen=Object.keys(EVENTS).find(e=>x[e]);
+  if(happen){const {rank,cry,then}=EVENTS[happen];return[rank,`${who}：「${cry}」${they}${then}`]}
   if(x.done)return[2,'魔王：「好啦，算你們贏。我要下班了。」'];
-  if(x.rest&&why==='boss')return[3,`${who}打得正起勁，還要 ${s.rest[0]} 回合。`];
-  if(x.rest&&why==='eat')return[3,s.rest[k]?`${who}：「這個好吃！」還要再吃 ${s.rest[k]} 回合。`:`${who}吃完便當，又想起正事了。`];
-  if(x.rest)return[3,why==='pick'?`${who}把文件疊好，又想起正事了。`:why==='meet'?`${who}發現會議取消了，又想起正事。`:`${who}數完錢，又想起正事了。`];
-  if(x.aim==='meet')return[4,`${who}：「有人叫${G.SPLIT?'我':'我們'}去開會！」`];
-  if(x.aim==='boss')return[5,`${who}：「魔王在那裡！」`];
-  if(x.aim==='chest')return[5,`${who}：「前面有寶箱！」`];
-  if(x.aim==='food')return[5,`${who}：「好香！哪裡有便當？」`];
-  return x.aim===null?[7,s.nap&&s.e[0]===OUT?'冒險者四處張望，只看到一朵蘑菇。':'冒險者四處張望，只看到一尊雕像。']:[6,'冒險者往前逼近。'];
+  if(x.rest)return[3,who+(left?STOPS[why].more(left):STOPS[why].end)];
+  if(AIMS[x.aim])return[AIMS[x.aim].rank,`${who}：「${AIMS[x.aim].cry()}」`];
+  if(x.aim!==null)return[6,'冒險者往前逼近。'];
+  return[7,s.nap&&s.e[0]===OUT?'冒險者四處張望，只看到一朵蘑菇。':'冒險者四處張望，只看到一尊雕像。'];
 }
 let told=[];// 每位冒險者上回合說的話
 async function end(rec=true){
-  if(busy||s.over)return;const id=run;if(rec)past.push(G.copy(s));
-  busy=true;const r=G.endTurn(s),old=G.copy(s),far=Math.max(0,...r.each.map(x=>x.path.length)),was=[...s.p];
+  if(busy||s.over)return;
+  const id=run;if(rec)past.push(G.copy(s));busy=true;
+  const r=G.endTurn(s),old=G.copy(s),far=Math.max(0,...r.each.map(x=>x.path.length)),was=[...s.p];
   // 三個人分頭走時，同時動，不用一個等一個
-  for(let n=0;n<far;n++){s=G.copy(old);s.p=[...was];
-    r.each.forEach((x,k)=>{const c=x.path[n],h='h'+k;if(c===undefined)return stop(h);turn(h,X(c)-X(was[k]));if(c!==was[k])play(h,foes[k][1]+'-walk',PACE(h)/2,true);s.p[k]=was[k]=c});
+  for(let n=0;n<far;n++){
+    s=G.copy(old);s.p=[...was];
+    r.each.forEach((x,k)=>{const c=x.path[n],h='h'+k;if(c===undefined)return stop(h);turn(h,X(c)-X(was[k]));if(c!==was[k])play(h,foes[k].id+'-walk',foes[k].pace/2,true);s.p[k]=was[k]=c});
     if(r.each.some((x,k)=>x.opened&&was[k]===old.c)){s.c=-1;s.o=old.c;play('uo','chest-open',130,false)}
-    draw();await wait(PACE('h0'));if(id!==run)return}
-  foes.forEach(f=>stop(f[0]));if(!far)await wait(200);if(id!==run)return;
+    draw();await wait(foes[0].pace);if(id!==run)return;
+  }
+  foes.forEach((_,k)=>stop('h'+k));if(!far)await wait(200);if(id!==run)return;
   s=r.s;busy=false;if(s.over)return finish();
   // 分頭行動時一次會發生好幾件事，只說最要緊的一件。同一個人剛說過的話往後排，換別人說
-  const talk=r.each.map((x,k)=>{const [rank,t]=news(x,old.why[k],G.SPLIT?FOE[k]:'冒險者',G.SPLIT?'他':'他們',k);return[told[k]===t?rank+9:rank,told[k]=t]});say(talk.sort((a,b)=>a[0]-b[0])[0][1]);
+  const talk=r.each.map((x,k)=>{const [rank,t]=news(x,old.why[k],k),again=told[k]===t;told[k]=t;return[again?rank+9:rank,t]});
+  say(talk.sort((a,b)=>a[0]-b[0])[0][1]);
   if(s.e[0]!==OUT&&!G.statue(old))play('u0','golem-freeze',100,false);// 動過的石像，新回合開始時趕快裝回雕像
   sel=-1;nextSel();draw();
 }
-const FACE={史萊姆:'slime',廚師:'chef',警衛:'guard',石像:'golem-statue',哥布林:'goblin',小鬼:'imp',騎士:'knight',法師:'mage',弓箭手:'archer',清潔員:'cleaner',總機:'bat',魔王:'boss'};
+
+// ---- 結算：下班打卡單 ----
 function finish(){
-  stopAll();sel=-1;draw();const o=s.over,win=o.type==='win';
-  if(win||o.type==='late')$('bus').style.transform='translateX(420px)';
-  $('ot').textContent=win?'準時下班！'+(!demo&&!aid&&s.t<=now.fast?' ★':''):o.type==='late'?'末班車開走了':`${NAME[o.who]}被抓去加班`;
-  const end='art-end-'+(win?'win':o.type==='late'?'late':WHO[o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
-  // 看過下一步的那一局算過關，但不算最佳紀錄，也沒有 ★
-  const fast=now.fast,mine=win&&!demo,had=perfect();if(mine)record(level,aid?99:s.t);const best=mine?bests[level]:0,prize=mine&&!had&&perfect(),shine=mine&&!aid&&s.t<=fast;
-  $('ob').textContent=win?(demo?'這是其中一種最快的走法。換你試試看。':(shine?`${s.t} 回合，這一關最快就是這樣，拿到 ★。`:s.t<=fast?`${s.t} 回合，這一關最快就是這樣。看過下一步的那一局不算 ★。`:`用了 ${s.t} 回合，${fast} 回合過關就有 ★。`)+(s.push>info.push?info.extra:'')):o.type==='late'?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':'冒險者說只是想問路。可以退一步，換個走法。';
-  const [who,words]=mine&&info.talk||[];$('talk').innerHTML=who?`<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${FACE[who]}"/></svg><span>${who}：「${words}」</span>`:'';
+  stopAll();sel=-1;draw();
+  const o=s.over,win=o.type==='win',late=o.type==='late',{fast}=now;
+  if(win||late)$('bus').style.transform='translateX(420px)';
+  // 看過下一步的那一局算過關，但不算最佳紀錄，也沒有 ★。看示範過關的什麼都不算
+  const mine=win&&!demo,had=perfect();if(mine)record(level,aid?99:s.t);
+  const shine=mine&&!aid&&s.t<=fast,prize=mine&&!had&&perfect(),best=mine?bests[level]:0;
+  $('ot').textContent=win?'準時下班！'+(shine?' ★':''):late?'末班車開走了':`${staff[o.who].name}被抓去加班`;
+  const end='art-end-'+(win?'win':late?'late':staff[o.who].id);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
+  $('ob').textContent=win?praise(shine,fast)+(!demo&&s.push>info.push?info.extra:''):late?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':'冒險者說只是想問路。可以退一步，換個走法。';
+  const [who,words]=mine&&info.talk||[];$('talk').innerHTML=who?`<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${faceOf(who)}"/></svg><span>${who}：「${words}」</span>`:'';
   $('oh').innerHTML=`<span>下班打卡單</span><span>第 ${level+1} 關　${info.name}</span>`;
-  $('slip').innerHTML=NAME.map((n,i)=>{const out=s.e[i]===OUT,bad=o.type==='late'?'沒搭上':o.who===i?'加班':'';
-    return `<li><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span>${n}</span>${out?`<time>${s.off?.[i]?clock(s.off[i]):'上車了'}</time><b>準時</b>`:`<time class="no">${bad?'沒打卡':'還在公司'}</time>${bad?`<b class="bad">${bad}</b>`:''}`}</li>`}).join('');
-  $('os').innerHTML=(demo?[]:[`${s.t} 回合`,...(G.BOSS||G.MAP.join('').includes('C')?[`推${G.BOSS?'魔王':'寶箱'} ${s.push} 次`]:[]),`退一步 ${stat.undo} 次`,`重來 ${stat.again} 次`,`看提示 ${hinted} 個`,...(aid?[`看下一步 ${aid} 次`]:[]),...(best&&best<99?[`你的最佳 ${best} 回合`]:[]),...(mine?[`★ ${stars()}/${SIZE}`]:[])]).map(x=>`<span>${x}</span>`).join('');
-  $('oa').innerHTML=(win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':''))+(mine?`<button class="go" id="${prize||(level+1)%SIZE===0?'oe">'+(prize?'領全勤獎':'看結局'):'on">下一關'}</button><button id="oz">再玩一次</button>`:`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`);levels();
+  $('slip').innerHTML=staff.map((x,i)=>punch(x,i,o)).join('');
+  $('os').innerHTML=(demo?[]:scores(mine,best)).map(x=>`<span>${x}</span>`).join('');
+  $('oa').innerHTML=choices(win,mine,prize);levels();
   if(!win&&solver)solver.postMessage({run,level,past});
-  setTimeout(()=>{if(!s.over)return;$('over').hidden=false;$('over').querySelector('button').focus({preventScroll:true})},(win||o.type==='late')&&!calm?1100:450);
+  setTimeout(()=>{if(!s.over)return;$('over').hidden=false;$('over').querySelector('button').focus({preventScroll:true})},(win||late)&&!calm?1100:450);
+}
+// 過關時的評語
+function praise(shine,fast){
+  if(demo)return '這是其中一種最快的走法。換你試試看。';
+  if(shine)return `${s.t} 回合，這一關最快就是這樣，拿到 ★。`;
+  return s.t<=fast?`${s.t} 回合，這一關最快就是這樣。看過下一步的那一局不算 ★。`:`用了 ${s.t} 回合，${fast} 回合過關就有 ★。`;
+}
+// 打卡單上的一列：頭像、名字、幾點打卡、有沒有準時
+function punch({art,name},i,o){
+  const face=`<li><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${art}"/></svg><span>${name}</span>`,bad=o.type==='late'?'沒搭上':o.who===i?'加班':'';
+  if(s.e[i]===OUT)return face+`<time>${s.off?.[i]?clock(s.off[i]):'上車了'}</time><b>準時</b></li>`;
+  return face+`<time class="no">${bad?'沒打卡':'還在公司'}</time>${bad?`<b class="bad">${bad}</b>`:''}</li>`;
+}
+// 打卡單下面的數字
+function scores(mine,best){
+  const list=[`${s.t} 回合`];
+  if(G.BOSS||G.MAP.join('').includes('C'))list.push(`推${heavy().name} ${s.push} 次`);
+  list.push(`退一步 ${stat.undo} 次`,`重來 ${stat.again} 次`,`看提示 ${hinted} 個`);
+  if(aid)list.push(`看下一步 ${aid} 次`);
+  if(best&&best<99)list.push(`你的最佳 ${best} 回合`);
+  if(mine)list.push(`★ ${stars()}/${SIZE}`);
+  return list;
+}
+// 打卡單上的按鈕
+function choices(win,mine,prize){
+  if(mine)return `<button class="go" id="${prize||(level+1)%SIZE===0?`oe">${prize?'領全勤獎':'看結局'}`:'on">下一關'}</button><button id="oz">再玩一次</button>`;
+  const back=win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':'');
+  return back+`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`;
 }
 let solver=null;
 // 兩種工作：輸了找還有救的那一步（k）；玩到一半問下一步（tip），已經沒救的話也一起找 k
@@ -989,7 +1213,17 @@ function levels(){
 const flip=d=>{if(CHAPTERS[tab+d]){tab+=d;levels()}};
 const ROAD=296;
 function road(){$('road').innerHTML=`<path d="M30-60H388" stroke="#6d4a72" stroke-width="16" stroke-linecap="round"/><g transform="translate(62 0)"><rect id="gone" x="0" y="-68" width="${ROAD}" height="16" fill="#d98242"/><path d="M0-60h-32" stroke="#d98242" stroke-width="16" stroke-linecap="round"/>${Array.from({length:G.LAST},(_,i)=>`<circle cx="${(i+1)*ROAD/G.LAST}" cy="-60" r="5.5"/>`).join('')}</g><path d="M402-52v-44" stroke="#fff3dc" stroke-width="5" stroke-linecap="round"/><rect x="390" y="-102" width="24" height="20" rx="5" fill="#fff3dc"/><path d="M396-92h12" stroke="#c9213a" stroke-width="6"/><use id="mini" href="#art-bus" x="27" y="-97" width="70" height="28"/>`}
-function load(k){level=k;tab=part(k);now=LEVELS[k];G=GAMES[k];info=INFO[k];try{localStorage.setItem('g38at',k)}catch{}WHO[1]=SYM[1]=UNITS[3][1]=G.NAPS?'cleaner':G.CALLS?'bat':G.SLIME?'slime':G.COOK?'chef':G.GHOST?'guard':'goblin';[NAME[1],LINES[1],BYE[1]]=ONE[WHO[1]];foes=G.SPLIT?TRIO:SQUAD;UNITS[1]=G.BOSS?DESK:CHEST;crew();stat={undo:0,again:0};hinted=0;const has=[...G.MAP.join('')+(G.PAPERS&&!G.COOK&&!G.GHOST?'*':'')+(G.PCS.length&&!G.CALLS?'m':'')],any=x=>!!x&&[...x].some(c=>has.includes(c));document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=!any(e.dataset.need)||any(e.dataset.not));road();scene();levels();reset(false)}
+// 換關。先換好這一關有誰，再重畫場景
+function load(k){
+  level=k;tab=part(k);now=LEVELS[k];G=GAMES[k];info=INFO[k];try{localStorage.setItem('g38at',k)}catch{}
+  staff=[CAST.golem,CAST[G.ROLE],CAST.imp];foes=(G.SPLIT?['knight','mage','archer']:['heroes']).map(id=>CAST[id]);
+  crew();stat={undo:0,again:0};hinted=0;rules();road();scene();levels();reset(false);
+}
+// 「怎麼玩」只留這一關用得到的。data-need 是地圖上有其中一個字母才顯示，data-not 是有了就不顯示。* 是有文件，m 是有按得到的電腦
+function rules(){
+  const has=[...G.MAP.join('')+(cargo()===CAST.goblin.drop?'*':'')+(G.PCS.length&&!G.CALLS?'m':'')],any=x=>!!x&&[...x].some(c=>has.includes(c));
+  document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=!any(e.dataset.need)||any(e.dataset.not));
+}
 // ---- 開場和結局 ----
 // 每章一份。過了那一章的最後一關就能看結局，全部用遊戲裡現有的圖拼成。那一章的 ★ 集滿時，結局的內容會變，最後一張換成獎狀
 const pic=(n,x,y,w,h=w)=>`<use href="#art-${n}" x="${x}" y="${y}" width="${w}" height="${h}"/>`,word=(t,x,y,size,fill='#2e1833')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${fill}">${t}</text>`;
@@ -1133,29 +1367,60 @@ function answer({ask,tip,k}){
 // 替玩家走一步：先選到那個人，停一下再動，看得出來是誰。可以退一步
 async function one({i,path}){
   aid++;const from=s,id=run;
-  if(i===undefined){say(s.m.every((x,k)=>x===G.SPEED[k])?'示範：這回合誰都不用動，等冒險者走過來。按「結束回合」。':'示範：這回合不用再動了，按「結束回合」。');draw();$('end').classList.add('nudge');return}
-  demo=true;sel=i;armed=false;draw();await wait(450);if(id!==run)return;demo=false;
-  await act(i,path);if(id!==run||s.over)return;
-  const what=s.push>from.push?`推了${G.BOSS?'魔王':'寶箱'}`:s.rung&&!from.rung?'按了電腦':s.used!==from.used?'打了電話':s.bag<from.bag?G.COOK?'放了便當':G.GHOST?'穿了牆':'撒了文件':from.nap&&!s.nap?'去叫醒清潔員':s.e[i]===OUT?'上車了':`走了 ${path.length} 格`;
-  say(`示範：${NAME[i]}${what}。接下來換你，不想這樣走就退一步。`);
+  if(i===undefined){
+    const still=s.m.every((x,k)=>x===G.SPEED[k]);say(still?'示範：這回合誰都不用動，等冒險者走過來。按「結束回合」。':'示範：這回合不用再動了，按「結束回合」。');
+    draw();$('end').classList.add('nudge');return;
+  }
+  demo=true;sel=i;armed=false;draw();await wait(450);if(id!==run)return;
+  demo=false;await act(i,path);if(id!==run||s.over)return;
+  const did=changes(from,s),what=did.push?`推了${heavy().name}`:did.press?'按了電腦':did.call?'打了電話':did.drop?cargo().did:did.ghost?'穿了牆':did.wake?'去叫醒清潔員':s.e[i]===OUT?'上車了':`走了 ${path.length} 格`;
+  say(`示範：${staff[i].name}${what}。接下來換你，不想這樣走就退一步。`);
 }
-const noPush=()=>G.fighting(s)?'冒險者正在打王，現在推不動。':`要站在${G.BOSS?'魔王':'寶箱'}旁邊，而且另一邊是空的，才推得動。`;
-const noPress=c=>G.CALLS?s.e[1]===OUT?'總機已經下班了，沒有人打電話。':s.ring>=0?'電話還在響。等冒險者到了，才能再打。':s.used>>G.PCS.indexOf(c)&1?'這台已經響過了，換一台。':'總機這回合沒有步數了，下回合再打。':s.rung?'這兩台電腦只能用一次，已經用過了。':'要站在電腦旁邊，而且還有步數，才按得到。';
+// 按不動的時候，說為什麼
+const noPush=()=>G.fighting(s)?'冒險者正在打王，現在推不動。':`要站在${heavy().name}旁邊，而且另一邊是空的，才推得動。`;
+function noPress(c){
+  if(!G.CALLS)return s.rung?'這兩台電腦只能用一次，已經用過了。':'要站在電腦旁邊，而且還有步數，才按得到。';
+  if(s.e[1]===OUT)return '總機已經下班了，沒有人打電話。';
+  if(s.ring>=0)return '電話還在響。等冒險者到了，才能再打。';
+  return s.used>>G.PCS.indexOf(c)&1?'這台已經響過了，換一台。':'總機這回合沒有步數了，下回合再打。';
+}
+const noGhost=()=>!s.bag?'一關只能穿牆一次，已經用過了。':!s.m[1]?'警衛這回合沒有步數了。':'這面牆穿不過去：太厚了，或後面有東西擋住。';
 // 總機打電話。選到別人的時候點電腦，先換成選總機，再點一次才打，免得誤觸
 function dial(c){const d=G.calls(s).get(c);if(d===undefined)return say(noPress(c));if(sel===1)return act(1,[d]);sel=1;say('要讓電腦響嗎？再點一次，總機就打過去。');draw()}
+// 方向鍵
 function arrow(d){
-  if(busy||demo||s.over||sel<0)return;const v=G.pass(sel,s.e[sel],d);if(poke!==d)poke=-1;if(v<0){const pc=G.side(s.e[sel],d);if(G.presses(s,sel).has(pc))act(sel,[d]);else if(G.PCS.includes(pc))G.CALLS?dial(pc):say(noPress());else if(G.gated(s.e[sel],d))say('單向門只能順著箭頭走。');else if(G.GHOST&&sel===1&&G.wall(pc)){if(G.step(s,1,d)){if(poke===d)return act(1,[d]);poke=d;say('要穿過這面牆嗎？再按一次同一個方向，他就穿過去。')}else say(!s.bag?'一關只能穿牆一次，已經用過了。':!s.m[1]?'警衛這回合沒有步數了。':'這面牆穿不過去：太厚了，或後面有東西擋住。')}return}
-  poke=-1;
-  if(v===s.c){if(G.pushDir(s,sel)===d)act(sel,[d]);else say(noPush());return}
+  if(busy||demo||s.over||sel<0)return;
+  const v=G.pass(sel,s.e[sel],d);if(poke!==d||v>=0)poke=-1;
+  if(v<0)return bump(d);
+  if(v===s.c)return G.pushDir(s,sel)===d?act(sel,[d]):say(noPush());
   // 前面是同事時，直接擠到他後面最近的空格
   const p=[...G.reach(s,sel).values()].filter(p=>p[0]===d).sort((a,b)=>a.length-b.length)[0];
-  if(p)act(sel,p);else if(s.e.includes(v)&&s.m[sel])say(`前面是${NAME[s.e.indexOf(v)]}，步數不夠，擠不過去。`);
+  if(p)act(sel,p);else if(s.e.includes(v)&&s.m[sel])say(`前面是${staff[s.e.indexOf(v)].name}，步數不夠，擠不過去。`);
 }
-
-$('hits').addEventListener('click',ev=>{const c=+ev.target.dataset.c;if(Number.isNaN(c)||busy||demo||s.over)return;const i=s.e.indexOf(c);if(i>=0)return pick(i);if(G.SPLIT&&s.p.includes(c))return say(about(s.p.indexOf(c)));if(G.CALLS&&G.PCS.includes(c))return dial(c);if(sel<0)return;
-  if(c===s.c){const d=G.pushDir(s,sel);if(d>=0)return act(sel,[d]);return say(noPush())}
+// 往走不過去的方向按：電腦就按下去，單向門說明一下，警衛要按兩次才穿牆
+function bump(d){
+  const c=G.side(s.e[sel],d);
+  if(G.presses(s,sel).has(c))return act(sel,[d]);
+  if(G.PCS.includes(c))return G.CALLS?dial(c):say(noPress());
+  if(G.gated(s.e[sel],d))return say('單向門只能順著箭頭走。');
+  if(!G.GHOST||sel!==1||!G.wall(c))return;
+  if(!G.step(s,1,d))return say(noGhost());
+  if(poke===d)return act(1,[d]);
+  poke=d;say('要穿過這面牆嗎？再按一次同一個方向，他就穿過去。');
+}
+// 點棋盤：先看是不是點到人，再看選到的人能對那一格做什麼
+function tapCell(c){
+  if(Number.isNaN(c)||busy||demo||s.over)return;
+  const i=s.e.indexOf(c);if(i>=0)return pick(i);
+  if(G.SPLIT&&s.p.includes(c))return say(foes[s.p.indexOf(c)].about());
+  if(G.CALLS&&G.PCS.includes(c))return dial(c);
+  if(sel<0)return;
+  if(c===s.c){const d=G.pushDir(s,sel);return d>=0?act(sel,[d]):say(noPush())}
   if(G.PCS.includes(c)){const d=G.presses(s,sel).get(c);return d===undefined?say(noPress()):act(sel,[d])}
-  const p=G.reach(s,sel).get(c);if(p)act(sel,p);else if(G.door(c)>=0)say(sel===1&&G.SLIME?'史萊姆擠得過單向門，但是這回合走不到那裡。':`這扇單向門只能往${'上右下左'[G.door(c)]}走。`)});
+  const p=G.reach(s,sel).get(c);if(p)return act(sel,p);
+  if(G.door(c)>=0)say(sel===1&&G.SLIME?'史萊姆擠得過單向門，但是這回合走不到那裡。':`這扇單向門只能往${'上右下左'[G.door(c)]}走。`);
+}
+$('hits').addEventListener('click',ev=>tapCell(+ev.target.dataset.c));
 document.querySelectorAll('.levels').forEach(e=>e.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;$('menu').close();if(+b.dataset.k!==level)enter(+b.dataset.k)}));
 document.querySelectorAll('.chap').forEach(e=>e.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=+b.dataset.d;flip(d);(e.querySelector(`[data-d="${d}"]:not(:disabled)`)||e.querySelector('button:not(:disabled)')).focus()}));
 $('menuBtn').onclick=()=>{tab=part(level);levels();$('menu').showModal()};$('starBtn').onclick=()=>$('menu').showModal();$('helpBtn').onclick=()=>$('how').showModal();
@@ -1164,8 +1429,15 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',ev=>{i
 $('crew').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b&&!demo)pick(+b.dataset.i)});
 $('end').onclick=()=>end();$('undo').onclick=undo;$('again').onclick=()=>reset();$('hint').onclick=hint;$('full').onclick=()=>{$('help').close();show()};
 $('oa').addEventListener('click',ev=>{if(ev.target.id==='ou')undo();if(ev.target.id==='oz')reset();if(ev.target.id==='on')enter(level+1);if(ev.target.id==='oe')ending(part(level))});
-document.addEventListener('keydown',ev=>{if(ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('dialog[open]'))return;const k=ev.key,a=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k);
-  if(a>=0){ev.preventDefault();arrow(a)}else if('123'.includes(k)&&!demo){if(!ev.repeat)pick(+k-1)}else if('456'.includes(k)&&G.CALLS){if(!ev.repeat&&!demo&&!busy&&!s.over){const c=G.PCS[k-4];if(c!==undefined)dial(c)}}else if(k==='e'||k==='E'){if(!demo)end()}else if(k==='z'||k==='Z')undo()});
+document.addEventListener('keydown',ev=>{
+  if(ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('dialog[open]'))return;
+  const key=ev.key.toLowerCase(),d=['arrowup','arrowright','arrowdown','arrowleft'].indexOf(key);
+  if(d>=0){ev.preventDefault();arrow(d)}
+  else if('123'.includes(key)){if(!ev.repeat&&!demo)pick(+key-1)}
+  else if('456'.includes(key)&&G.CALLS){const c=G.PCS[key-4];if(!ev.repeat&&!demo&&!busy&&!s.over&&c!==undefined)dial(c)}
+  else if(key==='e'){if(!demo)end()}
+  else if(key==='z')undo();
+});
 
 // 動作圖寫在這段程式後面，等整頁讀完再放進場景
 addEventListener('DOMContentLoaded',films);

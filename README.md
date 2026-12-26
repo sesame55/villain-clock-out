@@ -47,7 +47,9 @@
 | 檔案 | 內容 |
 |---|---|
 | `index.html` | 整個遊戲。`<script id="engine">` 是規則和地圖，不碰畫面；下一段 `<script>` 是畫面和操作；最後的 `<script id="art">` 是美術圖片，由工具產生 |
+| `tests/helper.js` | 測試共用的小工具：讀遊戲、改規則、算過不過得了。不是測試 |
 | `tests/rules.test.js` | 規則與關卡檢查，需要 Node.js 18 以上，沒有其他相依套件 |
+| `tests/cast.test.js` | 人物資料的檢查：每位角色的台詞、圖和說明有沒有漏 |
 | `tests/split.test.js` | 第 7 關「分頭行動」的規則檢查，要算十秒左右 |
 | `tests/boss.test.js` | 第 8 關「魔王沒下班」的規則檢查，要算十幾秒 |
 | `tests/mix.test.js` | 第 9 到 12 關混合關的檢查：少一樣就過不了、提示寫的回合是真的。要算三十秒左右 |
@@ -60,6 +62,12 @@
 | `tests/simulate.test.js` | 模擬程式的檢查 |
 | `tools/simulate.js` | 讓程式亂玩很多局，看過關率和失敗原因。需要 Node.js 18.3 以上 |
 | `tools/maps.txt` | 還沒放進遊戲的 45 張地圖，留給第五章以後用 |
+| `tools/level.js` | 看懂一關：最快幾回合、提示要寫的「最晚第幾回合」、少了什麼會過不了 |
+| `tools/search.cpp` | 找新地圖。用法寫在檔案開頭，需要 g++ |
+| `tools/screens.js` | 在 20 種螢幕上檢查版面。需要 Playwright |
+| `tools/playthrough.js` | 用真的瀏覽器把整章玩過一遍。需要 Playwright |
+| `tools/compare.js` | 整理程式時，比對改寫前後的畫面是不是一模一樣。需要 Playwright |
+| `tools/browser.js` | 上面三支共用的小工具 |
 | `tests/art.test.js` | 檢查圖片清單有沒有對上 |
 | `tools/art.py` | 把 `art/` 的原圖放進遊戲。需要 Python 3 和 Pillow |
 | `docs/設計紀錄.md` | 規則為什麼長這樣、試玩回饋、還沒做的事 |
@@ -73,6 +81,34 @@
 ```
 node --test
 ```
+
+全部跑完要一分多鐘。改了畫面，再用真的瀏覽器看一次：
+
+```
+node tools/screens.js
+node tools/playthrough.js
+```
+
+`screens.js` 看 20 種手機、平板和電腦螢幕有沒有捲軸、文字放不放得下。`playthrough.js` 用鍵盤和點擊各玩一遍，再看 ★、對白、結局、全勤獎、示範和存檔。兩支都只看最後一章，各要一、兩分鐘；加 `--chapter 2` 換章，`--chapter all` 看全部，`--level 37` 只看一關。
+
+這兩支要先裝 Playwright，遊戲本身和 `node --test` 都不用：
+
+```
+npm i --no-save playwright
+npx playwright install chromium
+```
+
+## 看懂一關
+
+寫提示以前，用這個看哪一回合以前一定要做什麼。數字都是用遊戲的規則算的：
+
+```
+node tools/level.js 37
+```
+
+也可以直接貼地圖，七列中間用空格隔開，格式跟 `LEVELS` 裡的一樣；加 `--demo` 會印出可以貼進遊戲的示範走法。
+
+`tools/search.cpp` 找地圖用的規則是另外抄的一份，改了規則以後要執行 `node tools/level.js --check`，確認兩邊算出來的一樣。
 
 ## 模擬
 

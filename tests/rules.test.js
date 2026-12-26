@@ -1,9 +1,7 @@
 // 規則與關卡檢查。執行：node --test
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
-const mod={exports:{}};new Function('module',html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1])(mod);
-const {LEVELS,GAMES,makeGame}=mod.exports,[G]=GAMES;
-const at=(r,c)=>r*G.W+c;
+const test=require('node:test'),assert=require('node:assert/strict');
+const {LEVELS,GAMES,makeGame,at}=require('./helper.js');
+const [G]=GAMES;
 // 只剩 turns 回合時，從開局能不能過關
 const solvable=(G,turns)=>{const s=G.start();s.t=G.LAST-turns+1;return G.canWin(s,Date.now()+60000)};
 const DOOR=/[\^>v<]/g;

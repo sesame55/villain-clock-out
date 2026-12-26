@@ -3,15 +3,18 @@
 // 加上 --maps 就改看 tools/maps.txt 裡還沒放進遊戲的地圖，一張一列，用亂走一成的結果
 // 這是程式亂玩，不等於真人的難度。
 const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:util');
-const NAME=['石像','哥布林','小鬼'],SLIPS=[0,.1,.2,.3];
+const SLIPS=[0,.1,.2,.3];
 
-function loadRules(file=path.join(__dirname,'..','index.html')){
+const GAME=path.join(__dirname,'..','index.html');
+function loadRules(file=GAME){
   const code=fs.readFileSync(file,'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/);
   if(!code)throw new Error(`${file} 裡找不到 <script id="engine">`);
   const mod={exports:{}};new Function('module',code[1])(mod);return mod.exports;
 }
 // 回傳每一關的規則引擎。只有一關的舊版也能讀
 const loadEngines=file=>{const x=loadRules(file);return x.GAMES??[x]};
+// 每位員工的名字，從網頁的人物表拿。沒有人物表的舊版就叫第二位
+const loadNames=(file=GAME)=>{const name=Object.fromEntries([...fs.readFileSync(file,'utf8').matchAll(/^  (\w+):\{name:'([^']+)'/gm)].map(m=>[m[1],m[2]]));return G=>['石像',name[G.ROLE]??'第二位','小鬼']};
 // 還沒放進遊戲的地圖，格式寫在 maps.txt 開頭
 const loadMaps=()=>fs.readFileSync(path.join(__dirname,'maps.txt'),'utf8').split('\n').filter(l=>l&&l[0]!=='#').map(l=>{const [last,fast,papers,map,demo]=l.split(' ');return{last:+last,fast:+fast,papers:+papers,map:map.split('/'),demo:demo.split('/').map(t=>(t.match(/../g)||[]).map(x=>[+x[0],+x[1]]))}});
 // 可以指定種子的亂數（mulberry32），同一個種子每次結果都一樣
@@ -61,7 +64,7 @@ if(require.main===module){
   const {values:v,positionals:[file]}=parseArgs({allowPositionals:true,options:{level:{type:'string'},maps:{type:'boolean'},games:{type:'string',default:'1000'},seed:{type:'string',default:'1'}}});
   const games=+v.games,seed=+v.seed;
   if(!Number.isInteger(games)||games<1||!Number.isInteger(seed)){console.error('--games 要是正整數，--seed 要是整數');process.exit(1)}
-  const engines=loadEngines(file),only=v.level===undefined?0:+v.level,pct=n=>(n/games*100).toFixed(1)+'%';
+  const engines=loadEngines(file),names=loadNames(file),only=v.level===undefined?0:+v.level,pct=n=>(n/games*100).toFixed(1)+'%';
   if(only&&!engines[only-1]||Number.isNaN(only)){console.error(`--level 要是 1 到 ${engines.length}`);process.exit(1)}
   // 中文字在終端機佔兩格，補空白時要算進去
   const cell=t=>' '.repeat(Math.max(1,12-[...t].reduce((n,c)=>n+(c>'\u2e7f'?2:1),0)))+t,row=a=>console.log(a.map(cell).join(''));
@@ -73,8 +76,8 @@ if(require.main===module){
   engines.forEach((G,k)=>{
     if(only&&k!==only-1)return;
     console.log(`\n第 ${k+1} 關，期限 ${G.LAST} 回合`);
-    row(['亂走機率','過關',...NAME.map((n,i)=>(i===1&&G.NAPS?'清潔員':i===1&&G.CALLS?'總機':i===1&&G.SLIME?'史萊姆':i===1&&G.COOK?'廚師':i===1&&G.GHOST?'警衛':n)+'被抓'),'超時','過關回合']);
+    row(['亂走機率','過關',...names(G).map(n=>n+'被抓'),'超時','過關回合']);
     for(const slip of SLIPS){const r=simulate(G,{games,seed,slip});row([slip*100+'%',pct(r.win),...r.caught.map(pct),pct(r.late),r.win?(r.turns/r.win).toFixed(1):'—'])}
   });
 }
-module.exports={loadRules,loadMaps,loadEngines,random,playTurn,playGame,simulate,SLIPS};
+module.exports={loadRules,loadNames,loadMaps,loadEngines,random,playTurn,playGame,simulate,SLIPS};

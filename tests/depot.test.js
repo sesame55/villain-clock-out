@@ -1,13 +1,6 @@
 // 第二章「收發倉庫」（第 13 到 24 關）：史萊姆的規則，還有每一關需要什麼、提示寫的「最晚第幾回合」是不是真的。執行：node --test
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const code=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const load=c=>{const mod={exports:{}};new Function('module',c)(mod);return mod.exports},{LEVELS,makeGame}=load(code),at=(r,c)=>r*9+c;
-const wins=(l,make=makeGame)=>{const G=make(l),w=G.canWin(G.start(),Date.now()+90000);assert.notEqual(w,null,'來不及算完');return w};
-const swap=(l,re,to)=>({...l,map:l.map.map(r=>r.replace(re,to))}),GATE=/[\^>v<]/g;
-// 改一行規則：x 成立時不准做這件事
-const ban=(line,x)=>{const c=code.replace(line,`if(${x})return null;`+line);assert.notEqual(c,code);return load(c).makeGame};
-const CALLED='const n=copy(s);n.m[1]=0;n.used|=1<<k;',PRESSED='const n=copy(s);n.m[i]=0;n.rung=true;',PUSHED='const w=roll(s,d);if(w===v)return null;n.c=w;';
-const waking=x=>{const a='if(n.nap&&beside(v,n.e[1]))',c=code.replace(a,`if(${x}&&n.nap&&beside(v,n.e[1]))`);assert.notEqual(c,code);return load(c).makeGame};
+const test=require('node:test'),assert=require('node:assert/strict');
+const {LEVELS,makeGame,at,wins,swap,GATE,ban,waking,CALLED,PRESSED,PUSHED}=require('./helper.js');
 
 const YARD={last:12,map:['....G...X','.#######.','...<...S.','.#######.','I........','.#######.','P........']};
 test('史萊姆能逆著單向門走，石像和小鬼不行',()=>{

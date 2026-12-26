@@ -1,8 +1,6 @@
 // 第四章「地下停車場」（第 37 到 48 關）：穿牆的規則，還有每一關需要什麼、提示寫的「最晚第幾回合」是不是真的。執行：node --test
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),code=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const INFO=new Function('return '+html.match(/^const INFO=(\[[\s\S]*?^\]);/m)[1])();
-const load=c=>{const mod={exports:{}};new Function('module',c)(mod);return mod.exports},{LEVELS,makeGame}=load(code),at=(r,c)=>r*9+c;
+const test=require('node:test'),assert=require('node:assert/strict');
+const {LEVELS,INFO,makeGame,at,wins,swap,GATE,alter,ban,waking,ghosting:pass,CALLED,PRESSED}=require('./helper.js');
 
 // 規則用的小地圖：四條長走廊，中間都隔一道牆，只有最左邊相通
 const HALL={last:12,map:['....G...X','.########','P.......Y','.########','.........','.########','I........']};
@@ -45,15 +43,6 @@ test('「最快再幾回合」會把穿牆算進去，用掉以後就照走的�
   const u={...s,bag:0};assert.equal(G.home(u,1),G.D[at(2,6)][G.EXIT]);assert.equal(G.need(u,1),8);assert.equal(G.home({...s,e:[at(0,4),G.OUT,at(6,0)]},1),0);
 });
 
-const wins=(l,make=makeGame)=>{const G=make(l),w=G.canWin(G.start(),Date.now()+90000);assert.notEqual(w,null,'來不及算完');return w};
-const swap=(l,re,to)=>({...l,map:l.map.map(r=>r.replace(re,to))}),GATE=/[\^>v<]/g;
-// 改幾行規則：每一行要剛好有一處
-const alter=(...pairs)=>{let c=code;for(const [a,b] of pairs){assert.equal(c.split(a).length,2,a);c=c.replace(a,()=>b)}return load(c).makeGame};
-const ban=(line,x)=>alter([line,`if(${x})return null;`+line]);
-const CALLED='const n=copy(s);n.m[1]=0;n.used|=1<<k;',PRESSED='const n=copy(s);n.m[i]=0;n.rung=true;',GO='if(v<0&&ghostly(s,i)){',SEE='if(ghostly(s,i)){const near1',WALL='if(w<0||!wall(w)||PCS.includes(w)||shut(i,d))return -1;';
-// 只有 x 成立時才准穿牆；walls 有給的話，只准穿那幾格
-const pass=(x,walls)=>alter([GO,`if(v<0&&ghostly(s,i)&&(${x})){`],[SEE,`if(ghostly(s,i)&&(${x})){const near1`],...(walls?[[WALL,`if(![${walls}].includes(w))return -1;`+WALL]]:[]));
-const waking=x=>alter(['if(n.nap&&beside(v,n.e[1]))',`if(${x}&&n.nap&&beside(v,n.e[1]))`]);
 
 // go 是提示寫的最晚出發回合（第幾位員工、第幾回合），pass 是最晚第幾回合要穿牆，call、press、wake 是最晚第幾回合要打電話、按電腦、叫醒
 const FACTS=[

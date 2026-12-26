@@ -1,7 +1,6 @@
 // 分頭行動（第 7 關）的規則。證明「過不了」算得比較久，所以自己一個檔案，會跟其他檔案同時跑。執行：node --test
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const mod={exports:{}};new Function('module',fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1])(mod);
-const {LEVELS,GAMES,makeGame}=mod.exports,at=(r,c)=>r*9+c;
+const test=require('node:test'),assert=require('node:assert/strict');
+const {LEVELS,GAMES,makeGame,at}=require('./helper.js');
 // 小地圖：騎士、法師、弓箭手各在一邊，寶箱在中間，兩台電腦在下面
 const S=makeGame({last:9,map:['G.......X','.#######.','K...C...W','.#######.','A...B....','##M#.##M#','........I']}),O=S.OUT;
 const only=(i,c)=>[0,1,2].map(k=>k===i?c:O),aims=r=>r.each.map(x=>x.aim);

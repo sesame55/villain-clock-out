@@ -1,7 +1,6 @@
 // 「只看下一步」用的計算。每一關都要算，所以自己一個檔案，會跟其他檔案同時跑。執行：node --test
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const mod={exports:{}};new Function('module',fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1])(mod);
-const {LEVELS,GAMES,makeGame}=mod.exports,{random}=require('../tools/simulate.js');
+const test=require('node:test'),assert=require('node:assert/strict');
+const {LEVELS,GAMES,makeGame}=require('./helper.js'),{random}=require('../tools/simulate.js');
 // 照「下一步」做一次
 const follow=(G,s,a)=>{if(a.end)return G.endTurn(s).s;for(const d of a.path){s=G.step(s,a.i,d);assert.ok(s,'下一步不合法')}return s};
 const finish=(G,s)=>{for(let n=0;!s.over;n++){assert.ok(n<100,'一直走不完');const a=G.advise(s,8000);assert.ok(a,`第 ${s.t} 回合沒有答案`);s=follow(G,s,a)}return s};

@@ -1,7 +1,6 @@
 // 第三章「員工餐廳」（第 25 到 36 關）：便當的規則，還有每一關需要什麼、提示寫的「最晚第幾回合」是不是真的。執行：node --test
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const code=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const load=c=>{const mod={exports:{}};new Function('module',c)(mod);return mod.exports},{LEVELS,makeGame}=load(code),at=(r,c)=>r*9+c;
+const test=require('node:test'),assert=require('node:assert/strict');
+const {LEVELS,makeGame,at,wins,swap,GATE,alter,ban,waking,CALLED,PRESSED,DROPPED:SERVED}=require('./helper.js');
 
 // 規則用的小地圖：一條長走廊，冒險者在左邊
 const HALL={last:12,map:['....G...X','.########','P.......F','.########','.........','.########','I........']};
@@ -41,12 +40,6 @@ test('沒有廚師的關卡，文件還是照舊：踩到才停，停一回合',
   const r=G.endTurn({...s,e:[G.OUT,at(2,8),G.OUT]});assert.equal(r.each[0].slip,true);assert.deepEqual([r.s.rest[0],r.s.why[0]],[1,'pick']);
 });
 
-const wins=(l,make=makeGame)=>{const G=make(l),w=G.canWin(G.start(),Date.now()+90000);assert.notEqual(w,null,'來不及算完');return w};
-const swap=(l,re,to)=>({...l,map:l.map.map(r=>r.replace(re,to))}),GATE=/[\^>v<]/g;
-// 改一行規則：x 成立時不准做這件事
-const ban=(line,x)=>{const c=code.replace(line,`if(${x})return null;`+line);assert.notEqual(c,code);return load(c).makeGame};
-const CALLED='const n=copy(s);n.m[1]=0;n.used|=1<<k;',PRESSED='const n=copy(s);n.m[i]=0;n.rung=true;',SERVED='const n=copy(s);n.m[i]--;n.bag--;n.mess=n.e[i];return n';
-const waking=x=>{const a='if(n.nap&&beside(v,n.e[1]))',c=code.replace(a,`if(${x}&&n.nap&&beside(v,n.e[1]))`);assert.notEqual(c,code);return load(c).makeGame};
 
 // go 是提示寫的最晚出發回合（第幾位員工、第幾回合），serve、press、call、wake 是最晚第幾回合要放便當、按電腦、打電話、叫醒
 const FACTS=[
@@ -74,4 +67,4 @@ test('第 29、36 關：照提示一步一步走，過得了',()=>{
     assert.equal(s.over?.type,'win',`第 ${n} 關`)}
 });
 test('第 34、35 關：要按對電腦',()=>{assert.equal(wins(LEVELS[33],ban(PRESSED,'pc!==0')),true);assert.equal(wins(LEVELS[33],ban(PRESSED,'pc===0')),false);assert.equal(wins(LEVELS[34],ban(PRESSED,'pc!==1')),true);assert.equal(wins(LEVELS[34],ban(PRESSED,'pc===1')),false);assert.equal(wins(LEVELS[34],ban(PRESSED,'i!==2')),true)});
-test('照提示，石像先站著別動也來得及：第 31、36 關',()=>{const WALK='const out=new Map();if(s.e[i]===OUT||';for(const [n,t] of [[31,4],[36,4]]){const c=code.replace(WALK,`${WALK}i===0&&s.t<${t}||`);assert.notEqual(c,code);assert.equal(wins(LEVELS[n-1],load(c).makeGame),true,`第 ${n} 關`)}});
+test('照提示，石像先站著別動也來得及：第 31、36 關',()=>{const WALK='const out=new Map();if(s.e[i]===OUT||';for(const [n,t] of [[31,4],[36,4]]){assert.equal(wins(LEVELS[n-1],alter([WALK,`${WALK}i===0&&s.t<${t}||`])),true,`第 ${n} 關`)}});

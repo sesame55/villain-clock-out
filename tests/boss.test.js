@@ -1,7 +1,6 @@
 // 魔王（第 8 關）的規則。證明「過不了」算得比較久，所以自己一個檔案，會跟其他檔案同時跑。執行：node --test
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const code=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const load=c=>{const mod={exports:{}};new Function('module',c)(mod);return mod.exports},{LEVELS,GAMES,makeGame}=load(code),at=(r,c)=>r*9+c;
+const test=require('node:test'),assert=require('node:assert/strict');
+const {LEVELS,GAMES,makeGame,at,alter,ban,PUSHED}=require('./helper.js');
 // 小地圖：中間一條長走廊，魔王在中間
 const B=makeGame({last:12,map:['G...#...X','.##.#.#..','...D.....','.##.#.#..','B...#...P','.########','I........']}),O=B.OUT;
 const put=x=>({...B.start(),...x}),only=(i,c)=>[0,1,2].map(k=>k===i?c:O);
@@ -42,9 +41,9 @@ test('打王時誰都推不動魔王，也不會抓旁邊的人',()=>{
 });
 const {map,last}=LEVELS[7],win=(make,m=map)=>{const G=make({map:m,last});return G.canWin(G.start(),Date.now()+90000)};
 test('第 8 關：沒有魔王就過不了',()=>assert.equal(win(makeGame,map.map(r=>r.replace('D','.'))),false));
-test('第 8 關：椅子沒有輪子，一次只能推一格的話就過不了',()=>{const c=code.replace('while(BOSS)','while(false)');assert.notEqual(c,code);assert.equal(win(load(c).makeGame),false)});
+test('第 8 關：椅子沒有輪子，一次只能推一格的話就過不了',()=>assert.equal(win(alter(['while(BOSS)','while(false)'])),false));
 test('第 8 關：石像最晚第 8 回合出發，跟提示寫的一樣',()=>{const G=GAMES[7];assert.equal(G.LAST-G.need(G.start(),0)+1,8)});
 test('第 8 關：最晚第 6 回合要推魔王，跟提示寫的一樣',()=>{
-  const after=t=>{const c=code.replace('n.c=w;n.m[i]=0;n.push++',`if(s.t<${t})return null;n.c=w;n.m[i]=0;n.push++`);assert.notEqual(c,code);return win(load(c).makeGame)};
+  const after=t=>win(ban(PUSHED,`s.t<${t}`));
   assert.equal(after(6),true);assert.equal(after(7),false);
 });
