@@ -44,7 +44,8 @@ h1{font-size:18px;flex:1;white-space:nowrap}
 .levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .levels button[aria-pressed=true]{background:var(--paper);box-shadow:0 0 0 3px var(--ink)}
 #side>.levels{display:none}.levels button{position:relative}.levels i{position:absolute;right:5px;top:1px;font-size:12px;font-style:normal}.levels .star{color:#a02c00;font-size:17px;line-height:1;top:-6px;right:-4px}
-#starBtn,.levels small{display:none}#menu .levels small{display:block;font-size:12px}#menu .levels button{text-align:left}#menu .levels i{font-size:19px;line-height:1.45;right:8px;top:auto;bottom:3px}#goal{font-size:15px;line-height:1.4;margin-bottom:10px}
+#starBtn,.levels small{display:none}#menu .levels small{display:block;font-size:12px}#menu .levels button{text-align:left}#menu .levels i{font-size:19px;line-height:1.45;right:8px;top:auto;bottom:3px}#menu .pair button{flex:1 1 76px;padding:0 4px}#menu small{display:block;font-size:12px}#menu .close{background:#ffc48a}#head button{position:relative}.due::after{content:"";position:absolute;right:-3px;top:-3px;width:14px;height:14px;border:2px solid var(--sun);border-radius:50%;background:var(--red)}
+#goal{font-size:15px;line-height:1.4;margin-bottom:10px}
 #say{grid-area:say;background:var(--paper);border-radius:12px;padding:0 12px;font-size:15px;line-height:1.4;height:calc(2.8em + 12px);display:grid;align-items:center;overflow:hidden}
 #say.long{font-size:13px;height:calc(2.8*15px + 12px)}
 #crew{grid-area:crew;container-type:size;align-self:center;height:100%;max-height:176px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -204,9 +205,9 @@ dialog .close{display:block;width:100%;margin-top:12px}
       <li data-need="V">總機在哪裡都能讓電腦響：選總機，再點有框的電腦。冒險者會先過去開會，到了要停一回合。每台只能響一次，打完這回合就不能再走。</li>
       <li data-need="*">哥布林可以把文件撒在腳下：點他兩次就會撒。用掉一步，還能接著走，整關只能撒一次。冒險者踩到會停下來撿，要停一回合。</li>
       <li data-need="^&gt;v&lt;">單向門只能順著箭頭走，冒險者<span data-need="C">和寶箱</span>也一樣。</li>
-    </ul><p id="keys">鍵盤：1、2、3 選人，方向鍵移動，E 結束回合，Z 退一步<span data-need="V">，4、5 讓電腦響（從上到下）</span></p><button class="close">知道了</button></dialog>
+    </ul><p id="keys">鍵盤：1、2、3 選人，方向鍵移動，E 結束回合，Z 退一步<span data-need="V">，4 開始是讓電腦響（從上到下）</span></p><button class="close">知道了</button></dialog>
 <dialog id="help" aria-labelledby="helpT"><h2 id="helpT">要看示範嗎？</h2><p id="tip" aria-live="polite"></p><div class="pair"><button id="one" class="go"></button><button id="full">看完整示範</button></div><button class="close" autofocus>我自己來</button></dialog>
-<dialog id="menu" aria-labelledby="menuT"><h2 id="menuT">出勤表</h2><p id="goal"></p><div class="levels"></div><div class="pair"><button id="finBtn">看結局</button><button class="close">回到遊戲</button></div></dialog>
+<dialog id="menu" aria-labelledby="menuT"><h2 id="menuT">出勤表</h2><p id="goal"></p><div class="levels"></div><div class="pair"><button id="dayBtn" class="go">每日一關<small id="daySay"></small></button><button id="finBtn">看結局</button><button class="close">回到遊戲</button></div></dialog>
 <dialog id="fin" aria-labelledby="finT"><svg id="finPic" viewBox="0 0 600 400" role="img"></svg><p id="finT" aria-live="polite"></p><div class="pair"><button id="finNo"></button><button id="finGo" class="go"></button></div></dialog>
 <script id="engine">
 // 規則引擎：不碰畫面，測試程式也直接用這一段。
@@ -429,7 +430,71 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0,demo:DEMO=[]})=>{
   return{MAP,W,H,SPEED,HEROES,SPLIT,BOSS,SEE,FIGHT,LAST,OUT,EXIT,PCS,PAPERS,DROP,NAPS,CALLS,CALL,D,side,go,wall,door,gated,start,copy,step,reach,pushDir,presses,calls,drops,roll,fighting,moves,statue,unseen,heroes,endTurn,need,left,canWin,lastSafe,advise};
 };
 const GAMES=LEVELS.map(makeGame);
-if(typeof module!=='undefined')module.exports={LEVELS,GAMES,makeGame};
+// 每日一關的題庫，一天一張，輪完再從頭。每一行是：期限、最快回合數、能撒幾次文件、地圖、示範走法（一個動作兩個數字，跟 demo 一樣；/ 是換行和換回合）
+const DAILY=[
+  '12 9 0 ......K.X/.###.###./.#.#C#.../.#.###^#./.#..W#.#A/.#.#.#I#./...#.B.G. 011111202020/212120/131020/001010/001011/001110/0010/00/00',
+  '9 7 0 ...#B...X/##.###.#./...#.#.#./v#.#.#^#./....DG.#./P#.#.#.##/.#.#.#..I 011111232320/00111120/0020/0020/0020/0120/012121',
+  '10 7 0 ........X/.#.#W###K/..Z#.#.../.###.#D#./A....#.#./.#.#.#.#G/...I.#.#. 0021/00232323/00232020/002020211010/001111212020/1111212121/1111212121',
+  '10 8 0 ........X/.#Z#.###./P#.#...#./.###^###./...#.#.G./.#.#.#M#./...M..I#. 0120/00232320/00202020/002020/0023232110/2121211111/21211111/1111',
+  '9 6 0 A.......X/.#.#.###./.D...#.#./####K#.#./.#...>I../W#.#.#.#G/.>B..#.#. 101021212000/111120202000/001111/001111/001010/1010',
+  '11 8 0 .#...P..X/.M.#^###./Z..#I#.#./.#####.#./...#...../.##M.###./...#.#..G 0020/00202323/222223/002120111123/2021211010/002121211111/00111121/001111',
+  '10 7 0 I.......X/.#.###.#./.#.#G..#./.#.###.#./.#.....ZD/####.#.#./A.W..#.K. 01212121/212121/22222201/002220201310/002010/0120231010/011111212121',
+  '11 9 0 ...P....X/####.####/...#G...B/.#####.##/I.......C/####.###./.....#... 1313212121/212121/11/00131323/001310212020/0110232320/011120/011121/011111212121',
+  '10 7 0 .#......X/.#.#.###./.#.#GM.>P/.#.###.##/...#...I./.###.#.#./.M...#.#B 001010232020/001313/1023/012121201011/01201110/0110/01',
+  '12 9 0 ...#.#..X/.#.#V#.#./.....#.#./.M##.M.#./.#P....#./.#.###G#I/.#...#.#. 001212202020/00162020/0012/001315/001111/011110/011010/1011/11',
+  '8 6 0 ...I.#..X/##.#.#.##/...#.B..G/.#.###D##/.#.#...#./.###.###./.#.P..... 031110212222/101121212003/1120212100/00/01/01',
+  '10 8 0 P.......X/####.###./.#.....#./.###.###./....B#G../.#.#.###./...#C#I.. 011010212120/1020202001/0012112020/00/001310/001011/1111/11',
+  '11 9 0 .#....P.X/.#.#####./.....MI#./##.#.#.#./.#.#B#.../.M.#.#G##/.....#... 00101023/0113132222/011121/0021/00131020/00101120/0011112020/1111/11',
+  '12 9 0 .#.....PX/.###.####/.I.#.G.#./##.#.##M./.#.#.V.#./.M.#.#.#./.....#... 031310212222/222221/122120/00221215/0010102020/0110102020/0110112020/011121/011111212121',
+  '11 9 0 .I...G..X/v#.######/...<D..../##.#Z###./..P....../.#.#.###./.#.....#. 012122/01222222/0121212312/2320201313/2020211010/1010212121/11112121/1111/1111',
+  '10 8 0 ..K.....X/##.#####./.#.#..C../.###.#.#./...#.G..B/W#.###.#./...A...#I 011010202020/011010202020/01/00/00/00//00',
+  '10 7 0 .......PX/.#.M##.##/.#.I.#G../.#.###.##/B#.#...#./##.####M./......... 001010232021/00101020/0123/012121211111/2121211111/111121/1111',
+  '12 9 0 ...V.#..X/.#.#.###./.#.#...../.M##.#.#./.#...G.#./.#####.#./.#....P#I 1112202020/12202020/011215/00/001011/0111/0111/0011/001010',
+  '12 9 0 ........X/##.###.##/.....G.#./.#.#.###P/.Z.#.#.../.###.#.#./...#..I#. 01232320/00202020/002323/0122222011/012020201010/2121211010/1111212121/1111/1111',
+  '9 6 0 .#B.....X/.#.#.####/C#.#G#.I./.#.###.#./...<...#./##K#####W/...#A>... 001111232222/111100232323/011111232020/01202021/01212121/012121',
+  '12 9 1 ..P.....X/##.####M./...#...#./B#.#.M##./.#...#..G/.#####.#./...#I..#. 001011212120/001413202121/002020/002023/111120/1010/1111/1111/1111',
+  '12 9 0 ...#....X/.M.###.##/.....#P../###M.#.##/...#...../I###.#GM./..V..#... 1111222121/102121/0015/0010112020/0011102121/001020/001020/011020/011111202121',
+  '11 9 0 I.......X/##.#G#.##/.#.....#Z/.#####.#./.#...#.../.###.###./.P...D... 00212121/01212222/01212122/01222121/012022231212/2320201313/2020211010/101021/1111',
+  '10 7 0 .G...K..X/.###.####/B#.#...../.#.#.####/....C.W../I#.###.#./.#...#.#A 011010202020/011111202021/011121/011121/011121/011121/011111212121',
+  '9 7 0 I....>GMX/####.#.#./...#.#.../.#.#P#.##/.#.#.#.../.#.#.###B/.#...M... 1013212121/0213102323/101102212121/111001212121/0110222221/0021/002020',
+  '10 8 0 ........X/#MI###.##/.#.#.#..G/.###.#.##/........V/##.#.#.#./...#..P#. 0313202121/15212121/131021/101003/101100/0011/01/01',
+  '9 7 0 ...#I#.#X/.###.#.#./.......#./.###P#D#./.#...#B#./.#.#.#.#./...#...G. 01121222/001111222222/0010222221/0010212121/00102020/001020/001010202020',
+  '12 9 0 .......#X/.#.#I#G#./.....#.../##.###.#./...Z...../##.###.##/.P....... 02202121/0123/03232222/01232322/0122112020/1111202021/001111212121/001010222221/1010212020',
+  '9 6 0 ....B#.#X/##.#.#.#P/.#I...G>./.###.###./...>...#./.#.###.#./.....#... 012121211212/2111/0120111122//001121/001010212020',
+  '12 9 1 ........X/.#P#.#.M./B#.....#./.###.M##./.#...#..G/.#####.##/...#I.... 001010212120/001412202121/002020/002023/101120/1111/1111/1111/11',
+  '11 8 0 ...#...#X/##.M##.#./.......#./######G#./V......../.#.#.####/.#P#..I.. 0211232320/0115202121/01111121/00111121/00111120/00201110/0020201010/10',
+  '10 8 0 .....P..X/##.#.#.#./.Z.#G#.../##.######/.I.C...../##.#.#.#./...#...#. 212020//002222/00111022/011011202020/011111202021/01112121/011111212121',
+  '10 8 0 .#...D.#X/.###.#.#^/...#K..>./.#.###.#G/I..W...#./########./A......B. 00111021/00101023/00101020/10202121/222221/212121/202021/212020',
+  '10 8 0 ..I#PM..X/##.#.###./.#.....#./.###.###./..B...G../.###.#.#M/.....#... 011111222221/0111112320/0211/00112221/0010212222/0010212121/001010212020/2020',
+  '10 7 0 I#.....#X/.####M.#./.#V#.#.../.#.#.###G/....P..../.#.###.#./.#.#...#. 001215222222/001211222121/0011112121/11112121/11102121/10102020/102020',
+  '9 7 0 ..B#I#..X/##.#.#.##/.......#./##.###.#./.....#.G./.###.####/P...C.... 031212222221/001111212020/00112121/0011/0010/0110/011111',
+  '12 9 0 .>..G...X/.#.#####./Z......../.#.#.#.##/.......#I/P###.###./.....<... 01222223/01232323/01202020/012023/2323101021/2020211111/2121211111/21211111/1111',
+  '11 8 0 B#K.....X/.#.#.#.#./.....D.#./.###W#.#./..A#.#.MG/.#.#.###./IM.....#. 001212202020/021120/03/0011102121/0010112020/0011112121/0011112121/112121',
+  '11 9 0 .#G.....X/.M##.###./....I#.../##.#.#.##/...#.#P../.###.###./.#...V.#. 011310202021/011010212121/011010/10/13/0115/011111/011111/11',
+  '10 8 0 ....B..#X/.###.#.#./..P..#.G./####.####/I......../####.####/....C.... 011111212121/001212/001111/1010212020/202021/212222/212120/20',
+  '11 8 1 .....#P.X/####.#.#./...#.G.#./##.#.#.#^/.....#B#./.###.#.#^/...#.#I.. 10212120/1412202020/012020/1212/001111/001010/011010/011010',
+  '11 8 0 .#..I..#X/.#.M.###./.....#.../##.###G##/........./.#Z#.###./PM....... 002223/01222323/0122222110/002121211111/002020211111/1010212020/1111/1010',
+  '10 7 0 ..I...W.X/.###.###./.#.....K./.#.#G#.##/...#.#.../.#.#.#D#./A#.#B#.#. 0010102121/01101022/011122/011121/011121/001121/001010212020',
+  '10 7 0 .....#..X/.###.#.MP/.#.....#./M#.###G##/...#...#./.#####.#./.#V.....I 001111232320/11112020/1016/00201010/0023101021/011020/011111202121',
+  '11 8 1 .#I>.>..X/.#.###P#./.#...#.#./.#####.#./...#.G.../##.#.#.#./....B.... 011111212121/11112121/01101021/141001/101000/0010/00/00',
+  '10 8 0 I.....G#X/##.###.#./.#.#...../.#.#.#Z#./....C#.#./.#.#####./.#.#.P... 02212121/02212121/012222//20/01101122/001121/001010212020',
+  '11 8 0 ...#B.I#X/.#.##M.#./.#..G...K/######.##/....DW.../AM.#####./.#....... 0122221111/001222/22/12110121/111001/0110232020/002121/002020',
+  '11 8 0 ...#.#..X/.#.#I#.#./.#.#.#.P./#M.#.#.#./...#.>G#./##.###.##/........V 1313222222/21/00111521/00131020/002021211010/0010102020/0110/011111',
+  '9 7 0 .....#..X/.#.#.###./...Z...G./.###.#.#./.#.P...../.###.#.#./....I#... 0123/00232323/00202020/2021211111/1111212121/1110212121/102020',
+  '9 6 0 .#......X/.###.#M#./..P..#.../.M####.##/...#I#G../####.#.#B/......... 001013222221/001310212020/011020/01112020/001121/001010212020',
+  '10 8 0 W..#.G..X/.#.#####./A#...#.../.###.#B##/.#.#....K/.#.#D####/.#....I.. 011011232320/0111102021/011023/22//202121/202021/212020',
+  '9 7 0 I#...G..X/v#.#####./P..#...>./.#.#.###./.....#.#B/.#.#.#.#./.......#. 01101022/011010/01222222/212121/212020/212121/212020',
+  '10 8 0 ...#....X/##.#I#.##/P..#.#G../.##M.#.#./.Z...#.../.#.##M##./......... 00222222/002323221111/0111102221/0113212121/1010212120/1011202020/1111232320/11202121',
+  '10 7 0 B.......X/####.#C#./....K#.../A#.#####./W..#...#./.###.#.#G/.#...I... 001111212121/00112020/0020/001120/00112020/1111/11',
+  '10 8 0 .....#..X/.#####.##/.#I#B...G/.#.#.###./.D...#.../####.###P/.....#... 031111222221/101003212020/1111/2222/0022/00202020/01212120/01202121',
+  '10 7 0 .#.>P...X/.#.#####./.#.....G./.#.#####^/.....#I#./.#.#.#.#Z/......... 01222221/002110102020//00/101020/10/202020',
+  '12 9 0 ....G...X/.#.#.#.##/.#.#.#.../M#.###.M./ID.W...../####K###./A.....B#. 01131321/011023/01101120/01111021/1010/1011212020/11202021/212121/2121',
+  '11 9 0 ..C#....X/B#.###.#./........./##.#G#^#./.>.#.#.#./I#####.#P/...#...#. 001211202121/0111112020/1121/1223/01101122/001111202121/001110212120/011020/012121',
+  '9 7 0 ...I.#P.X/Z#####.#./.....G.#./.###.###./.#...#.../.###D###./.#.....#. 2323231211/1111222221/0121/0011112121/0011102121/011020/011111202121',
+  '10 7 0 ......I#X/Z###.###./.......G./.##M.###./.#P#.#.../.#.#####./.M....... 01232323/002323231211/001111222221/1111212122/1111212121/11102121/102020',
+];
+const daily=n=>{const [last,fast,papers,map,demo]=DAILY[n%DAILY.length].split(' ');return{last:+last,fast:+fast,papers:+papers,map:map.split('/'),demo:demo.split('/').map(t=>(t.match(/../g)||[]).map(x=>[+x[0],+x[1]]))}};
+if(typeof module!=='undefined')module.exports={LEVELS,GAMES,DAILY,daily,makeGame};
 </script>
 <script>
 {
@@ -481,12 +546,35 @@ const BYE=['石像上車了，公車往下沉了一點。','哥布林上車了�
 // 1 號員工每關可以換人，進關卡時由 load 換上
 const ONE={goblin:[NAME[1],LINES[1],BYE[1]],cleaner:['清潔員',['我剛剛只是閉目養神。','地板還沒乾，慢慢走。','今天的垃圾明天再倒。'],'清潔員上車了，一坐下又睡著了。'],bat:['總機',['您好，請問要轉接哪裡？','耳機戴一整天，耳朵好痛。','下班後的電話我都不接。'],'總機上車了，手機馬上關靜音。']};
 const clock=t=>'17:'+(59-G.LAST+t);
-let level=0,G=GAMES[0],info=INFO[0],s,sel,past,stat,busy=false,hinted=0,demo=false,run=0,aid=0;// aid 是這一局看了幾次下一步
+let level=0,now=LEVELS[0],G=GAMES[0],info=INFO[0],s,sel,past,stat,busy=false,hinted=0,demo=false,run=0,aid=0;// aid 是這一局看了幾次下一步
 // 每一關的最佳回合數，存在瀏覽器裡；瀏覽器不給存時，關掉網頁以前還是記得。0 是還沒過關，99 是看過下一步才過關的
 const bestKey=k=>'g38best2'+(k?'-'+(k+1):''),bests=INFO.map((_,k)=>{try{return +localStorage.getItem(bestKey(k))||0}catch{return 0}});
 const record=(k,t)=>{bests[k]=Math.min(bests[k]||99,t);try{localStorage.setItem(bestKey(k),bests[k])}catch{}};
 // ★ 是用最快的回合數過關。每一關都有 ★ 就是全勤
 const star=k=>bests[k]>0&&bests[k]<=LEVELS[k].fast,stars=()=>INFO.filter((_,k)=>star(k)).length,perfect=()=>stars()===INFO.length;
+
+// ---- 每日一關 ----
+// 正在玩每日一關時 level 是 DAY，day 是哪一天的，從 1970 年算起第幾天，用玩家當地的日期。log 記著哪一天用了幾回合，跟 bests 一樣 99 是看過下一步
+const DAY=-1,today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
+let day=today(),log={};try{log=JSON.parse(localStorage.getItem('g38daily'))||{}}catch{}
+const punch=t=>{log[day]=Math.min(log[day]||99,t);try{localStorage.setItem('g38daily',JSON.stringify(log))}catch{}};
+// 連續幾天。今天還沒玩的話，算到昨天，今天過關就會接上
+const streak=()=>{let d=today(),n=0;if(!log[d])d--;while(log[d--])n++;return n};
+// 沒有人幫每日一關寫文字和排擺設，所以照地圖產生
+function brief(n){
+  const date=new Date(n*864e5),map=now.map.join(''),has=x=>[...x].some(c=>map.includes(c)),s0=G.start(),last=[0,1,2].map(i=>G.LAST-G.need(s0,i)+1),who=ONE[G.NAPS?'cleaner':G.CALLS?'bat':'goblin'][0];
+  const list=[[G.SPLIT,'分頭走的冒險者'],[G.NAPS,'睡著的清潔員'],[G.CALLS,'總機'],[G.BOSS,'魔王'],[has('C'),'寶箱'],[G.PCS.length&&!G.CALLS,'電腦'],[now.papers,'文件'],[has('^>v<'),'單向門']].filter(x=>x[0]).map(x=>x[1]);
+  // 把示範走一遍，記下第幾回合做了什麼大事
+  let a=s0;const act=[];for(const turn of now.demo){for(const [i,d] of turn){const b=G.step(a,i,d),x=b.push>a.push?`推${G.BOSS?'魔王':'寶箱'}`:b.rung&&!a.rung?'按電腦':b.used!==a.used?'打電話':b.bag<a.bag?'撒文件':a.nap&&!b.nap?'叫醒清潔員':'';if(x)act.push(`第 ${a.t} 回合${x}`);a=b}if(!a.over)a=G.endTurn(a).s}
+  return{name:`${date.getUTCMonth()+1} 月 ${date.getUTCDate()} 日`,intro:`每日一關，每天換一張地圖。今天有${list.join('、')}。`,push:0,extra:'',props:decor(n),
+    hint:[`石像最晚第 ${last[0]} 回合要出發，${who}第 ${last[1]} 回合，小鬼第 ${last[2]} 回合。再晚就一定趕不上。`,act.length?`有一種最快的走法是：${act.slice(0,4).join('，')}。`:'最快的走法只要走路就好。先看冒險者會追誰，再決定誰先動。']};
+}
+// 牆上的擺設：電腦照地圖放，其他的隨機挑，不跟旁邊重複。會撒文件的關卡不放文件，免得搞混。同一天排出來都一樣
+function decor(n){
+  let k=n;const rnd=()=>{k=k+0x6D2B79F5|0;let x=Math.imul(k^k>>>15,1|k);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296},out={},all=['plant','cabinet','lamp',...(now.papers?[]:['papers'])];
+  for(let i=0;i<W*H;i++){const c=now.map[i/W|0][i%W],name=j=>(j/W|0)+','+j%W;if(c==='M')out[name(i)]='monitor';if(c!=='#'||rnd()<.12)continue;const by=[i-W,i-1,i-2,i-W-1,i-W+1].map(j=>out[name(j)]),ok=all.filter(x=>!by.includes(x)),fit=ok.length?ok:all.filter(x=>!by.slice(0,2).includes(x));out[name(i)]=fit[rnd()*fit.length|0]}
+  return out;
+}
 
 // ---- 動作 ----
 // 畫面上會動的東西，後面的蓋在前面上：代號、靜態圖、x、y、寬、走一格要幾毫秒
@@ -684,35 +772,37 @@ async function end(rec=true){
 function finish(){
   stopAll();sel=-1;draw();const o=s.over,win=o.type==='win';
   if(win||o.type==='late')$('bus').style.transform='translateX(420px)';
-  $('ot').textContent=win?'準時下班！'+(!demo&&!aid&&s.t<=LEVELS[level].fast?' ★':''):o.type==='late'?'末班車開走了':`${NAME[o.who]}被抓去加班`;
+  $('ot').textContent=win?'準時下班！'+(!demo&&!aid&&s.t<=now.fast?' ★':''):o.type==='late'?'末班車開走了':`${NAME[o.who]}被抓去加班`;
   const end='art-end-'+(win?'win':o.type==='late'?'late':WHO[o.who]);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
   // 看過下一步的那一局算過關，但不算最佳紀錄，也沒有 ★
-  const fast=LEVELS[level].fast,mine=win&&!demo,had=perfect();if(mine)record(level,aid?99:s.t);const best=mine?bests[level]:0,prize=mine&&!had&&perfect(),shine=mine&&!aid&&s.t<=fast;
+  const fast=now.fast,mine=win&&!demo,had=perfect(),t=aid?99:s.t;if(mine)level===DAY?punch(t):record(level,t);const best=!mine?0:level===DAY?log[day]:bests[level],prize=mine&&!had&&perfect(),shine=mine&&!aid&&s.t<=fast;
   $('ob').textContent=win?(demo?'這是其中一種最快的走法。換你試試看。':(shine?`${s.t} 回合，這一關最快就是這樣，拿到 ★。`:s.t<=fast?`${s.t} 回合，這一關最快就是這樣。看過下一步的那一局不算 ★。`:`用了 ${s.t} 回合，${fast} 回合過關就有 ★。`)+(s.push>info.push?info.extra:'')):o.type==='late'?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':'冒險者說只是想問路。可以退一步，換個走法。';
-  $('oh').innerHTML=`<span>下班打卡單</span><span>第 ${level+1} 關　${info.name}</span>`;
+  $('oh').innerHTML=`<span>下班打卡單</span><span>${level===DAY?'每日一關':`第 ${level+1} 關`}　${info.name}</span>`;
   $('slip').innerHTML=NAME.map((n,i)=>{const out=s.e[i]===OUT,bad=o.type==='late'?'沒搭上':o.who===i?'加班':'';
     return `<li><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${SYM[i]}"/></svg><span>${n}</span>${out?`<time>${s.off?.[i]?clock(s.off[i]):'上車了'}</time><b>準時</b>`:`<time class="no">${bad?'沒打卡':'還在公司'}</time>${bad?`<b class="bad">${bad}</b>`:''}`}</li>`}).join('');
-  $('os').innerHTML=(demo?[]:[`${s.t} 回合`,...(G.BOSS||G.MAP.join('').includes('C')?[`推${G.BOSS?'魔王':'寶箱'} ${s.push} 次`]:[]),`退一步 ${stat.undo} 次`,`重來 ${stat.again} 次`,`看提示 ${hinted} 個`,...(aid?[`看下一步 ${aid} 次`]:[]),...(best&&best<99?[`你的最佳 ${best} 回合`]:[]),...(mine?[`★ ${stars()}/${INFO.length}`]:[])]).map(x=>`<span>${x}</span>`).join('');
-  $('oa').innerHTML=(win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':''))+(mine?`<button class="go" id="${prize||!INFO[level+1]?'oe">'+(prize?'領全勤獎':'看結局'):'on">下一關'}</button><button id="oz">再玩一次</button>`:`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`);levels();
-  if(!win&&solver)solver.postMessage({run,level,past});
+  $('os').innerHTML=(demo?[]:[`${s.t} 回合`,...(G.BOSS||G.MAP.join('').includes('C')?[`推${G.BOSS?'魔王':'寶箱'} ${s.push} 次`]:[]),`退一步 ${stat.undo} 次`,`重來 ${stat.again} 次`,`看提示 ${hinted} 個`,...(aid?[`看下一步 ${aid} 次`]:[]),...(best&&best<99?[`你的最佳 ${best} 回合`]:[]),...(!mine?[]:level===DAY?[`連續 ${streak()} 天`]:[`★ ${stars()}/${INFO.length}`])]).map(x=>`<span>${x}</span>`).join('');
+  $('oa').innerHTML=(win?'':'<button class="go" id="ou">退一步</button>'+(solver?'<button id="or" disabled style="flex-basis:100%;order:9">正在找還有救的那一步</button>':''))+(mine?`<button class="go" id="${level===DAY?'oc">看出勤表':prize||!INFO[level+1]?'oe">'+(prize?'領全勤獎':'看結局'):'on">下一關'}</button><button id="oz">再玩一次</button>`:`<button id="oz" class="${win?'go':''}">${demo?'換我玩':'再玩一次'}</button>`);levels();
+  if(!win&&solver)solver.postMessage({run,level,day,past});
   setTimeout(()=>{if(!s.over)return;$('over').hidden=false;$('over').querySelector('button').focus({preventScroll:true})},(win||o.type==='late')&&!calm?1100:450);
 }
 let solver=null;
 // 兩種工作：輸了找還有救的那一步（k）；玩到一半問下一步（tip），已經沒救的話也一起找 k
 const think=(G,s,past,ms)=>{const tip=G.advise(s,ms);return{tip,k:tip===null?G.lastSafe(past,ms):-1}};
-try{solver=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';const think='+think+';onmessage=({data:d})=>{const G=GAMES[d.level];postMessage(d.ask?{ask:d.ask,...think(G,d.s,d.past,5000)}:{run:d.run,k:G.lastSafe(d.past,6000)})}'],{type:'text/javascript'})));solver.onmessage=({data:d})=>{if(d.ask)answer(d);else if(d.run===run&&s.over)rescue(d.k)};solver.onerror=()=>{rescue(-1);answer({ask:asked,tip:undefined})}}catch{solver=null}
+try{solver=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';const think='+think+';const old={};onmessage=({data:d})=>{const G=GAMES[d.level]||(old[d.day]??=makeGame(daily(d.day)));postMessage(d.ask?{ask:d.ask,...think(G,d.s,d.past,5000)}:{run:d.run,k:G.lastSafe(d.past,6000)})}'],{type:'text/javascript'})));solver.onmessage=({data:d})=>{if(d.ask)answer(d);else if(d.run===run&&s.over)rescue(d.k)};solver.onerror=()=>{rescue(-1);answer({ask:asked,tip:undefined})}}catch{solver=null}
 function rescue(k){const b=$('or');if(!b)return;if(k<0||k===past.length-1){b.remove();return}
   b.disabled=false;b.textContent=when(k);b.onclick=()=>back(k)}
 const when=k=>past[k].t===s.t&&s.over?.type!=='late'?'退回這回合剛才，那時還有救':`回到 ${clock(past[k].t)}，那時還有救`;
 function back(k){run++;stopAll();stat.undo++;eye=undefined;s=past[k];past.length=k;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('回到最後一個還有救的時候。下一步換個走法。');draw()}
 function undo(){if(busy||demo||!past.length)return;run++;stopAll();s=past.pop();stat.undo++;eye=undefined;$('over').hidden=true;$('bus').style.transform='';sel=-1;nextSel();say('時間倒回一步。');draw()}
 function reset(count=true){run++;stopAll();for(const u in left)delete left[u];busy=false;if(count&&!demo)stat.again++;demo=false;s=G.start();past=[];sel=s.nap?2:1;armed=false;eye=[];told=[];aid=0;$('over').hidden=true;$('bus').style.transform='';say(info.intro);draw()}
-function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}<small>${star(k)?`${bests[k]} 回合，最快了`:bests[k]?`${bests[k]<99?`${bests[k]} 回合，`:'過關，'}最快 ${LEVELS[k].fast}`:'還沒過關'}</small>${star(k)?'<i class="star">★</i>':bests[k]?'<i>✓</i>':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=`第 ${level+1} 關 ▾`;
+function levels(){const h=INFO.map((v,k)=>`<button data-k="${k}" aria-pressed="${k===level}">${k+1} ${v.name}<small>${star(k)?`${bests[k]} 回合，最快了`:bests[k]?`${bests[k]<99?`${bests[k]} 回合，`:'過關，'}最快 ${LEVELS[k].fast}`:'還沒過關'}</small>${star(k)?'<i class="star">★</i>':bests[k]?'<i>✓</i>':''}</button>`).join('');document.querySelectorAll('.levels').forEach(e=>e.innerHTML=h);$('menuBtn').textContent=(level===DAY?'每日一關':`第 ${level+1} 關`)+' ▾';
   const n=stars(),all=INFO.length;$('starBtn').textContent=`★ ${n}/${all}`;$('starBtn').setAttribute('aria-label',`出勤表，${all} 關裡有 ${n} 關拿到星星`);
-  $('goal').textContent=perfect()?'每一關都拿到 ★，全勤獎是你的了。':`用最快的回合數過關就有 ★，現在有 ${n} 顆。${all} 顆都拿到就是全勤獎。`;$('finBtn').hidden=!bests[all-1]}
+  $('goal').textContent=perfect()?'每一關都拿到 ★，全勤獎是你的了。':`用最快的回合數過關就有 ★，現在有 ${n} 顆。${all} 顆都拿到就是全勤獎。`;$('finBtn').hidden=!bests[all-1];
+  // 今天的每日一關還沒玩，就在打開出勤表的按鈕上點一顆紅點。第一次來的人先玩第 1 關，不提醒
+  const done=log[today()],row=streak(),due=!done&&bests.some(x=>x);$('daySay').textContent=done?`${done<=daily(today()).fast?'★':'✓'} 連續 ${row} 天`:row?`已連續 ${row} 天`:'今天還沒玩';for(const id of ['menuBtn','starBtn'])$(id).classList.toggle('due',due);if(due)$('starBtn').setAttribute('aria-label',$('starBtn').getAttribute('aria-label')+'，今天的每日一關還沒玩')}
 const ROAD=296;
 function road(){$('road').innerHTML=`<path d="M30-60H388" stroke="#6d4a72" stroke-width="16" stroke-linecap="round"/><g transform="translate(62 0)"><rect id="gone" x="0" y="-68" width="${ROAD}" height="16" fill="#d98242"/><path d="M0-60h-32" stroke="#d98242" stroke-width="16" stroke-linecap="round"/>${Array.from({length:G.LAST},(_,i)=>`<circle cx="${(i+1)*ROAD/G.LAST}" cy="-60" r="5.5"/>`).join('')}</g><path d="M402-52v-44" stroke="#fff3dc" stroke-width="5" stroke-linecap="round"/><rect x="390" y="-102" width="24" height="20" rx="5" fill="#fff3dc"/><path d="M396-92h12" stroke="#c9213a" stroke-width="6"/><use id="mini" href="#art-bus" x="27" y="-97" width="70" height="28"/>`}
-function load(k){level=k;G=GAMES[k];info=INFO[k];WHO[1]=SYM[1]=UNITS[3][1]=G.NAPS?'cleaner':G.CALLS?'bat':'goblin';[NAME[1],LINES[1],BYE[1]]=ONE[WHO[1]];foes=G.SPLIT?TRIO:SQUAD;UNITS[1]=G.BOSS?DESK:CHEST;crew();stat={undo:0,again:0};hinted=0;const has=[...G.MAP.join('')+(G.PAPERS?'*':'')+(G.PCS.length&&!G.CALLS?'m':'')],any=x=>!!x&&[...x].some(c=>has.includes(c));document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=!any(e.dataset.need)||any(e.dataset.not));road();scene();levels();reset(false)}
+function load(k,n=today()){level=k;day=n;if(k===DAY){now=daily(n);G=makeGame(now);info=brief(n)}else{now=LEVELS[k];G=GAMES[k];info=INFO[k]}WHO[1]=SYM[1]=UNITS[3][1]=G.NAPS?'cleaner':G.CALLS?'bat':'goblin';[NAME[1],LINES[1],BYE[1]]=ONE[WHO[1]];foes=G.SPLIT?TRIO:SQUAD;UNITS[1]=G.BOSS?DESK:CHEST;crew();stat={undo:0,again:0};hinted=0;const has=[...G.MAP.join('')+(G.PAPERS?'*':'')+(G.PCS.length&&!G.CALLS?'m':'')],any=x=>!!x&&[...x].some(c=>has.includes(c));document.querySelectorAll('#how [data-need]').forEach(e=>e.hidden=!any(e.dataset.need)||any(e.dataset.not));road();scene();levels();reset(false)}
 // ---- 結局 ----
 // 過了最後一關就能看，全部用遊戲裡現有的圖拼成。★ 集滿的話，魔王也準時下班，最後一張換成獎狀
 const pic=(n,x,y,w,h=w)=>`<use href="#art-${n}" x="${x}" y="${y}" width="${w}" height="${h}"/>`,word=(t,x,y,size,fill='#2e1833')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${fill}">${t}</text>`;
@@ -754,9 +844,11 @@ function ending(k=0){
 $('finGo').onclick=()=>page<ENDING.length-1?ending(page+1):$('fin').close();
 $('finNo').onclick=()=>{$('fin').close();if(page===ENDING.length-1)$('menu').showModal()};
 $('finBtn').onclick=()=>{$('menu').close();ending()};
+$('dayBtn').onclick=()=>{$('menu').close();if(level!==DAY||day!==today()||s.over)load(DAY)};
+document.addEventListener('visibilitychange',()=>document.hidden||levels());// 放著過夜再回來，換成新的一天
 async function show(){
   reset(false);demo=true;const id=run;draw();
-  for(let k=0;k<LEVELS[level].demo.length;k++){for(const [i,d] of LEVELS[level].demo[k]){sel=i;await wait(200);if(id!==run)return;await act(i,[d],false);if(id!==run)return}
+  for(let k=0;k<now.demo.length;k++){for(const [i,d] of now.demo[k]){sel=i;await wait(200);if(id!==run)return;await act(i,[d],false);if(id!==run)return}
     if(s.over)return;await wait(450);if(id!==run)return;await end(false);if(id!==run)return}
 }
 // 提示看完以後，可以只看下一步，或從頭看完整示範。打開視窗就先開始算，算好才能按
@@ -764,7 +856,7 @@ let asked=0;
 function hint(){
   if(busy||demo||s.over)return;if(hinted<info.hint.length){say('提示：'+info.hint[hinted++]);return draw()}
   const b=$('one');b.hidden=false;b.disabled=true;b.textContent='正在算下一步';$('tip').textContent='可以只看下一步，再換你接手。完整示範會從頭開始，現在玩到的進度就沒了。';$('help').showModal();
-  const ask=++asked;if(solver)solver.postMessage({ask,level,s,past});else setTimeout(()=>answer({ask,...think(G,s,past,1500)}),50);
+  const ask=++asked;if(solver)solver.postMessage({ask,level,day,s,past});else setTimeout(()=>answer({ask,...think(G,s,past,1500)}),50);
 }
 function answer({ask,tip,k}){
   const b=$('one');if(ask!==asked||!$('help').open)return;b.disabled=false;
@@ -803,14 +895,14 @@ $('menuBtn').onclick=$('starBtn').onclick=()=>$('menu').showModal();$('helpBtn')
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',ev=>{if(ev.target===d||ev.target.className==='close')d.close()}));
 $('crew').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b&&!demo)pick(+b.dataset.i)});
 $('end').onclick=()=>end();$('undo').onclick=undo;$('again').onclick=()=>reset();$('hint').onclick=hint;$('full').onclick=()=>{$('help').close();show()};
-$('oa').addEventListener('click',ev=>{if(ev.target.id==='ou')undo();if(ev.target.id==='oz')reset();if(ev.target.id==='on')load(level+1);if(ev.target.id==='oe')ending()});
+$('oa').addEventListener('click',ev=>{if(ev.target.id==='ou')undo();if(ev.target.id==='oz')reset();if(ev.target.id==='on')load(level+1);if(ev.target.id==='oe')ending();if(ev.target.id==='oc')$('menu').showModal()});
 document.addEventListener('keydown',ev=>{if(ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('dialog[open]'))return;const k=ev.key,a=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k);
   if(a>=0){ev.preventDefault();arrow(a)}else if('123'.includes(k)&&!demo){if(!ev.repeat)pick(+k-1)}else if('456'.includes(k)&&G.CALLS){if(!ev.repeat&&!demo&&!busy&&!s.over){const c=G.PCS[k-4];if(c!==undefined)dial(c)}}else if(k==='e'||k==='E'){if(!demo)end()}else if(k==='z'||k==='Z')undo()});
 
 // 動作圖寫在這段程式後面，等整頁讀完再放進場景
 addEventListener('DOMContentLoaded',films);
-function boot(d){load(INFO[d.level]?d.level:0);if(d.stat)stat=d.stat;hinted=d.hinted||0;aid=d.aid||0;draw();if(d.v===4&&d.s&&!d.s.over){s=d.s;past=d.past||[];sel=-1;nextSel();draw()}}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>demo||busy?{v:4,level,stat,hinted}:{v:4,level,s,past,stat,hinted,aid});
+function boot(d){if(d.level===DAY&&d.day)load(DAY,d.day);else load(INFO[d.level]?d.level:0);if(d.stat)stat=d.stat;hinted=d.hinted||0;aid=d.aid||0;draw();if(d.v===4&&d.s&&!d.s.over){s=d.s;past=d.past||[];sel=-1;nextSel();draw()}}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>demo||busy?{v:4,level,day,stat,hinted}:{v:4,level,day,s,past,stat,hinted,aid});
 hot?.ready?hot.ready(d=>boot(d||{})):boot(hot?.data||{});
 }
 </script>
