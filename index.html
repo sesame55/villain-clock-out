@@ -114,7 +114,8 @@ dialog .close{display:block;width:100%;margin-top:12px}
 @media(orientation:landscape) and (min-height:560px){
   main{--pad:10px;padding:14px;gap:20px;grid-template-columns:minmax(0,calc((var(--h) - 48px)*1.0227 + 20px)) clamp(290px,30vw,360px)}
   #side{gap:14px}#crew{height:150px;max-height:none}
-  #side>.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}#side .levels button{padding:0 2px}#menuBtn{display:none}
+  #side>.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}#side .levels{gap:6px 8px}#side .levels button{padding:0 2px;min-height:38px}#menuBtn{display:none}
+  @media(max-width:1180px){#crew{height:clamp(90px,calc(var(--h) - 568px),150px)}}
   h1{font-size:clamp(26px,3vw,38px)}
   #say,#say.long{font-size:16px;height:calc(4.2*16px + 20px)}#acts #end{min-height:64px}#end b{font-size:22px}#next{font-size:15px}
 }
@@ -123,7 +124,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
   #side{gap:18px}#side>.levels{grid-template-columns:repeat(3,minmax(0,1fr))}#crew{height:204px}#head button,.levels button,#acts button{font-size:18px;min-height:52px}
   #say,#say.long{font-size:19px;height:calc(4.2*19px + 24px)}#acts #end{min-height:80px}#end b{font-size:27px}#next{font-size:18px}#crew{font-size:19px}#crew small{font-size:15px}
 }
-@media(orientation:landscape) and (max-height:559px){#how{width:min(720px,calc(100vw - 20px))}#how ul{columns:2;column-gap:28px}#how li{break-inside:avoid}dialog{padding:12px 18px}dialog ul{font-size:14px}#keys{margin-top:4px}dialog .close{margin-top:8px}#card{max-width:640px;grid-template-columns:1fr 1fr;gap:24px}#card>div{align-content:start}#pic svg{max-height:calc(var(--h)*.3)}#slip li{height:36px}#card h2{font-size:26px}}
+@media(orientation:landscape) and (max-height:559px){h1{font-size:16px}#how,#menu{width:min(720px,calc(100vw - 20px))}#menu .levels{grid-template-columns:repeat(4,minmax(0,1fr))}#how ul{columns:2;column-gap:28px}#how li{break-inside:avoid}dialog{padding:12px 18px}dialog ul{font-size:14px}#keys{margin-top:4px}dialog .close{margin-top:8px}#card{max-width:640px;grid-template-columns:1fr 1fr;gap:24px}#card>div{align-content:start}#pic svg{max-height:calc(var(--h)*.3)}#slip li{height:36px}#card h2{font-size:26px}}
 @media(prefers-reduced-motion:reduce){.u,#bus,#mini,#gone{transition:none}#slip b{animation:none}}
 </style>
 </head>
@@ -175,23 +176,23 @@ dialog .close{display:block;width:100%;margin-top:12px}
   </section>
 </main>
 <dialog id="how" aria-labelledby="howT"><h2 id="howT">怎麼玩</h2><ul>
-      <li>三位員工都要在 18:00 前走到右上角的出口上車。</li>
-      <li>點員工，再點亮起的格子。每個人每回合的步數不同。</li>
+      <li>三人都要在 18:00 前到右上角出口。</li>
+      <li>點員工，再點亮起的格子。每人步數不同。</li>
       <li>員工卡上寫著最快再幾回合到出口。黑底是不能再拖，紅底是趕不上了，要退一步。</li>
-      <li>員工可以從同事旁邊擠過去，但不能停在同一格。</li>
+      <li>可以擠過同事，但不能停在同一格。</li>
       <li>石像這回合沒動，冒險者就當他是雕像：不追他，也不抓他。</li>
       <li data-need="Z">清潔員在睡覺，有同事走到旁邊就會醒，馬上能走。睡著的時候，冒險者以為他只是一朵蘑菇，不追也不抓。</li>
       <li data-need="C">站在寶箱旁邊點寶箱，就能推一格。推完這回合就不能再走。</li>
       <li data-need="P">冒險者每回合走兩格，追最近的人。頭上跳出驚嘆號，就是換目標了。</li>
       <li data-need="K">冒險者各走一格，追最近的人。泡泡是他要去找誰，驚嘆號是換目標了。</li>
       <li data-need="C" data-not="K">寶箱在金色範圍內被看到，他們就會去開，開完要停一回合。</li>
-      <li data-need="K">騎士在金色範圍內會去開寶箱，法師聽到電腦響會去開會，都要停一回合。弓箭手只追人。</li>
-      <li data-need="D">魔王坐在有輪子的椅子上加班。站在旁邊點他，就會一路滑到有東西擋住。推完這回合就不能再走。</li>
-      <li data-need="D">冒險者在金色範圍內看到魔王，就會過去打王，停三回合。打完他就回家了。</li>
+      <li data-need="K"><span data-need="C">騎士在金色範圍內會去開寶箱，</span><span data-need="D">騎士在金色範圍內會去打王，停三回合，打完魔王就回家。</span><span data-need="m">法師聽到電腦響會去開會，</span>要停一回合。弓箭手只追人。</li>
+      <li data-need="D">魔王的椅子有輪子。在旁邊點他，就會一路滑到底。推完這回合不能再走。</li>
+      <li data-need="D" data-not="K">冒險者在金色範圍內看到魔王，就會過去打王，停三回合。打完他就回家了。</li>
       <li data-need="m">兩台有框的電腦連在一起。站在旁邊點一台，另一台就會響，<span data-need="P">冒險者會先去開會，到了要停一回合。</span>整關只能用一次，按完這回合就不能再走。</li>
       <li data-need="V">總機在哪裡都能讓電腦響：選總機，再點有框的電腦。冒險者會先過去開會，到了要停一回合。每台只能響一次，打完這回合就不能再走。</li>
       <li data-need="*">哥布林可以把文件撒在腳下：點他兩次就會撒。用掉一步，還能接著走，整關只能撒一次。冒險者踩到會停下來撿，要停一回合。</li>
-      <li data-need="^&gt;v&lt;">單向門只能順著箭頭走，冒險者和寶箱也一樣。</li>
+      <li data-need="^&gt;v&lt;">單向門只能順著箭頭走，冒險者<span data-need="C">和寶箱</span>也一樣。</li>
     </ul><p id="keys">鍵盤：1、2、3 選人，方向鍵移動，E 結束回合，Z 退一步<span data-need="V">，4、5 讓電腦響（從上到下）</span></p><button class="close">知道了</button></dialog>
 <dialog id="help" aria-labelledby="helpT"><h2 id="helpT">要看示範嗎？</h2><p id="tip" aria-live="polite"></p><div class="pair"><button id="one" class="go"></button><button id="full">看完整示範</button></div><button class="close" autofocus>我自己來</button></dialog>
 <dialog id="menu" aria-labelledby="menuT"><h2 id="menuT">選關</h2><div class="levels"></div><button class="close">回到遊戲</button></dialog>
@@ -218,6 +219,14 @@ const LEVELS=[
     demo:[[[0,3],[1,1],[2,0],[2,1],[2,1]],[[0,2],[1,3],[2,2],[2,2]],[],[[1,1],[1,1],[0,2],[2,1]],[[1,1],[1,0],[0,1],[2,1]],[[0,1],[1,0],[2,1]],[[0,0],[2,1]],[[0,0],[2,0],[2,0]]]},
   {last:11,fast:8,map:[".#.....#X",".#.#####.","......G..","##.#.#.#.","...#.#..P",".#D#.###.",".#I#B..#."],
     demo:[[[0,1],[1,0],[1,0],[2,0]],[[1,0],[1,0],[2,0],[2,0],[2,0]],[[1,2],[2,1]],[[0,1],[2,3],[2,2]],[[0,0],[1,0],[1,1]],[[0,0],[1,1],[1,1],[2,0],[2,1],[2,1]],[[1,1],[1,0],[2,1],[2,1],[2,1]],[[1,0],[2,1],[2,0],[2,0]]]},
+  {last:11,fast:8,map:["...#G...X",".#.#####.","...#.#...","##.#P#.#.","...>.>...","##.#.####","I..#.Z..."],
+    demo:[[[0,1],[2,1],[2,1],[2,0]],[[0,1],[2,0],[2,1],[2,1]],[[0,1],[2,2],[2,2],[2,0],[1,3]],[[0,1],[2,0],[2,1],[1,0],[1,0]],[[2,1],[2,1],[2,1],[1,1],[1,1]],[[2,0],[2,0],[2,0],[1,1],[1,1]],[[1,0],[1,0],[2,0]],[[1,0],[1,0]]]},
+  {last:12,papers:1,fast:9,map:["..P..#..X","##.###.M.","B........",".#.#####.",".#.#....G","##.M##.##","...#I...."],
+    demo:[[[0,0],[1,1],[2,1],[2,1],[2,0]],[[0,0],[1,4],[1,3],[2,0],[2,1],[2,1]],[[0,0],[2,0],[2,0]],[[0,0],[2,0],[2,3]],[[1,1],[1,1],[2,0]],[[1,1],[1,1]],[[1,1],[1,1]],[[1,0],[1,0]],[[1,1],[1,1]]]},
+  {last:11,fast:9,map:[".......#X","P###.#.M.",".....#G..",".#####.##","I#...D...","##.#.#.##","..V..#..."],
+    demo:[[[0,1],[1,0],[1,5],[2,0],[2,0],[2,1]],[[0,1],[1,0],[1,1],[2,1],[2,1],[2,1]],[[0,0],[1,1],[1,1],[2,0]],[[0,0],[1,1],[1,0],[2,0]],[[1,0],[1,1],[2,1],[2,1]],[[2,3]],[[1,1],[1,0],[2,1],[2,2],[2,2]],[[1,0],[2,1],[2,1],[2,0]],[[2,0]]]},
+  {last:10,fast:7,map:[".I.MG...X",".#####.#.","..W......","##.#.#.#.",".M.#.#.#D",".#####K#.","A...B...."],
+    demo:[[[0,1],[1,1],[2,3]],[[0,1],[2,1],[2,1],[2,1]],[[0,1],[1,1],[1,0],[2,3],[2,3],[2,2]],[[0,1],[1,0],[1,0],[2,2],[2,1],[2,1]],[[1,0],[1,0],[2,1],[2,1],[2,1]],[[1,0],[1,1],[2,1],[2,0],[2,0]],[[1,1],[2,1],[2,1]]]},
 ];
 const makeGame=({map:MAP,last:LAST,papers:PAPERS=0,demo:DEMO=[]})=>{
   const W=9,H=7,SPEED=[1,2,3],SEE=4,REST=1,FIGHT=3,OUT=-1,DROP=4,CALL=5;
@@ -320,7 +329,10 @@ const makeGame=({map:MAP,last:LAST,papers:PAPERS=0,demo:DEMO=[]})=>{
       else{let b=99;s.e.forEach((x,i)=>{if(x!==OUT&&!hide(i)&&D[p][x]<b){b=D[p][x];goal=x;r.aim=i}})}
       if(goal<0)break;
       // 冒險者可以擠在同一格，不會互相擋路
-      const q=s.p[k]=[0,1,2,3].map(d=>go(p,d)).find(v=>v>=0&&D[v][goal]<D[p][goal])??p;r.path.push(q);
+      const q=[0,1,2,3].map(d=>go(p,d)).find(v=>v>=0&&D[v][goal]<D[p][goal])??p;
+      // 趕著去開會，路上卻被魔王擋住，就先打王；打完再去開會
+      if(BOSS&&me.chest&&q===s.c){r.fight=true;r.aim='boss';return halt('boss',FIGHT)}
+      s.p[k]=q;r.path.push(q);
       const hit=s.e.indexOf(q);if(hit>=0&&!hide(hit)){r.caught=hit;return r}
       if(seats.includes(q))return meet();
       if(me.chest&&q===s.c){s.o=s.c;s.c=-1;s.seen=false;r.opened=true;return halt('cash')}
@@ -440,6 +452,18 @@ const INFO=[
   {name:'魔王沒下班',intro:'魔王還在加班！他的椅子有輪子，推一下會滑到底。冒險者看到他就去打王。',push:0,extra:'',
     hint:['小鬼被魔王堵在下面，往上推就對了，最晚第 6 回合要推。椅子會一路滑到最上面。','冒險者離魔王 4 步內才看得到他。哥布林先到中間的走廊露個臉，把冒險者引過來。','打王會停 3 回合，趁這時候全部往出口跑。石像先站著別動，最晚第 8 回合要出發。'],
     props:{'0,1':'plant','0,7':'lamp','1,1':'cabinet','1,3':'papers','1,4':'lamp','1,5':'cabinet','1,6':'papers','1,7':'plant','3,0':'lamp','3,1':'papers','3,3':'plant','3,5':'lamp','3,7':'plant','4,3':'cabinet','4,5':'papers','5,1':'cabinet','5,3':'lamp','5,5':'plant','5,6':'papers','5,7':'cabinet','6,1':'plant','6,3':'papers','6,7':'lamp'}},
+  {name:'有去無回',intro:'清潔員又睡著了！兩扇單向門都只能往右走，進去就回不來，冒險者也一樣。',push:0,extra:'',
+    hint:['清潔員睡在兩扇門中間，只有小鬼趕得去叫他，最晚第 6 回合要叫醒。','石像先往出口走，冒險者會追著他過右邊那扇門。他們回不來，中間就安全了。','小鬼等冒險者過了門再進去，叫醒清潔員，兩個人一起從右邊那扇門出去。'],
+    props:{'0,3':'cabinet','1,1':'plant','1,3':'lamp','1,5':'cabinet','1,6':'lamp','1,7':'papers','2,3':'papers','2,5':'plant','3,0':'papers','3,1':'lamp','3,3':'plant','3,5':'papers','3,7':'cabinet','5,0':'cabinet','5,1':'plant','5,3':'papers','5,5':'plant','5,6':'papers','5,7':'lamp','6,3':'lamp'}},
+  {name:'拖到開會',intro:'哥布林躲在左邊的死路，快被追到了！他手上有一疊文件，右上角還有一台有框的電腦。',push:0,extra:'',
+    hint:['電腦還沒響，哥布林最危險。先往右走一格撒文件，再躲回左邊，最晚第 3 回合要撒。','石像和小鬼都趕得到右上角的電腦，最晚第 5 回合要按。左下角那台一響，冒險者就會下去開會。','冒險者一往下走，哥布林就沿著中間的走廊往右跑。石像最晚第 9 回合要出發。'],
+    props:{'0,5':'plant','1,0':'plant','1,1':'lamp','1,3':'cabinet','1,4':'lamp','1,5':'cabinet','1,7':'monitor','3,1':'cabinet','3,3':'lamp','3,4':'plant','3,5':'lamp','3,6':'cabinet','3,7':'plant','4,1':'lamp','4,3':'cabinet','5,0':'plant','5,1':'cabinet','5,3':'monitor','5,4':'lamp','5,5':'plant','5,7':'lamp','6,3':'plant'}},
+  {name:'魔王專線',intro:'這次只有一台電腦，電話只能打一次。魔王也還沒下班，坐在走廊中間。',push:0,extra:'',
+    hint:['冒險者一下就追到了，總機最晚第 2 回合要打電話。他們會從最上面繞去出口旁邊開會。','冒險者走開以後，小鬼就能從左邊上來，最晚第 6 回合要出發。石像站著別動也不會被抓。','開完會他們又會追人。總機把魔王往右推到底，冒險者看到他就去打王，大家趁這時候上車。'],
+    props:{'0,7':'plant','1,1':'plant','1,2':'papers','1,3':'cabinet','1,5':'papers','1,7':'monitor','2,5':'plant','3,1':'papers','3,2':'lamp','3,3':'plant','3,4':'papers','3,5':'lamp','3,7':'plant','3,8':'cabinet','4,1':'cabinet','5,0':'lamp','5,1':'plant','5,3':'cabinet','5,5':'plant','5,7':'papers','5,8':'lamp','6,5':'cabinet'}},
+  {name:'全員下班',intro:'最後一關！騎士愛打王，法師愛開會，弓箭手只追人。把他們一個一個支開。',push:0,extra:'',
+    hint:['石像和小鬼中間就有一台電腦。按下去，法師就會去左下角開會，最晚第 4 回合要按。','騎士從走道下來追哥布林，就會看到右邊的魔王，停下來打王，不會再追人。','哥布林從騎士讓出來的走道往上跑，弓箭手很慢，追不上。小鬼最晚第 6 回合要出發。'],
+    props:{'0,3':'monitor','1,1':'lamp','1,2':'cabinet','1,3':'plant','1,4':'lamp','1,5':'papers','1,7':'lamp','3,0':'papers','3,1':'plant','3,3':'cabinet','3,5':'plant','3,7':'papers','4,1':'monitor','4,3':'plant','4,5':'cabinet','4,7':'plant','5,1':'lamp','5,2':'cabinet','5,3':'papers','5,4':'lamp','5,5':'plant','5,7':'lamp'}},
 ];
 const BYE=['石像上車了，公車往下沉了一點。','哥布林上車了，文件還抱著。','小鬼上車了，還搶到靠窗的位子。'];
 // 1 號員工每關可以換人，進關卡時由 load 換上
@@ -455,7 +479,7 @@ const CHEST=['uc','chest',6,4,88,180],DESK=['uc','boss',-6,-18,112,180],SLIDE=11
 const UNITS=[['uo','chest-open',6,4,88,180],CHEST,['u0','golem-statue',-4,-18,108,320],['u1','goblin',6,-4,88,190],['u2','imp',6,-4,88,140]];
 // 冒險者走在最前面：平常一整隊是一個單位，分頭行動時是三個。順序跟規則裡的 HEROES 一樣
 const SQUAD=[['h0','heroes',-6,-18,112,230]],TRIO=[['h0','knight',2,-10,96,230],['h1','mage',2,-10,96,230],['h2','archer',2,-10,96,230]],FOE=['騎士','法師','弓箭手'];
-const ABOUT=['騎士看到寶箱就會去開，平常追最近的人。','法師聽到電腦響就會去開會，平常追最近的人。','弓箭手不理寶箱，也不去開會，只追最近的人。'];
+const about=k=>[G.BOSS?'騎士看到魔王就會去打王，平常追最近的人。':'騎士看到寶箱就會去開，平常追最近的人。',G.PCS.length?'法師聽到電腦響就會去開會，平常追最近的人。':'法師愛開會，可是這一關沒有電腦，所以他只追最近的人。','弓箭手什麼都不理，只追最近的人。'][k];
 let foes=SQUAD;
 const units=()=>[...UNITS,...foes],PACE=id=>units().find(u=>u[0]===id)[5];
 // 每個單位有哪些動作圖，檔名是 anim- 加上這裡的名字
@@ -558,7 +582,7 @@ function draw(){
       m+=`<path d="${p}" fill="none" stroke="#c9213a" stroke-width="13" stroke-linecap="round" stroke-dasharray="4 24"/>`;t+=`<g transform="translate(${X(z)+50} ${Y(z)+50}) rotate(${g})"><path d="M-14-20L18 0-14 20z" fill="#c9213a" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>`;
       if(x.caught>=0)t+=`<rect x="${X(z)+4}" y="${Y(z)+4}" width="92" height="92" rx="16" fill="none" stroke="#c9213a" stroke-width="9"/>`});
     // 分頭行動時，每個人頭上的泡泡畫著他要去找誰
-    if(G.SPLIT)r.each.forEach((x,k)=>{if(x.rest||x.aim===null)return;const c=s.p[k],l=c%W===W-1||dx['h'+k]<0&&c%W?-1:1,bx=X(c)+50+dx['h'+k]+l*40,by=Y(c)-8,art=x.aim==='chest'?'chest':x.aim==='meet'?'prop-monitor':SYM[x.aim];
+    if(G.SPLIT)r.each.forEach((x,k)=>{if(x.rest||x.aim===null)return;const c=s.p[k],l=c%W===W-1||dx['h'+k]<0&&c%W?-1:1,bx=X(c)+50+dx['h'+k]+l*40,by=Y(c)-8,art={chest:'chest',boss:'boss',meet:'prop-monitor'}[x.aim]??SYM[x.aim];
       t+=`<g transform="translate(${bx} ${by})"><circle cx="${-l*20}" cy="27" r="6" fill="#fff" stroke="#2e1833" stroke-width="3"/><circle r="27" fill="#fff" stroke="#2e1833" stroke-width="4"/><use href="#art-${art}" x="-23" y="${x.aim==='meet'?-19:-24}" width="46" height="46"/></g>`});
     if(s.e[0]!==OUT&&G.statue(s))t+=tag(s.e[0],dx.u0,'雕像',true);
     if(s.nap)t+=tag(s.e[1],0,'睡著了',true);
@@ -617,7 +641,7 @@ function news(x,why,who,they){
   if(x.met)return[0,`${who}：「開會？怎麼沒有人？」${they}坐下來等。`];
   if(x.slip)return[1,`${who}：「這些文件是不是很重要？」${they}停下來撿。`];
   if(x.opened)return[2,`${who}：「有寶箱！」${they}停下來數錢。`];
-  if(x.fight)return[2,`${who}：「找到大魔王了！」${they}圍上去打王。`];
+  if(x.fight)return[2,`${who}：「找到大魔王了！」${they}衝上去打王。`];
   if(x.done)return[2,'魔王：「好啦，算你們贏。我要下班了。」'];
   if(x.rest&&why==='boss')return[3,`${who}打得正起勁，還要 ${s.rest[0]} 回合。`];
   if(x.rest)return[3,why==='pick'?`${who}把文件疊好，又想起正事了。`:why==='meet'?`${who}發現會議取消了，又想起正事。`:`${who}數完錢，又想起正事了。`];
@@ -711,7 +735,7 @@ function arrow(d){
   if(p)act(sel,p);else if(s.e.includes(v)&&s.m[sel])say(`前面是${NAME[s.e.indexOf(v)]}，步數不夠，擠不過去。`);
 }
 
-$('hits').addEventListener('click',ev=>{const c=+ev.target.dataset.c;if(Number.isNaN(c)||busy||demo||s.over)return;const i=s.e.indexOf(c);if(i>=0)return pick(i);if(G.SPLIT&&s.p.includes(c))return say(ABOUT[s.p.indexOf(c)]);if(G.CALLS&&G.PCS.includes(c))return dial(c);if(sel<0)return;
+$('hits').addEventListener('click',ev=>{const c=+ev.target.dataset.c;if(Number.isNaN(c)||busy||demo||s.over)return;const i=s.e.indexOf(c);if(i>=0)return pick(i);if(G.SPLIT&&s.p.includes(c))return say(about(s.p.indexOf(c)));if(G.CALLS&&G.PCS.includes(c))return dial(c);if(sel<0)return;
   if(c===s.c){const d=G.pushDir(s,sel);if(d>=0)return act(sel,[d]);return say(noPush())}
   if(G.PCS.includes(c)){const d=G.presses(s,sel).get(c);return d===undefined?say(noPress()):act(sel,[d])}
   const p=G.reach(s,sel).get(c);if(p)act(sel,p);else if(G.door(c)>=0)say(`這扇單向門只能往${'上右下左'[G.door(c)]}走。`)});
