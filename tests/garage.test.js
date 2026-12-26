@@ -47,7 +47,7 @@ test('「最快再幾回合」會把穿牆算進去，用掉以後就照走的�
 // go 是提示寫的最晚出發回合（第幾位員工、第幾回合），pass 是最晚第幾回合要穿牆，call、press、wake 是最晚第幾回合要打電話、按電腦、叫醒
 const FACTS=[
   {n:37,go:[[0,6],[2,6]],pass:5},{n:38,go:[[0,5]],call:6},{n:39,go:[[0,7]],pass:6},{n:40,go:[[0,6]],press:8,wake:7},{n:41,go:[[0,5]],pass:5},{n:42,go:[[2,7]]},
-  {n:43,go:[[0,3],[2,6]]},{n:44,go:[[0,6],[2,5]],pass:3},{n:45,go:[[0,5]],pass:2,press:3},{n:46,go:[[0,4],[2,4]]},{n:47,go:[[0,7]],pass:3},{n:48,go:[[0,5]],pass:6},
+  {n:43,go:[[0,3],[2,6]]},{n:44,go:[[0,6],[2,5]],pass:3},{n:45,go:[[0,5]],pass:2,press:3},{n:46,go:[[0,4],[2,4]]},{n:47,go:[],pass:3},{n:48,go:[[0,5]],pass:6},
 ];
 for(const {n,go,pass:through,press,call,wake} of FACTS){
   const l=LEVELS[n-1],m=l.map.join(''),G=makeGame(l),said=INFO[n-1].hint.join(''),last=(what,make,t)=>test(`第 ${n} 關：最晚第 ${t} 回合要${what}`,()=>{assert.equal(wins(l,make(t)),true);assert.equal(wins(l,make(t+1)),false);if(n!==37)assert.ok(said.includes(`第 ${t} 回合`),'提示沒寫')});
@@ -59,6 +59,15 @@ for(const {n,go,pass:through,press,call,wake} of FACTS){
 }
 test('第 37 關：往右穿牆只有第 3、4 回合來得及，就像提示寫的',()=>{for(let t=1;t<=9;t++)assert.equal(wins(LEVELS[36],pass(`s.t===${t}`,[at(0,1)])),t===3||t===4,`第 ${t} 回合`);assert.ok(INFO[36].hint[2].includes('第 3 或第 4 回合'))});
 test('第 39、41、44、45、47、48 關：提示說的那面牆真的可以',()=>{for(const [n,...w] of [[39,at(1,0)],[41,at(5,2)],[44,at(0,1)],[45,at(5,8)],[47,at(1,0),at(1,1),at(1,2)],[48,at(3,8)]])assert.equal(wins(LEVELS[n-1],pass('true',w)),true,`第 ${n} 關`)});
+test('第 47 關：照提示一步一步走，7 回合過關；晚一回合才穿牆，8 回合也過得了',()=>{
+  // 每回合一串：石、警、鬼是誰，後面是往哪裡走。警衛後面有牆的那一步就是穿牆
+  const l=LEVELS[46],G=makeGame(l),D='上右下左',PLAN=[['石上 鬼右右 警右下','石上 鬼右 警下下','石上 鬼上 警右右','石上 鬼上 警右右','石上 鬼上上 警右右','警上上','警上上'],
+    ['鬼右右右','鬼上上上 石上 警右下','鬼上 石上 警下下','石上 警右右','石上 警右右','石上 警右右','警上上','警上上']];
+  for(const turns of PLAN){let s=G.start();
+    turns.forEach((t,k)=>{for(const [who,...way] of t.split(' '))for(const w of way){s=G.step(s,'石警鬼'.indexOf(who),D.indexOf(w));assert.ok(s,`第 ${k+1} 回合走不了：${t}`)}if(!s.over)s=G.endTurn(s).s});
+    assert.equal(s.over?.type,'win');assert.equal(s.t,turns.length);assert.equal(s.bag,0)}
+  assert.equal(l.fast,7);
+});
 test('第 42 關：不穿牆也過得了，只是最快要 9 回合',()=>{const l=LEVELS[41],no=pass('false');assert.equal(wins({...l,last:9},no),true);assert.equal(wins({...l,last:8},no),false)});
 test('第 38、45 關：沒有電腦就過不了；第 40、45 關要按對電腦',()=>{for(const n of [38,45])assert.equal(wins(swap(LEVELS[n-1],/M/,'#')),false,`第 ${n} 關`);for(const n of [40,45]){assert.equal(wins(LEVELS[n-1],ban(PRESSED,'pc!==0')),true,`第 ${n} 關`);assert.equal(wins(LEVELS[n-1],ban(PRESSED,'pc===0')),false,`第 ${n} 關`)}});
 test('第 43、46、48 關：沒有寶箱或魔王就過不了',()=>{for(const n of [43,46,48])assert.equal(wins(swap(LEVELS[n-1],/[CD]/,'.')),false,`第 ${n} 關`)});
