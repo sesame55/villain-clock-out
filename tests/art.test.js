@@ -20,6 +20,13 @@ test('遊戲用到的圖都存在',()=>{
   // 結局是用現有的圖拼的
   const ending=[...html.matchAll(/pic\('([a-z-]+)'/g),...html.match(/^const STAFF=(.*);$/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);assert.ok(ending.length>8);
   for(const name of ending)assert.ok(slots.includes(name),`結局找不到 ${name}`);
+  const windows=[...html.match(/^  const face=(\[\[.*?\]\]);/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);assert.ok(windows.length>=6);
+  for(const name of windows)assert.ok(slots.includes(name),`開場找不到 ${name}`);
+});
+test('每一關過關後都有一句對白，說話的人有圖，也不會太長',()=>{
+  const INFO=new Function('return '+html.match(/^const INFO=(\[[\s\S]*?^\]);/m)[1])(),FACE=new Function('return '+html.match(/^const FACE=(\{.*?\});/m)[1])();
+  INFO.forEach(({name,talk},k)=>{assert.equal(talk?.length,2,`第 ${k+1} 關沒有對白`);const [who,line]=talk;assert.ok(slots.includes(FACE[who]),`第 ${k+1} 關 ${name}：${who} 沒有圖`);assert.ok(line.length<=22,`第 ${k+1} 關的對白 ${line.length} 個字，太長`)});
+  assert.equal(new Set(INFO.map(x=>x.talk[1])).size,INFO.length);
 });
 test('桌面擺設都在牆上；電腦只放在能按、能打的位置，不當擺設',()=>{
   const mod={exports:{}};new Function('module',html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1])(mod);
