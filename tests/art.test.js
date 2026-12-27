@@ -25,7 +25,7 @@ test('遊戲用到的圖都存在',()=>{
 });
 test('過關圖中間坐的是那一關上場的人，哥布林用 end-win',()=>{
   for(const role of new Set(GAMES.map(G=>G.ROLE)))assert.ok(slots.includes(role==='goblin'?'end-win':'end-win-'+role),`${role} 沒有過關圖的位置`);
-  assert.ok(art['end-win'],'其他人的圖還沒到時要用這一張');
+  for(const name of slots.filter(n=>n.startsWith('end-win')))assert.ok(art[name],`沒有 ${name} 的圖`);
 });
 test('警衛用飄的，影子留在地上',()=>{
   assert.deepEqual(people.filter(x=>x.hover).map(x=>x.name),['警衛']);
