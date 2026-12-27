@@ -2,14 +2,14 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {read,html,GAMES,INFO,CAST}=require('./helper.js'),people=Object.values(CAST);
 const slots=[...html.matchAll(/<symbol id="art-([^"]+)"/g)].map(m=>m[1]);
-// 動作分解圖沒有暫用圖，名單在人物表的 films
-const films=people.flatMap(x=>x.films).map(n=>'anim-'+n),all=[...slots,...films].sort();
+// 動作分解圖沒有暫用圖，名單在人物表的 films；總機飛行的只有結局用
+const films=people.flatMap(x=>x.films).map(n=>'anim-'+n),flights=[...html.matchAll(/pic\('(anim-[a-z-]+)'/g)].map(m=>m[1]),all=[...slots,...films,...flights].sort();
 const art=JSON.parse(html.match(/<script id="art" type="application\/json">([\s\S]*?)<\/script>/)[1]);
 
 test('遊戲、交接文件和換圖工具的圖片清單一致',()=>{
   const names=text=>[...new Set(text)].sort();
-  const doc=names([...read('docs/美術交接.md').matchAll(/^\| `([a-z-]+)\.png` \|/gm)].map(m=>m[1]));
-  const py=read('tools/art.py'),tool=names([...[...py.matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','garage','guild',...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z]+)'/g)].map(m=>'end-'+m[1])]);
+  const doc=names([...read('docs/美術交接.md').matchAll(/^\| `([a-z-]+?)(?:-\d+)?\.png` \|/gm)].map(m=>m[1]));// 改版的檔名後面有數字
+  const py=read('tools/art.py'),tool=names([...[...py.matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','garage','guild',...[...py.match(/^FLY = \{(.*?)\}/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]),...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z]+)'/g)].map(m=>'end-'+m[1])]);
   assert.deepEqual(doc,all);assert.deepEqual(tool,all);
 });
 test('放進遊戲的圖都有位置，而且是 WebP',()=>{
@@ -19,7 +19,7 @@ test('遊戲用到的圖都存在',()=>{
   for(const [,name] of html.matchAll(/href="#art-([a-z-]+)"/g))assert.ok(slots.includes(name),`找不到 ${name}`);
   // 結局是用現有的圖拼的
   const ending=[...html.matchAll(/pic\('([a-z-]+)'/g),...html.match(/^const STAFF=(.*);$/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);assert.ok(ending.length>8);
-  for(const name of ending)assert.ok(slots.includes(name),`結局找不到 ${name}`);
+  for(const name of ending)assert.ok(slots.includes(name)||flights.includes(name)&&art[name],`結局找不到 ${name}`);
   const windows=[...html.match(/^  const face=(\[\[.*?\]\]);/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);assert.ok(windows.length>=6);
   for(const name of windows)assert.ok(slots.includes(name),`開場找不到 ${name}`);
 });

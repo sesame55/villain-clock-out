@@ -33,7 +33,7 @@ CUTOUT = {
     'archer':        (100, 100, 2.56, (6, 8, 94, 91)),
     'boss':          (100, 100, 2.56, (3, 3, 97, 95)),
     'chest':         (100, 100, 2.56, (12, 24, 88, 84)),
-    'chest-open':    (100, 100, 2.56, (12, 24, 88, 84)),
+    'chest-open':    (100, 100, 2.56, (6, 7.8, 94, 84)),  # 蓋子掀起來比較高。上緣算過，讓箱子跟關著的時候一樣大
     'prop-monitor':  (100, 100, 2.56, (18, 12, 82, 78)),
     'prop-papers':   (100, 100, 2.56, (18, 12, 82, 78)),
     'prop-plant':    (100, 100, 2.56, (18, 6, 82, 78)),
@@ -57,32 +57,38 @@ CUTOUT = {
     'prop-cup':      (100, 100, 2.56, (16, 10, 84, 79)),
     'bento':         (100, 100, 2.56, (12, 8, 88, 86)),
     'papers-floor':  (100, 100, 2.56, (8, 12, 92, 94)),
-    'bus':           (338, 136, 2, (0, 0, 338, 136)),
+    'bus':           (374, 136, 2, (0, 0, 374, 136)),
 }
 # 鋪滿的圖：輸出的寬、高。從正中間裁出需要的比例。
 COVER = {'skyline': (1500, 283), 'garage': (1500, 283), 'guild': (1500, 283), **{'end-' + k: (840, 560) for k in ('win', 'late', 'golem', 'goblin', 'imp', 'cleaner', 'bat', 'slime', 'chef', 'guard')}}
-# 動作分解圖：對照哪張靜態圖、用哪一格來對大小（None 是用最高的一格）。
+# 動作分解圖：對照哪張靜態圖、用哪一格來對大小（None 是用最高的一格）、再放大多少。
+# 走路時會彎腰或伸直腿，最高的一格不一定跟站著一樣高。乘上最後的數字，頭和身高才會都跟靜態圖差不多，不會一走路就變小。
 # 大小、腳底和左右位置都對齊那張靜態圖，開始和停止播放時才不會跳動。
 ANIM = {
-    'anim-goblin-walk':  ('goblin', None),
-    'anim-golem-walk':   ('golem-walk', None),
-    'anim-imp-walk':     ('imp', None),
-    'anim-cleaner-walk': ('cleaner', None),
-    'anim-bat-walk':     ('bat', None),
-    'anim-slime-walk':   ('slime', None),
-    'anim-chef-walk':    ('chef', None),
-    'anim-guard-walk':   ('guard', None),
-    'anim-chief-walk':   ('chief', None),
-    'anim-heroes-walk':  ('heroes', None),
-    'anim-knight-walk':  ('knight', None),
-    'anim-mage-walk':    ('mage', None),
-    'anim-archer-walk':  ('archer', None),
-    'anim-boss-fight':   ('boss', None),
-    'anim-golem-freeze': ('golem-statue', 3),
-    'anim-imp-push':     ('imp', 3),
-    'anim-heroes-count': ('heroes-count', None),
-    'anim-chest-open':   ('chest', 0),
+    'anim-goblin-walk':  ('goblin', None, 1.06),
+    'anim-golem-walk':   ('golem-walk', None, 1.02),
+    'anim-imp-walk':     ('imp', None, 1.06),
+    'anim-cleaner-walk': ('cleaner', None, 1.03),
+    'anim-bat-walk':     ('bat', None, 1.02),
+    'anim-slime-walk':   ('slime', None, 1.08),
+    'anim-chef-walk':    ('chef', None, 1.04),
+    'anim-guard-walk':   ('guard', None, 1),
+    'anim-chief-walk':   ('chief', None, 1.06),
+    'anim-heroes-walk':  ('heroes', None, 1.03),
+    'anim-knight-walk':  ('knight', None, 1.05),
+    'anim-mage-walk':    ('mage', None, 1.08),
+    'anim-archer-walk':  ('archer', None, 1.01),
+    'anim-boss-fight':   ('boss', None, 1.06),
+    'anim-golem-freeze': ('golem-statue', 3, 1),
+    'anim-imp-push':     ('imp', 3, 1.2),
+    'anim-heroes-count': ('heroes-count', None, 1.04),
+    'anim-chest-open':   ('chest', 0, 1),
 }
+# 每一格離地多高，是身高的幾分之幾。沒寫的照原圖：差很多才算跳起來，差一點點就當成畫歪，拉回地面
+LIFT = {'anim-archer-walk': (0, .1, 0, .1), 'anim-guard-walk': (0, .05, .03, 0)}
+# 總機在公車上方飛，只有開場和結局用。翅膀每一格形狀都不一樣，所以對齊的是黃色的眼睛。數字是再放大多少，讓兩張圖的身體一樣大
+FLY = {'anim-bat-takeoff': 1, 'anim-bat-fly': 1.16}
+EYE = (64, 46)  # 眼睛要放在每一格（120×110）的哪裡
 PAD = 10  # 動作圖的每一格比靜態圖左、右、上各多留 10，手腳伸出去才不會被切掉
 SKIP = {'00-lineup'}  # 定裝圖只給人看，不放進遊戲
 
@@ -148,23 +154,30 @@ def seam(im, across):
     raise ValueError('格子之間沒有留空，切不開')
 
 
-def film(im, name, stills):
-    """把 2×2 的動作分解圖切開、對齊，排成一列。"""
+def quarters(im):
+    """把 2×2 的動作分解圖切成 4 格。"""
     if not .9 < im.width / im.height < 1.1:
         raise ValueError('不是正方形，要排成 2×2')
     im = remove_background(im)
     y = seam(im, False)
-    cells, notes = [], []
+    cells = []
     for row in (im.crop((0, 0, im.width, y)), im.crop((0, y, im.width, im.height))):
         x = seam(row, True)
         cells += [row.crop((0, 0, x, row.height)), row.crop((x, 0, row.width, row.height))]
     boxes = [solid(c).getbbox() for c in cells]
     if None in boxes:
         raise ValueError(f'第 {boxes.index(None) + 1} 格是空的')
+    return cells, boxes
+
+
+def film(im, name, stills):
+    """把動作分解圖對齊靜態圖，排成一列。"""
+    cells, boxes = quarters(im)
+    notes = []
     tall = [b[3] - b[1] for b in boxes]
-    if max(tall) > min(tall) * 1.4:
+    if max(tall) > min(tall) * 1.6:
         notes.append('4 格的高度差很多，確認是不是同一個大小')
-    still, frame = ANIM[name]
+    still, frame, size = ANIM[name]
     width, height, zoom, (left, top, right, bottom) = CUTOUT[still]
     if still in stills:
         found = solid(stills[still]).getbbox()
@@ -173,7 +186,7 @@ def film(im, name, stills):
         notes.append(f'還沒有 {still}，大小先用估的')
         wide = max(b[2] - b[0] for b in boxes)
         target, center = zoom * min(bottom - top, (right - left) * max(tall) / wide), (left + right) / 2 * zoom
-    scale = target / (max(tall) if frame is None else tall[frame])
+    scale = size * target / (max(tall) if frame is None else tall[frame])
     if scale > 1:
         notes.append('原圖太小，放大後會糊')
     w, h, pad = round((width + 2 * PAD) * zoom), round((height + PAD) * zoom), PAD * zoom
@@ -181,11 +194,36 @@ def film(im, name, stills):
     for k, (cell, box) in enumerate(zip(cells, boxes)):
         # 同一排的地面一樣高。差一點點當成畫歪，拉回地面；差很多就是跳起來了，照樣騰空
         ground = max(b[3] for b in boxes[k // 2 * 2:k // 2 * 2 + 2])
-        lift = ground - box[3] if ground - box[3] > .06 * max(tall) else 0
+        lift = LIFT[name][k] * max(tall) if name in LIFT else ground - box[3] if ground - box[3] > .06 * max(tall) else 0
         body = cell.crop(box)
         body = body.resize((max(1, round(body.width * scale)), max(1, round(body.height * scale))), Image.LANCZOS)
         px, py = round(pad + center - middle(body)), round(pad + (bottom * zoom) - lift * scale - body.height)
         if px < 0 or py < 0 or px + body.width > w:
+            notes.append(f'第 {k + 1} 格太寬或太高，邊緣會被切掉')
+        one = Image.new('RGBA', (w, h))
+        one.paste(body, (px, py))
+        out.paste(one, (w * k, 0))
+    return out, notes
+
+
+def fly(im, name):
+    """飛行的動作分解圖：對齊眼睛，排成一列。"""
+    cells, boxes = quarters(im)
+    zoom, notes = 2.56, []
+    scale = .885 * FLY[name] * 627 * 2 / im.width
+    w, h = round(120 * zoom), round(110 * zoom)
+    out = Image.new('RGBA', (w * 4, h))
+    for k, (cell, box) in enumerate(zip(cells, boxes)):
+        r, g, b, a = cell.split()
+        hue = zip(*(c.tobytes() for c in (r, g, b, a)))
+        eye = [(n % cell.width, n // cell.width) for n, (r, g, b, a) in enumerate(hue) if a > 200 and r > 200 and g > 130 and b < 90]
+        if not eye:
+            raise ValueError(f'第 {k + 1} 格找不到黃色的眼睛')
+        x, y = ((min(e[n] for e in eye) + max(e[n] for e in eye)) / 2 for n in (0, 1))
+        body = cell.crop(box)
+        body = body.resize((round(body.width * scale), round(body.height * scale)), Image.LANCZOS)
+        px, py = round(EYE[0] * zoom - (x - box[0]) * scale), round(EYE[1] * zoom - (y - box[1]) * scale)
+        if px < 0 or py < 0 or px + body.width > w or py + body.height > h:
             notes.append(f'第 {k + 1} 格太寬或太高，邊緣會被切掉')
         one = Image.new('RGBA', (w, h))
         one.paste(body, (px, py))
@@ -212,7 +250,7 @@ def find(folder):
             name, version = m[1], int(m[2])
         if name in SKIP:
             continue
-        if name not in CUTOUT and name not in COVER and name not in ANIM:
+        if name not in CUTOUT and name not in COVER and name not in ANIM and name not in FLY:
             unknown.append(path.name)
         elif version >= best.get(name, (0,))[0]:
             best[name] = (version, path)
@@ -225,7 +263,7 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
         sys.exit(f'找不到 {folder}')
     files, unknown = find(folder)
     art, stills, bad = {}, {}, [f'{n}：檔名不在清單裡' for n in unknown]
-    for name in [*CUTOUT, *COVER, *ANIM]:
+    for name in [*CUTOUT, *COVER, *ANIM, *FLY]:
         if name not in files:
             continue
         try:
@@ -234,7 +272,7 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
                     out, notes = cutout(im, *CUTOUT[name])
                     stills[name] = out
                 else:
-                    out, notes = film(im, name, stills) if name in ANIM else cover(im, *COVER[name])
+                    out, notes = film(im, name, stills) if name in ANIM else fly(im, name) if name in FLY else cover(im, *COVER[name])
         except (ValueError, OSError) as e:
             bad.append(f'{files[name].name}：{e}')
             continue
@@ -252,7 +290,7 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
     # 一張圖一行，改一張只會動到一行
     text = json.dumps(art, indent=0) if art else '{}'
     page.write_text(block.sub(lambda m: m[1] + text + m[2], html), encoding='utf-8', newline='\n')
-    print(f'放進 {len(art)} 張，共 {len(text) / 1024:.0f} KB。還缺 {len(CUTOUT) + len(COVER) + len(ANIM) - len(art)} 張。')
+    print(f'放進 {len(art)} 張，共 {len(text) / 1024:.0f} KB。還缺 {len(CUTOUT) + len(COVER) + len(ANIM) + len(FLY) - len(art)} 張。')
     for line in bad:
         print('沒放進去 ' + line)
     return 1 if bad else 0

@@ -134,7 +134,7 @@ node tools/simulate.js 舊版.html
 
 ## 換圖
 
-角色和寶箱都已經換成正式的美術；史萊姆先用定裝圖裡切出來的那隻。分開走的冒險者、魔王、廚師、便當、警衛、公會長、牆上的擺設、城市和公車還是程式畫的暫用圖。把美術原圖照 [`docs/美術交接.md`](docs/美術交接.md) 的檔名放進 `art/`，再執行：
+人物、動作、寶箱、公車、城市和第一、二章的擺設都是正式的美術。便當、第三到五章的擺設，還有停車場和公會的背景，還是程式畫的暫用圖。把美術原圖照 [`docs/美術交接.md`](docs/美術交接.md) 的檔名放進 `art/`，再執行：
 
 ```
 pip install pillow
@@ -143,11 +143,11 @@ python3 tools/art.py
 
 它會去背、裁切、縮小，把圖寫進 `index.html`，並列出有問題的圖。還沒有的圖會繼續用暫用圖，所以可以一張一張換。`anim-` 開頭的是 2×2 的動作分解圖，會切成 4 格在遊戲裡播放；還沒有動作圖的角色，走路時會輕輕左右搖。
 
-位置或大小不對時，改 `tools/art.py` 開頭的數字。公車的車窗位置在 `index.html` 的 `SEAT`，擋風玻璃在 `DRIVER`。
+位置或大小不對時，改 `tools/art.py` 開頭的數字。公車的位置在 `index.html` 的 `BUS`，車窗在 `SEAT`，駕駛座在 `DRIVER`。
 
 ## 來源與授權
 
 - 構想：`game-dev-notes` 的 0038，由 ChatGPT 提案；規則調整、程式和 SVG 暫用圖由 Claude 製作。
-- 美術原圖：ChatGPT ImageGen 生成，提示文字記在 `art/來源.md`。角色、寶箱和哥布林走路已經放進遊戲；定裝圖只供參考。
+- 美術原圖：ChatGPT ImageGen 生成，提示文字記在 `art/來源.md`。`art/` 裡的圖除了定裝圖和有新版本的舊圖，都放進遊戲了。
 - 字型：[Huninn](https://fonts.google.com/specimen/Huninn)，從 Google Fonts 載入，沒有放進儲存庫。
 - 本專案授權：未註明。
