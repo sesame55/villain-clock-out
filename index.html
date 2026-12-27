@@ -1058,9 +1058,6 @@ function wallArt(i,{floor:F,wall:L,rib}){
 // 餐桌：先補地板，再放桌布。擺設放在桌上
 const tableArt=(i,{floor:F},x=X(i),y=Y(i))=>tile(i,F)+`<path d="M${x+8} ${y+90}h84v8h-84z" fill="#2a1530" opacity=".28"/><rect x="${x+4}" y="${y+4}" width="92" height="66" rx="12" fill="#fff6e2"/>`
   +`<path d="M${x+4} ${y+58}h92v26l-11.5 9-11.5-9-11.5 9-11.5-9-11.5 9-11.5-9-11.5 9-11.5-9z" fill="#c9213a"/><path d="M${x+4} ${y+58}h92v7h-92z" fill="#e8dcc0"/>`;
-const postArt=(i,{floor:F,wall:L},x=X(i),y=Y(i))=>tile(i,F)+`<ellipse cx="${x+50}" cy="${y+86}" rx="46" ry="12" fill="#2a1530" opacity=".28"/><path d="M${x+12} ${y+18}h76v66q-38 20-76 0z" fill="${L[2]}"/>`
-  +`<path d="M${x+12} ${y+18}h22v74q-14-3-22-8z" fill="#2a1530" opacity=".25"/><path d="M${x+12} ${y+58}q38 20 76 0v18q-38 20-76 0z" fill="${L[3]}"/>`
-  +`<ellipse cx="${x+50}" cy="${y+18}" rx="38" ry="14" fill="${L[0]}"/><ellipse cx="${x+50}" cy="${y+15}" rx="38" ry="14" fill="${L[1]}"/>`;
 // 木桶：從斜上方看，兩道鐵箍
 const barrelArt=(i,{floor:F},x=X(i),y=Y(i))=>tile(i,F)+`<ellipse cx="${x+50}" cy="${y+90}" rx="42" ry="9" fill="#2a1530" opacity=".28"/><path d="M${x+16} ${y+20}q-9 34 4 66q30 16 60 0q13-32 4-66z" fill="#a9602c"/><path d="M${x+16} ${y+20}q-9 34 4 66q8 5 16 7q-10-38-4-73z" fill="#7a4326"/>`
   +`<path d="M${x+50} ${y+30}v65M${x+66} ${y+28}q5 32-2 64" stroke="#7a4326" stroke-width="3" fill="none"/><path d="M${x+13} ${y+38}q37 18 74 0M${x+14} ${y+68}q36 18 72 0" stroke="#4a4456" stroke-width="8" fill="none"/>`
@@ -1068,6 +1065,32 @@ const barrelArt=(i,{floor:F},x=X(i),y=Y(i))=>tile(i,F)+`<ellipse cx="${x+50}" cy
 // 大理石柱：從斜上方看，上下兩圈金邊
 const pillarArt=(i,{floor:F,wall:L},x=X(i),y=Y(i))=>tile(i,F)+`<ellipse cx="${x+50}" cy="${y+88}" rx="46" ry="11" fill="#2a1530" opacity=".28"/><path d="M${x+10} ${y+76}h80v12q-40 16-80 0z" fill="${L[2]}"/><path d="M${x+16} ${y+22}h68v58q-34 14-68 0z" fill="#f4f6f8"/><path d="M${x+16} ${y+22}h16v63q-9-2-16-5z" fill="#b9c4cf"/>`
   +`<path d="M${x+44} ${y+34}v54M${x+58} ${y+34}v54M${x+71} ${y+32}v53" stroke="#cdd6de" stroke-width="4"/><path d="M${x+10} ${y+18}v12q40 18 80 0V${y+18}z" fill="${L[0]}"/><ellipse cx="${x+50}" cy="${y+18}" rx="40" ry="14" fill="${L[1]}"/><ellipse cx="${x+50}" cy="${y+17}" rx="30" ry="9" fill="#f4f6f8"/>`;
+// 方塊和圓柱：牆上的擺設直接做成一格家具。塞滿整格、跟牆一樣高、顏色靠近牆，一看就知道不能走。沒寫在 BLOCK 的擺設照舊放在牆上。
+// 顏色依序是上面、亮邊、正面、暗部
+const cube=([top,edge,front,dark],upon='',face='')=>`<rect x="1" y="50" width="98" height="49" rx="8" fill="${front}"/><path d="M1 58v33q0 8 8 8h14V58z" fill="${dark}" opacity=".55"/>${face}`
+  +`<rect x="1" width="98" height="66" rx="9" fill="${top}"/><path d="M5 5q2-3 6-3h78q4 0 6 3" fill="none" stroke="${edge}" stroke-width="4" stroke-linecap="round"/><path d="M4 65h92" stroke="${dark}" stroke-width="2" opacity=".5"/>${upon}`;
+const tube=([top,edge,front,dark],upon='',face='')=>`<path d="M1 31v47q0 21 49 21t49-21V31z" fill="${front}"/><path d="M1 31v47q0 11 21 17V31z" fill="${dark}" opacity=".55"/>${face}`
+  +`<ellipse cx="50" cy="31" rx="49" ry="30" fill="${top}"/><path d="M8 21q12-18 42-18t42 18" fill="none" stroke="${edge}" stroke-width="4" stroke-linecap="round"/>${upon}`;
+const at=(i,art)=>`<g transform="translate(${X(i)} ${Y(i)})">${art}</g>`;
+const upon=(name,w,foot=53)=>`<ellipse cx="50" cy="${foot-1}" rx="${w*.34}" ry="${w*.07}" fill="#2a1530" opacity=".3"/><use href="#art-prop-${name}" x="${50-w/2}" y="${foot-w*.79}" width="${w}" height="${w}"/>`;
+const WOOD=['#8d5560','#b98088','#67394a','#40202e'],STEEL=['#5f7f8b','#93b1b9','#3d5965','#243a44'],DRAWER='<rect x="33" y="72" width="34" height="21" rx="3" fill="#7d4a56"/><circle cx="50" cy="82" r="3.500" fill="#ffd98a"/>',SLOTS='<path d="M14 75h72M14 87h72" stroke="#2d454f" stroke-width="5" stroke-linecap="round"/>';
+const BLOCK={
+  // 辦公室：辦公桌、檔案櫃和大花盆
+  papers:cube(WOOD,upon('papers',84),DRAWER),lamp:cube(WOOD,upon('lamp',84),DRAWER),
+  cabinet:cube(['#5b7a74','#88a8a0','#3f5a56','#263b39'],'<rect x="13" y="13" width="74" height="40" rx="6" fill="#4f6d67"/>','<rect x="9" y="71" width="82" height="23" rx="4" fill="#55756f"/><rect x="37" y="78" width="26" height="7" rx="3" fill="#f3e6c4"/>'),
+  plant:tube(['#4c2f2a','#b06a50','#94503c','#5c2c24'],'<svg x="-4" y="-16" width="108" height="64" viewBox="-4 -16 108 64"><use href="#art-prop-plant" x="-13" y="-24" width="126" height="126"/></svg>'),
+  // 倉庫：木箱、鐵櫃和裝信的鐵桶
+  box:cube(['#a9703f','#cf9a66','#7f4f2a','#4f2f18'],'<path d="M9 9h82v48H9zM12 12l76 42" fill="none" stroke="#7f4f2a" stroke-width="7"/>','<path d="M5 82h90M30 68v30M70 68v30" stroke="#5e3a1e" stroke-width="3"/>'),
+  cart:cube(STEEL,upon('cart',84),SLOTS),scale:cube(STEEL,upon('scale',84),SLOTS),
+  mail:tube(['#2c3f48','#93b1b9','#4f6f7c','#2b434d'],'<g stroke="#8d7fa0" stroke-width="2" stroke-linejoin="round"><path d="M17 17l34-8 7 26-34 8z" fill="#fff"/><path d="M17 17l22 11 12-19" fill="none"/><path d="M49 14l34 6-5 27-34-6z" fill="#fff"/><path d="M49 14l13 16 21-10" fill="none"/></g>','<path d="M2 61q12 15 48 15t48-15" fill="none" stroke="#2b434d" stroke-width="4"/>'),
+  // 停車場：汽車、滅火器箱、水泥墩和繳費機
+  car:'<path d="M0 0h100v100H0z" fill="#4c5268"/><path d="M5 0v100M95 0v100" stroke="#e0b23c" stroke-width="4"/><ellipse cx="50" cy="91" rx="46" ry="8" fill="#2a1530" opacity=".45"/><use href="#art-prop-car" x="-17" y="-11" width="134" height="134"/>',
+  hose:cube(['#9c3b46','#c46a70','#6f2430','#431420'],upon('hose',84),'<rect x="15" y="71" width="70" height="22" rx="4" fill="#7fb9c4" opacity=".6"/>'),
+  cone:tube(['#8a90a3','#c3c8d4','#6a7084','#444a5c'],upon('cone',74,46),'<path d="M1 53q12 17 49 17t49-17v14q-12 17-49 17T1 67z" fill="#d9772f"/>'),
+  meter:cube(['#4a5f94','#7f93c0','#33436e','#1f2a4a'],'<rect x="16" y="11" width="68" height="34" rx="6" fill="#1f2a4a"/><path d="M26 22h32M26 33h20" stroke="#7fd3d8" stroke-width="5" stroke-linecap="round"/>','<circle cx="25" cy="83" r="6" fill="#ffd12e"/><circle cx="43" cy="83" r="6" fill="#ffd12e"/><rect x="58" y="74" width="30" height="7" rx="3" fill="#1f2a4a"/><path d="M63 78h20v15H63z" fill="#fff"/>')
+};
+// 停車場單獨一格的牆：跟水泥墩一樣粗的圓柱子，下面一圈黃漆
+const postArt=(i,look)=>{const L=look.wall;return floorArt(i,look)+at(i,tube([L[0],L[1],L[2],'#2a1530'],'<ellipse cx="50" cy="31" rx="37" ry="21" fill="#7a8098"/>',`<path d="M1 58q12 17 49 17t49-17v14q-12 17-49 17T1 72z" fill="${L[3]}"/>`))};
 const LONE={table:tableArt,post:postArt,barrel:barrelArt,pillar:pillarArt};
 const doorArt=i=>`<g transform="translate(${X(i)+50} ${Y(i)+50}) rotate(${G.door(i)*90})"><path d="M-50-50h11V50h-11zM39-50h11V50H39z" fill="#17614f"/><path d="M0-36L30-4H13v34h-26V-4h-17z" fill="#1f8a70" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>`;
 const pic=(n,x,y,w,h=w)=>`<use href="#art-${n}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
@@ -1082,11 +1105,11 @@ function scene(){
   const chapter=CHAPTERS[part(level)],{sky='skyline'}=chapter,lone=LONE[chapter.lone],cells=[...Array(W*H).keys()],doors=cells.filter(i=>G.door(i)>=0);
   // 四面都不是牆的那一格，有的場地會畫成別的東西
   const alone=i=>lone&&!G.PCS.includes(i)&&i!==G.CLOCK&&[0,1,2,3].every(d=>{const v=G.side(i,d);return v<0||!G.wall(v)});
-  const prop=i=>{const name=info.props[(i/W|0)+','+i%W];return name?`<use href="#art-prop-${name}" x="${X(i)+12}" y="${Y(i)-8}" width="76" height="76"/>`:''};
+  const named=i=>info.props[(i/W|0)+','+i%W],prop=i=>{const name=named(i);return name?`<use href="#art-prop-${name}" x="${X(i)+12}" y="${Y(i)-8}" width="76" height="76"/>`:''};
   $('doors').innerHTML=doors.map(doorArt).join('');
   $('back').innerHTML=`<use href="#art-${sky}" y="-170" width="900" height="170"/><path d="M0-22h900V0H0z" fill="#43264a"/><rect width="900" height="710" fill="#2a1530"/>`
     +cells.filter(i=>!G.wall(i)).map(i=>floorArt(i,chapter)).join('')
-    +cells.filter(G.wall).map(i=>(alone(i)?lone:wallArt)(i,chapter)+prop(i)).join('')
+    +cells.filter(G.wall).map(i=>BLOCK[named(i)]?floorArt(i,chapter)+at(i,BLOCK[named(i)]):(alone(i)?lone:wallArt)(i,chapter)+prop(i)).join('')
     +doors.map(i=>`<rect x="${X(i)}" y="${Y(i)}" width="100" height="100" fill="#a9d8b8"/>`).join('')
     +EXITART+BUSART+'<rect y="0" width="900" height="710" fill="url(#glow)"/>';
   $('dial').innerHTML=G.CLOCK<0?'':`<g><use id="bell" x="${X(G.CLOCK)}" y="${Y(G.CLOCK)-14}" width="100" height="100"/></g><g id="hand"><path d="M-7 8L0-31 7 8z" fill="#7a3fc2" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"/><circle r="8" fill="#7a3fc2" stroke="#fff" stroke-width="3"/></g>`;spin=0;
