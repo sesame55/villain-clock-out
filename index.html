@@ -130,7 +130,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
 .takeoff{animation:reel .72s .62s steps(4) both}.flap{animation:reel .48s 1.34s steps(4) infinite,wait 1.34s steps(1)}@keyframes reel{to{transform:translateX(-480px)}}@keyframes wait{from{opacity:0}}@media(prefers-reduced-motion:reduce){.takeoff{display:none}}
 .seal{transform-box:fill-box;transform-origin:50% 50%;animation:seal .3s .5s ease-in both}@keyframes seal{from{opacity:0;transform:scale(2.4)}to{opacity:1;transform:none}}
 @media(hover:none),(max-width:400px),(max-height:360px){#keys{display:none}}
-@media(max-width:350px){dialog ul{font-size:14px}#say{height:calc(4.2em + 10px)}#say.long{height:calc(4.2*15px + 10px);font-size:14px}#acts{grid-template-columns:repeat(3,44px) minmax(0,1fr)}#acts button{font-size:14px}#acts #undo,#acts #hint{font-size:13px;padding:0;letter-spacing:-.5px}h1{font-size:16px}}
+@media(max-width:350px){dialog ul{font-size:14px}dialog li{margin:1px 0}#say{height:calc(4.2em + 10px)}#say.long{height:calc(4.2*15px + 10px);font-size:14px}#acts{grid-template-columns:repeat(3,44px) minmax(0,1fr)}#acts button{font-size:14px}#acts #undo,#acts #hint{font-size:13px;padding:0;letter-spacing:-.5px}h1{font-size:16px}}
 @media(orientation:landscape){
   main{grid-template:"fit side" minmax(0,1fr)/minmax(0,calc((var(--h) - 28px)*1.0227 + 12px)) clamp(290px,30vw,360px);justify-content:center;gap:12px}
   #side{grid-area:side;display:grid;gap:8px;align-content:center}
@@ -245,12 +245,12 @@ dialog .close{display:block;width:100%;margin-top:12px}
 <dialog id="how" aria-labelledby="howT"><h2 id="howT">怎麼玩</h2><ul>
       <li>三人都要在 18:00 前到右上角出口。</li>
       <li>點員工，再點亮起的格子。每人步數不同。</li>
-      <li>員工卡上寫著最快再幾回合到出口。黑底是不能再拖，紅底是趕不上了，要退一步。</li>
+      <li>員工卡寫著最快再幾回合到。黑底是不能再拖，紅底是趕不上了，要退一步。</li>
       <li>可以擠過同事，但不能停在同一格。</li>
       <li>石像這回合沒動，<span class="foe">冒險者</span>就當他是雕像：不追他，也不抓他。</li>
       <li data-need="Z">清潔員在睡覺，有同事走到旁邊就會醒，馬上能走。睡著的時候，<span class="foe">冒險者</span>以為他只是一朵蘑菇，不追也不抓。</li>
-      <li data-need="S">史萊姆軟軟的，能從門縫擠過去，單向門擋不住他。<span class="foe">冒險者</span>追不過去。</li>
-      <li data-need="C">站在寶箱旁邊點寶箱，就能推一格。推完這回合就不能再走。</li>
+      <li data-need="S">史萊姆擠得過單向門，<span class="foe">冒險者</span>不行。</li>
+      <li data-need="C">在寶箱旁邊點它能推一格，推完不能再走。</li>
       <li data-need="P">冒險者每回合走兩格，追最近的人。頭上跳出驚嘆號，就是換目標了。</li>
       <li data-need="R">公會長不追人，右手摸著牆一直走，一次走 3 格，碰到誰就抓誰。紅色虛線是他這回合的路，淡色的點是下一回合。</li>
       <li data-need="K">冒險者各走一格，追最近的人。泡泡是他要去找誰，驚嘆號是換目標了。</li>
@@ -261,12 +261,12 @@ dialog .close{display:block;width:100%;margin-top:12px}
       <li data-need="m">兩台有框的電腦連在一起。站在旁邊點一台，另一台就會響，<span data-need="PR"><span class="foe">冒險者</span>會先去開會，到了要停一回合。</span>整關只能用一次，按完這回合就不能再走。</li>
       <li data-need="V">總機在哪裡都能讓電腦響：選總機，再點有框的電腦。<span class="foe">冒險者</span>會先過去開會，到了要停一回合。每台只能響一次，打完這回合就不能再走。</li>
       <li data-need="*">哥布林可以把文件撒在腳下：點他兩次就會撒。用掉一步，還能接著走，整關只能撒一次。<span class="foe">冒險者</span>踩到會停下來撿，要停一回合。</li>
-      <li data-need="F">廚師可以把便當放在腳下：點他兩次就會放。用掉一步，還能接著走，整關只有一個。</li>
-      <li data-need="F" data-not="K"><span class="foe">冒險者</span>聞到便當就會先去吃，誰都不追，連寶箱和魔王都不管，要停兩回合。冒熱氣的格子都聞得到。</li>
+      <li data-need="F">點廚師兩次，就把便當放在腳下。用掉一步，還能接著走，整關一個。</li>
+      <li data-need="F" data-not="K"><span class="foe">冒險者</span>聞到便當就會先去吃，誰都不追，<span data-need="CD">連寶箱和魔王都不管，</span>要停兩回合。冒熱氣的格子都聞得到。</li>
       <li data-need="F" data-not="PR">弓箭手聞到便當就會先去吃，誰都不追，要停兩回合。冒熱氣的格子都聞得到。騎士和法師不吃。</li>
       <li data-need="Y">警衛一關能穿牆一次，算走一步：點藍色的格子就會穿過去。牆只能一格厚，有電腦的牆穿不過去。<span class="foe">冒險者</span>追不過去。</li>
-      <li data-need="0123">打卡鐘會照出紫光，每回合順時針轉一格，虛線是下回合的。員工站在紫光裡結束回合，時間就多跳 2 回合。沒動的石像不算。<span data-need="Z">睡著的清潔員也不算。</span><span data-need="C">寶箱擋得住光。</span><span data-need="D">魔王擋得住光。</span><span class="foe">冒險者</span>被照到要停一回合。</li>
-      <li data-need="^&gt;v&lt;">單向門只能順著箭頭走，<span class="foe">冒險者</span><span data-need="C">和寶箱</span>也一樣。</li>
+      <li data-need="0123">打卡鐘照出紫光，每回合順時針轉一格，虛線是下回合。員工停在光裡，時間多跳 2 回合。沒動的石像不算。<span data-need="Z">睡著的清潔員也不算。</span><span data-need="C">寶箱會擋光。</span><span data-need="D">魔王會擋光。</span><span class="foe">冒險者</span>被照到要停一回合。</li>
+      <li data-need="^&gt;v&lt;">單向門只能順箭頭走，<span class="foe">冒險者</span><span data-need="C">和寶箱</span>也是。</li>
     </ul><p id="keys">鍵盤：1、2、3 選人，方向鍵移動，E 結束回合，Z 退一步<span data-need="V">，4 開始是讓電腦響（從上到下）</span></p><button class="close">知道了</button></dialog>
 <dialog id="help" aria-labelledby="helpT"><h2 id="helpT">要看示範嗎？</h2><p id="tip" aria-live="polite"></p><div class="pair"><button id="one" class="go"></button><button id="full">看完整示範</button></div><button class="close" autofocus>我自己來</button></dialog>
 <dialog id="menu" aria-labelledby="menuT"><div id="top2"><h2 id="menuT">出勤表</h2><div class="chap"></div></div><p id="goal"></p><div class="levels"></div><div class="pair"><button id="finBtn"></button><button class="close">回到遊戲</button></div></dialog>

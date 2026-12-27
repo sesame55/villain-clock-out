@@ -66,6 +66,7 @@ async function desktop(browser,[width,height]){
 (async()=>{
   if(values.shots)fs.mkdirSync(values.shots,{recursive:true});
   const browser=await B.chromium.launch();let bad=0;
-  await B.pool([...SCREENS],6,async s=>{bad+=await screen(browser,s)});await B.pool([...WIDTHS],6,async s=>{bad+=await desktop(browser,s)});
+  const add=n=>{bad+=n};// 不要寫 bad+=await：同時跑的時候會互相蓋掉，少算問題
+  await B.pool([...SCREENS],6,async s=>add(await screen(browser,s)));await B.pool([...WIDTHS],6,async s=>add(await desktop(browser,s)));
   console.log(`第 ${want[0]+1}～${want.at(-1)+1} 關：`+(bad?`有 ${bad} 個版面問題`:`${SCREENS.length} 種螢幕和 ${WIDTHS.length} 種電腦寬度都沒問題`));await browser.close();process.exitCode=bad?1:0;
 })();
