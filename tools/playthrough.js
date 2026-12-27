@@ -5,6 +5,8 @@ const {values}=parseArgs({options:{chapter:{type:'string'},level:{type:'string'}
 let bad=0,good=0;const ok=(x,what)=>{if(x)good++;else{bad++;console.log('✗',what)}};
 const hidden=(p,q)=>p.locator(q).isHidden(),nth=c=>`第${'一二三四五六'[c]}章`;
 const next=async(p,n)=>{const seen=[];for(let j=0;j<n;j++){seen.push(await text(p,'#finT'));if(j<n-1)await p.click('#finGo')}return seen};// 翻完結局的 n 張
+// 按住不放：瀏覽器會一直送 repeat 的按鍵
+const held=async(p,key)=>{await p.evaluate(key=>document.dispatchEvent(new KeyboardEvent('keydown',{key,repeat:true,bubbles:true})),key);await p.waitForTimeout(90)};
 // 問一次「下一步」，等算好再按；已經過關就回傳 false。背景運算用真的
 const askStep=async p=>{
   for(;;){if(!await hidden(p,'#over'))return false;await p.evaluate(()=>document.querySelector('#hint').click());if(await p.locator('#help').isVisible())break;await p.waitForTimeout(100)}
@@ -44,6 +46,17 @@ const askStep=async p=>{
       if(await back.count()){await back.click();ok(await hidden(p,'#over')&&/還有救/.test(await text(p,'#line')),nth(c)+'退不回還有救的時候')}
       else{await p.click('#ou');ok(await hidden(p,'#over'),nth(c)+'輸了不能退一步')}await p.context().close()});
   }
+  // 按住 E 只結束一回合
+  jobs.push(async()=>{
+    const p=await start({store:save({at:want[0]})});await p.keyboard.press('e');for(let n=0;n<6;n++){await p.waitForTimeout(200);await held(p,'e')}
+    await p.waitForTimeout(600);await p.keyboard.press('z');await p.waitForTimeout(100);ok(await p.locator('#undo').isDisabled(),'按住 E 連續結束了好幾回合');await p.context().close()});
+  // 按住方向鍵只會走路：不會推東西，也不會按電腦、打電話
+  for(const [what,used] of [['推東西',(a,b)=>b.push>a.push],['按電腦',(a,b)=>b.rung&&!a.rung]]){
+    let spot;for(const k of want){const G=GAMES[k];let s=G.start(),keys=[];out:for(const turn of LEVELS[k].demo){for(const [i,d] of turn){const n=G.step(s,i,d);if(d<4&&used(s,n)){spot={k,i,d,keys};break out}if(d>3||n.bag<s.bag)break out;keys.push(String(i+1),B.ARROWS[d]);s=n}s=G.endTurn(s).s;keys.push('e')}if(spot)break}
+    if(spot)jobs.push(async()=>{
+      const {k,i,d,keys}=spot,p=await start({store:save({at:k})}),dots=()=>p.innerHTML('#d'+i);for(const key of keys){await p.keyboard.press(key);await p.waitForTimeout(key==='e'?200:90)}
+      await p.keyboard.press(String(i+1));const was=await dots();await held(p,B.ARROWS[d]);ok(await dots()===was,`第 ${k+1} 關按住方向鍵就${what}了`);
+      await p.keyboard.press(B.ARROWS[d]);await p.waitForTimeout(90);ok(await dots()!==was,`第 ${k+1} 關放開再按，沒有${what}`);await p.context().close()})}
   // 警衛的方向鍵要按兩次才穿牆，中間按了別的方向就重新問；穿過就不能再穿，退一步會還給他
   const guard=want.find(k=>GAMES[k].GHOST&&LEVELS[k].demo.some(t=>t.some(([i,d])=>i===1&&d<4)));
   if(guard!==undefined)jobs.push(async()=>{
@@ -52,7 +65,8 @@ const askStep=async p=>{
     const press=async key=>{await p.keyboard.press(key);await p.waitForTimeout(90);return text(p,'#line')},other=B.ARROWS[[0,1,2,3].find(d=>d!==wall&&!G.step(s,1,d))??(wall+2)%4];
     await press('2');ok(/再按一次/.test(await press(B.ARROWS[wall])),'第一次往牆按，沒有先問');await press(other);if(await p.locator('#undo').isEnabled()&&!/再按一次/.test(await text(p,'#line'))&&G.step(s,1,B.ARROWS.indexOf(other)))await press('z');
     await press('2');ok(/再按一次/.test(await press(B.ARROWS[wall])),'按了別的方向以後，沒有重新問');ok(/從牆裡穿/.test(await press(B.ARROWS[wall])),'第二次沒有穿過去');
-    await press('z');await press('2');ok(/再按一次/.test(await press(B.ARROWS[wall])),'退一步以後，沒有還給他');await p.context().close()});
+    await press('z');await press('2');ok(/再按一次/.test(await press(B.ARROWS[wall])),'退一步以後，沒有還給他');
+    for(let n=0;n<4;n++)await held(p,B.ARROWS[wall]);ok(/再按一次/.test(await text(p,'#line')),'按住不放就穿牆了');ok(/從牆裡穿/.test(await press(B.ARROWS[wall])),'按住以後放開，再按一次沒有穿過去');await p.context().close()});
   jobs.push(async()=>{// 瀏覽器不給存檔：照樣能玩，關掉以前還記得
     const p=await start(),q=await p.context().newPage();q.on('pageerror',e=>problems.push('不給存檔時程式出錯：'+e.message));
     await q.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('不給存')}}));await q.goto('file://'+B.GAME);await q.waitForTimeout(300);if(await q.locator('#fin').isVisible())await q.click('#finGo');

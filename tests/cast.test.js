@@ -16,6 +16,22 @@ test('每位第二位員工的本事，「怎麼玩」裡都有說明',()=>{
   const needs=[...how.matchAll(/data-need="([^"]*)"/g)].map(m=>m[1]);
   for(const [mark,id] of Object.entries(ROLES))assert.ok(needs.some(x=>x.includes(mark==='B'?'*':mark)),`沒有 ${CAST[id].name} 的說明`);
 });
+// 照網頁的規則，算出這一關的「怎麼玩」會顯示哪幾條
+const shown=G=>{
+  const has=[...G.MAP.join('')+(G.PAPERS&&G.ROLE==='goblin'?'*':'')+(G.PCS.length&&!G.CALLS?'m':'')],any=x=>!!x&&[...x.replaceAll('&gt;','>').replaceAll('&lt;','<')].some(c=>has.includes(c));
+  const lines=[],off=[];
+  for(const [,end,tag,attr,words] of how.match(/<ul>([\s\S]*?)<\/ul>/)[1].matchAll(/<(\/?)(li|span)([^>]*)>|([^<]+)/g)){
+    if(words!==undefined){if(off.length&&!off.includes(true))lines[lines.length-1]+=words;continue}
+    if(end){off.pop();continue}
+    const get=k=>attr.match(new RegExp(`data-${k}="([^"]*)"`))?.[1],need=get('need');off.push(need!==undefined&&(!any(need)||any(get('not'))));if(tag==='li'&&!off[0])lines.push('');
+  }
+  return lines};
+test('「怎麼玩」每一條都看得懂：不會是空的，也不會沒說是誰就要停',()=>{
+  GAMES.forEach((G,k)=>{const lines=shown(G),at=`第 ${k+1} 關`;assert.ok(lines.length>=5,at);
+    for(const line of lines){assert.ok(line.trim(),at+'有一條是空的');assert.doesNotMatch(line,/(^|。)(要|會)?停/,at+'：'+line)}
+    if(G.SPLIT)assert.equal(lines.filter(x=>x.includes('弓箭手')).length,1,at+'弓箭手要剛好說明一次')});
+  assert.ok(shown(GAMES[20]).some(x=>x.includes('停三回合')),'第 21 關有魔王，要說明打王');
+});
 test('有本事的人，要說的話也寫了',()=>{
   const say={bat:'call',slime:'squeeze',guard:'ghost',cleaner:'asleep',chef:'drop',goblin:'drop'};
   for(const id of Object.values(ROLES))assert.ok(CAST[id][say[id]],`${id} 少了 ${say[id]??'說明（先在這個測試加一列）'}`);

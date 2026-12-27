@@ -34,7 +34,7 @@ test('警衛用飄的，影子留在地上',()=>{
   assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{[^\n]*\.hover\{animation:none\}/);
 });
 test('每一關過關後都有一句對白，說話的人有圖，也不會太長',()=>{
-  INFO.forEach(({name,talk},k)=>{assert.equal(talk?.length,2,`第 ${k+1} 關沒有對白`);const [who,line]=talk;assert.ok(slots.includes(people.find(x=>x.name===who)?.art),`第 ${k+1} 關 ${name}：${who} 沒有圖`);assert.ok(line.length<=22,`第 ${k+1} 關的對白 ${line.length} 個字，太長`)});
+  INFO.forEach(({name,talk},k)=>{assert.equal(talk?.length,2,`第 ${k+1} 關沒有對白`);const [who,line]=talk;assert.ok(slots.includes(people.find(x=>x.name===who)?.art),`第 ${k+1} 關 ${name}：${who} 沒有圖`);assert.doesNotMatch(line,/[「」]/,`第 ${k+1} 關的對白外面已經有「」，裡面要用『』`);assert.ok(line.length<=22,`第 ${k+1} 關的對白 ${line.length} 個字，太長`)});
   assert.equal(new Set(INFO.map(x=>x.talk[1])).size,INFO.length);
 });
 test('桌面擺設都在牆上；電腦只放在能按、能打的位置，不當擺設',()=>{
