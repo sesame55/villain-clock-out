@@ -44,30 +44,6 @@ CUTOUT = {
     'prop-mail':     (100, 100, 2.56, (18, 10, 82, 78)),
     'prop-cart':     (100, 100, 2.56, (16, 8, 82, 78)),
     'prop-scale':    (100, 100, 2.56, (18, 10, 82, 78)),
-    'block-lamp':    (100, 100, 2.56, (1, 0, 99, 99), True),  # 整格的家具要剛好塞滿，旁邊不能露出地板
-    'block-papers':  (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-plant':   (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-cabinet': (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-box':     (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-shelf':   (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-scale':   (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-mail':    (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-pot':     (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-fruit':   (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-tea':     (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-dish':    (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-car':     (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-cone':    (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-hose':    (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-meter':   (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-board':   (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-sword':   (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-flag':    (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-cup':     (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-orb':     (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-portrait': (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-scroll':  (100, 100, 2.56, (1, 0, 99, 99), True),
-    'block-seal':    (100, 100, 2.56, (1, 0, 99, 99), True),
     'prop-pot':      (100, 100, 2.56, (14, 8, 86, 78)),
     'prop-fruit':    (100, 100, 2.56, (18, 10, 82, 78)),
     'prop-tea':      (100, 100, 2.56, (18, 8, 84, 78)),
@@ -90,6 +66,13 @@ CUTOUT = {
     'papers-floor':  (100, 100, 2.56, (8, 12, 92, 94)),
     'bus':           (374, 136, 2, (0, 0, 374, 136)),
 }
+# 塞滿整格的家具：種類，和檔名後面加什麼字（同一種有好幾款，'' 是沒加字的那一款）。旁邊不能露出地板，所以拉到剛好一格；水晶球要圓的，不拉。
+BLOCK = {
+    'lamp': ('-a', '', '-c'), 'papers': ('-a', '-b', ''), 'plant': ('-a', '-b', ''), 'cabinet': ('-a', '-b', ''),
+    'box': ('',), 'shelf': ('',), 'scale': ('',), 'mail': ('',),
+    **{k: ('', '-b', '-c') for k in ('pot', 'fruit', 'tea', 'dish', 'car', 'cone', 'hose', 'meter', 'board', 'sword', 'flag', 'cup', 'orb', 'portrait', 'scroll', 'seal')},
+}
+CUTOUT.update({f'block-{k}{v}': (100, 100, 2.56, (1, 0, 99, 99), k != 'orb') for k, styles in BLOCK.items() for v in styles})
 # 鋪滿的圖：輸出的寬、高。從正中間裁出需要的比例；第三個數字是改從離上緣多少（圖高的幾分之幾）開始裁。
 # 第四個數字是只用左邊多寬（圖寬的幾分之幾），中間的東西會往右移一點，才不會被時鐘的面板擋住。
 COVER = {'skyline': (1500, 283), 'depot': (1500, 283, .255, .96), 'canteen': (1500, 283), 'garage': (1500, 283), 'guild': (1500, 283, .407), 'summit': (1500, 283, .32), 'portrait': (420, 420), **{'end-' + k: (840, 560) for k in ('win', 'win-cleaner', 'win-bat', 'win-slime', 'win-chef', 'win-guard', 'late', 'golem', 'goblin', 'imp', 'cleaner', 'bat', 'slime', 'chef', 'guard')}}
