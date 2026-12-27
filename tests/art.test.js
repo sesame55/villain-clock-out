@@ -42,10 +42,13 @@ test('每一關過關後都有一句對白，說話的人有圖，也不會太�
   assert.equal(new Set(INFO.map(x=>x.talk[1])).size,INFO.length);
 });
 test('第一、二、四章的擺設都是塞滿整格的方塊或圓柱，一種都不漏',()=>{
-  const block=[...html.match(/^const BLOCK=\{([\s\S]*?)^\};/m)[1].matchAll(/([a-z]+):(?:cube\(|tube\(|')/g)].map(m=>m[1]).sort();
+  const block=[...html.match(/^const BLOCK=\{([\s\S]*?)^\};/m)[1].matchAll(/([a-z]+):(?:cube\(|tube\(|whole\(|')/g)].map(m=>m[1]).sort();
   const used=k=>new Set(INFO.slice(k*12,k*12+12).flatMap(x=>Object.values(x.props)).filter(x=>x!=='monitor'));
   assert.deepEqual(block,[0,1,3].flatMap(k=>[...used(k)]).sort());
   for(const k of [2,4,5])for(const name of used(k))assert.ok(!block.includes(name),`第 ${k+1} 章的 ${name} 還沒改`);
+  // 整格都是一張圖的，圖要找得到
+  const whole=[...html.matchAll(/([a-z]+):whole\('([a-z]+)'\)/g)];assert.equal(whole.length,4);
+  for(const [,name,file] of whole){assert.equal(name,file);assert.ok(slots.includes('block-'+file),`沒有 block-${file} 的位置`)}
 });
 test('桌面擺設都在牆上；電腦只放在能按、能打的位置，不當擺設',()=>{
   assert.equal(INFO.length,GAMES.length);

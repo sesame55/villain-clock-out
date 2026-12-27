@@ -14,6 +14,7 @@ from PIL import Image, ImageChops, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 # 背景透明的圖。畫布寬、高，輸出倍率，主體可以佔的範圍（左、上、右、下）。
 # 主體會等比例縮放到範圍內，左右置中，腳對齊下緣。位置或大小不對時改這裡。
+# 最後多一個 True 的，會拉到剛好塞滿整個範圍。
 CUTOUT = {
     'golem-statue':  (100, 100, 2.56, (8, 11, 92, 91)),
     'golem-walk':    (100, 100, 2.56, (8, 11, 92, 91)),
@@ -43,6 +44,10 @@ CUTOUT = {
     'prop-mail':     (100, 100, 2.56, (18, 10, 82, 78)),
     'prop-cart':     (100, 100, 2.56, (16, 8, 82, 78)),
     'prop-scale':    (100, 100, 2.56, (18, 10, 82, 78)),
+    'block-box':     (100, 100, 2.56, (1, 0, 99, 99), True),  # 整格的家具要剛好塞滿，旁邊不能露出地板
+    'block-shelf':   (100, 100, 2.56, (1, 0, 99, 99), True),
+    'block-scale':   (100, 100, 2.56, (1, 0, 99, 99), True),
+    'block-mail':    (100, 100, 2.56, (1, 0, 99, 99), True),
     'prop-pot':      (100, 100, 2.56, (14, 8, 86, 78)),
     'prop-fruit':    (100, 100, 2.56, (18, 10, 82, 78)),
     'prop-tea':      (100, 100, 2.56, (18, 8, 84, 78)),
@@ -120,7 +125,7 @@ def remove_background(im):
     return rgb
 
 
-def cutout(im, width, height, zoom, box):
+def cutout(im, width, height, zoom, box, fill=False):
     im = remove_background(im)
     found = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
     if not found:
@@ -133,7 +138,13 @@ def cutout(im, width, height, zoom, box):
     scale = min((right - left) / im.width, (bottom - top) / im.height)
     if scale > 1:
         notes.append('原圖太小，放大後會糊')
-    im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
+    size = (im.width * scale, im.height * scale)
+    if fill:
+        size = (right - left, bottom - top)
+        stretch = size[0] / size[1] / (im.width / im.height)
+        if not .92 < stretch < 1.08:
+            notes.append(f'比例差太多，寬度會變成 {stretch:.2f} 倍')
+    im = im.resize(tuple(max(1, round(v)) for v in size), Image.LANCZOS)
     out = Image.new('RGBA', (round(width * zoom), round(height * zoom)))
     out.paste(im, (round((left + right - im.width) / 2), round(bottom - im.height)))
     return out, notes
