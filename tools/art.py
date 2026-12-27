@@ -66,7 +66,7 @@ CUTOUT = {
     'bus':           (374, 136, 2, (0, 0, 374, 136)),
 }
 # 鋪滿的圖：輸出的寬、高。從正中間裁出需要的比例；第三個數字是改從離上緣多少（圖高的幾分之幾）開始裁。
-COVER = {'skyline': (1500, 283), 'garage': (1500, 283), 'guild': (1500, 283, .407), 'summit': (1500, 283, .32), 'portrait': (420, 420), **{'end-' + k: (840, 560) for k in ('win', 'win-cleaner', 'win-bat', 'win-slime', 'win-chef', 'win-guard', 'late', 'golem', 'goblin', 'imp', 'cleaner', 'bat', 'slime', 'chef', 'guard')}}
+COVER = {'skyline': (1500, 283), 'depot': (1500, 283), 'canteen': (1500, 283), 'garage': (1500, 283), 'guild': (1500, 283, .407), 'summit': (1500, 283, .32), 'portrait': (420, 420), **{'end-' + k: (840, 560) for k in ('win', 'win-cleaner', 'win-bat', 'win-slime', 'win-chef', 'win-guard', 'late', 'golem', 'goblin', 'imp', 'cleaner', 'bat', 'slime', 'chef', 'guard')}}
 # 動作分解圖：對照哪張靜態圖、用哪一格來對大小（None 是用最高的一格）、再放大多少。
 # 走路時會彎腰或伸直腿，最高的一格不一定跟站著一樣高。乘上最後的數字，頭和身高才會都跟靜態圖差不多，不會一走路就變小。
 # 大小、腳底和左右位置都對齊那張靜態圖，開始和停止播放時才不會跳動。

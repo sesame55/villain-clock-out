@@ -9,7 +9,7 @@ const art=JSON.parse(html.match(/<script id="art" type="application\/json">([\s\
 test('遊戲、交接文件和換圖工具的圖片清單一致',()=>{
   const names=text=>[...new Set(text)].sort();
   const doc=names([...read('docs/美術交接.md').matchAll(/^\| `([a-z-]+?)(?:-\d+)?\.png` \|/gm)].map(m=>m[1]));// 改版的檔名後面有數字
-  const py=read('tools/art.py'),tool=names([...[...py.matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','garage','guild','summit','portrait',...[...py.match(/^FLY = \{(.*?)\}/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]),...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z-]+)'/g)].map(m=>'end-'+m[1])]);
+  const py=read('tools/art.py'),tool=names([...[...py.matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','depot','canteen','garage','guild','summit','portrait',...[...py.match(/^FLY = \{(.*?)\}/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]),...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z-]+)'/g)].map(m=>'end-'+m[1])]);
   assert.deepEqual(doc,all);assert.deepEqual(tool,all);
 });
 test('放進遊戲的圖都有位置，而且是 WebP',()=>{
