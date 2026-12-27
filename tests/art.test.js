@@ -9,7 +9,7 @@ const art=JSON.parse(html.match(/<script id="art" type="application\/json">([\s\
 test('遊戲、交接文件和換圖工具的圖片清單一致',()=>{
   const names=text=>[...new Set(text)].sort();
   const doc=names([...read('docs/美術交接.md').matchAll(/^\| `([a-z-]+?)(?:-\d+)?\.png` \|/gm)].map(m=>m[1]));// 改版的檔名後面有數字
-  const py=read('tools/art.py'),tool=names([...[...py.matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','garage','guild','summit',...[...py.match(/^FLY = \{(.*?)\}/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]),...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z-]+)'/g)].map(m=>'end-'+m[1])]);
+  const py=read('tools/art.py'),tool=names([...[...py.matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','garage','guild','summit','portrait',...[...py.match(/^FLY = \{(.*?)\}/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]),...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z-]+)'/g)].map(m=>'end-'+m[1])]);
   assert.deepEqual(doc,all);assert.deepEqual(tool,all);
 });
 test('放進遊戲的圖都有位置，而且是 WebP',()=>{
@@ -22,6 +22,10 @@ test('遊戲用到的圖都存在',()=>{
   for(const name of ending)assert.ok(slots.includes(name)||flights.includes(name)&&art[name],`結局找不到 ${name}`);
   const windows=[...html.match(/^  const face=(\[\[.*?\]\]);/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);assert.ok(windows.length>=6);
   for(const name of windows)assert.ok(slots.includes(name),`開場找不到 ${name}`);
+});
+test('老闆的畫像不是警衛本人，公文和新規定的條文靠左對齊',()=>{
+  const unveil=html.match(/^const unveil=[\s\S]*?^const /m)[0];assert.match(unveil,/pic\('portrait'/);assert.equal(unveil.split("pic('guard'").length,2,'警衛只站在旁邊');
+  assert.equal((html.match(/row\('[一二三四]、/g)||[]).length,7);assert.ok(!/word\('[一二三四五]、/.test(html),'條列的字不要置中');
 });
 test('過關圖中間坐的是那一關上場的人，哥布林用 end-win',()=>{
   for(const role of new Set(GAMES.map(G=>G.ROLE)))assert.ok(slots.includes(role==='goblin'?'end-win':'end-win-'+role),`${role} 沒有過關圖的位置`);
