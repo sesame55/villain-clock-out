@@ -41,14 +41,18 @@ test('每一關過關後都有一句對白，說話的人有圖，也不會太�
   INFO.forEach(({name,talk},k)=>{assert.equal(talk?.length,2,`第 ${k+1} 關沒有對白`);const [who,line]=talk;assert.ok(slots.includes(people.find(x=>x.name===who)?.art),`第 ${k+1} 關 ${name}：${who} 沒有圖`);assert.doesNotMatch(line,/[「」]/,`第 ${k+1} 關的對白外面已經有「」，裡面要用『』`);assert.ok(line.length<=22,`第 ${k+1} 關的對白 ${line.length} 個字，太長`)});
   assert.equal(new Set(INFO.map(x=>x.talk[1])).size,INFO.length);
 });
-test('第一、二、四章的擺設都是塞滿整格的方塊或圓柱，一種都不漏',()=>{
+test('六章的擺設都是塞滿整格的家具，一種都不漏；餐廳還留著磚牆和餐桌',()=>{
   const block=[...html.match(/^const BLOCK=\{([\s\S]*?)^\};/m)[1].matchAll(/([a-z]+):(?:cube\(|tube\(|whole\(|')/g)].map(m=>m[1]).sort();
   const used=k=>new Set(INFO.slice(k*12,k*12+12).flatMap(x=>Object.values(x.props)).filter(x=>x!=='monitor'));
-  assert.deepEqual(block,[0,1,3].flatMap(k=>[...used(k)]).sort());
-  for(const k of [2,4,5])for(const name of used(k))assert.ok(!block.includes(name),`第 ${k+1} 章的 ${name} 還沒改`);
+  for(let k=0;k<6;k++)assert.equal(used(k).size,4,`第 ${k+1} 章有四種擺設`);
+  assert.deepEqual(block,[0,1,2,3,4,5].flatMap(k=>[...used(k)]).sort());
   // 整格都是一張圖的，圖要找得到
-  const whole=[...html.matchAll(/([a-z]+):whole\('([a-z]+)'\)/g)];assert.equal(whole.length,4);
+  const whole=[...html.matchAll(/([a-z]+):whole\('([a-z]+)'\)/g)];assert.equal(whole.length,16);
   for(const [,name,file] of whole){assert.equal(name,file);assert.ok(slots.includes('block-'+file),`沒有 block-${file} 的位置`)}
+  // 員工餐廳：單獨一格的牆是餐桌，桌上有小擺設；連在一起的牆至少三成是磚牆，四種家具每一關都看得到
+  for(let k=24;k<36;k++){const G=GAMES[k],{props}=INFO[k],kind=i=>props[(i/G.W|0)+','+i%G.W],walls=[...Array(G.W*G.H).keys()].filter(i=>G.wall(i)&&!G.PCS.includes(i)),joined=i=>[0,1,2,3].some(d=>{const v=G.side(i,d);return v>=0&&G.wall(v)});
+    const row=walls.filter(joined);assert.ok(row.filter(i=>!kind(i)).length>=row.length*.3,`第 ${k+1} 關磚牆太少`);assert.equal(new Set(row.map(kind).filter(Boolean)).size,4,`第 ${k+1} 關少了一種家具`);
+    for(const i of walls.filter(i=>!joined(i)))assert.ok(kind(i),`第 ${k+1} 關有空的餐桌`)}
 });
 test('桌面擺設都在牆上；電腦只放在能按、能打的位置，不當擺設',()=>{
   assert.equal(INFO.length,GAMES.length);
