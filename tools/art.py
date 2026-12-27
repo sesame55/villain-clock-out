@@ -34,7 +34,7 @@ CUTOUT = {
     'boss':          (100, 100, 2.56, (3, 3, 97, 95)),
     'chest':         (100, 100, 2.56, (12, 24, 88, 84)),
     'chest-open':    (100, 100, 2.56, (6, 7.8, 94, 84)),  # 蓋子掀起來比較高。上緣算過，讓箱子跟關著的時候一樣大
-    'prop-monitor':  (100, 100, 2.56, (18, 12, 82, 78)),
+    'prop-monitor':  (100, 100, 2.56, (10, 6, 90, 78)),
     'prop-papers':   (100, 100, 2.56, (18, 12, 82, 78)),
     'prop-plant':    (100, 100, 2.56, (18, 6, 82, 78)),
     'prop-cabinet':  (100, 100, 2.56, (18, 10, 82, 78)),
@@ -65,8 +65,8 @@ CUTOUT = {
     'papers-floor':  (100, 100, 2.56, (8, 12, 92, 94)),
     'bus':           (374, 136, 2, (0, 0, 374, 136)),
 }
-# 鋪滿的圖：輸出的寬、高。從正中間裁出需要的比例。
-COVER = {'skyline': (1500, 283), 'garage': (1500, 283), 'guild': (1500, 283), 'summit': (1500, 283), **{'end-' + k: (840, 560) for k in ('win', 'late', 'golem', 'goblin', 'imp', 'cleaner', 'bat', 'slime', 'chef', 'guard')}}
+# 鋪滿的圖：輸出的寬、高。從正中間裁出需要的比例；第三個數字是改從離上緣多少（圖高的幾分之幾）開始裁。
+COVER = {'skyline': (1500, 283), 'garage': (1500, 283), 'guild': (1500, 283, .407), 'summit': (1500, 283), **{'end-' + k: (840, 560) for k in ('win', 'late', 'golem', 'goblin', 'imp', 'cleaner', 'bat', 'slime', 'chef', 'guard')}}
 # 動作分解圖：對照哪張靜態圖、用哪一格來對大小（None 是用最高的一格）、再放大多少。
 # 走路時會彎腰或伸直腿，最高的一格不一定跟站著一樣高。乘上最後的數字，頭和身高才會都跟靜態圖差不多，不會一走路就變小。
 # 大小、腳底和左右位置都對齊那張靜態圖，開始和停止播放時才不會跳動。
@@ -92,9 +92,9 @@ ANIM = {
 }
 # 每一格離地多高，是身高的幾分之幾。沒寫的照原圖：差很多才算跳起來，差一點點就當成畫歪，拉回地面
 LIFT = {'anim-archer-walk': (0, .1, 0, .1), 'anim-guard-walk': (0, .05, .03, 0)}
-# 總機在公車上方飛，只有開場和結局用。翅膀每一格形狀都不一樣，所以對齊的是黃色的眼睛。數字是再放大多少，讓兩張圖的身體一樣大
-FLY = {'anim-bat-takeoff': 1, 'anim-bat-fly': 1.16}
-EYE = (64, 46)  # 眼睛要放在每一格（120×110）的哪裡
+# 總機在公車上方飛，只有開場和結局用。翅膀每一格形狀都不一樣，所以位置和大小都對齊黃色的眼睛，兩張圖的身體才會一樣大
+FLY = {'anim-bat-takeoff', 'anim-bat-fly'}
+EYE = (64, 46, 16.5)  # 眼睛要放在每一格（120×110）的哪裡，還有多寬
 PAD = 10  # 動作圖的每一格比靜態圖左、右、上各多留 10，手腳伸出去才不會被切掉
 SKIP = {'00-lineup'}  # 定裝圖只給人看，不放進遊戲
 
@@ -212,20 +212,38 @@ def film(im, name, stills):
     return out, notes
 
 
-def fly(im, name):
+def blob(im):
+    """最大的一塊黃色，也就是眼睛。身上的反光也會偏黃，但是都很小塊。回傳左、上、右、下。"""
+    left = {(n % im.width, n // im.width) for n, (r, g, b, a) in enumerate(zip(*(c.tobytes() for c in im.split()))) if a > 200 and r > 200 and g > 130 and b < 90}
+    best = []
+    while left:
+        todo = [left.pop()]
+        seen = list(todo)
+        while todo:
+            x, y = todo.pop()
+            for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if q in left:
+                    left.remove(q)
+                    todo.append(q)
+                    seen.append(q)
+        best = max(best, seen, key=len)
+    return best and (min(x for x, _ in best), min(y for _, y in best), max(x for x, _ in best), max(y for _, y in best))
+
+
+def fly(im):
     """飛行的動作分解圖：對齊眼睛，排成一列。"""
     cells, boxes = quarters(im)
     zoom, notes = 2.56, []
-    scale = .885 * FLY[name] * 627 * 2 / im.width
+    eyes = [blob(c) for c in cells]
+    if not all(eyes):
+        raise ValueError(f'第 {[bool(e) for e in eyes].index(False) + 1} 格找不到黃色的眼睛')
+    scale = EYE[2] * zoom / max(e[2] - e[0] for e in eyes)
+    if scale > 1:
+        notes.append('原圖太小，放大後會糊')
     w, h = round(120 * zoom), round(110 * zoom)
     out = Image.new('RGBA', (w * 4, h))
-    for k, (cell, box) in enumerate(zip(cells, boxes)):
-        r, g, b, a = cell.split()
-        hue = zip(*(c.tobytes() for c in (r, g, b, a)))
-        eye = [(n % cell.width, n // cell.width) for n, (r, g, b, a) in enumerate(hue) if a > 200 and r > 200 and g > 130 and b < 90]
-        if not eye:
-            raise ValueError(f'第 {k + 1} 格找不到黃色的眼睛')
-        x, y = ((min(e[n] for e in eye) + max(e[n] for e in eye)) / 2 for n in (0, 1))
+    for k, (cell, box, eye) in enumerate(zip(cells, boxes, eyes)):
+        x, y = (eye[0] + eye[2]) / 2, (eye[1] + eye[3]) / 2
         body = cell.crop(box)
         body = body.resize((round(body.width * scale), round(body.height * scale)), Image.LANCZOS)
         px, py = round(EYE[0] * zoom - (x - box[0]) * scale), round(EYE[1] * zoom - (y - box[1]) * scale)
@@ -237,12 +255,12 @@ def fly(im, name):
     return out, notes
 
 
-def cover(im, width, height):
+def cover(im, width, height, start=None):
     im = im.convert('RGB')
     notes = ['原圖太小，放大後會糊'] if im.width < width * .9 or im.height < height * .9 else []
     scale = max(width / im.width, height / im.height)
     w, h = width / scale, height / scale
-    left, top = (im.width - w) / 2, (im.height - h) / 2
+    left, top = (im.width - w) / 2, (im.height - h) / 2 if start is None else min(start * im.height, im.height - h)
     return im.resize((width, height), Image.LANCZOS, box=(left, top, left + w, top + h)), notes
 
 
@@ -278,7 +296,7 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
                     out, notes = cutout(im, *CUTOUT[name])
                     stills[name] = out
                 else:
-                    out, notes = film(im, name, stills) if name in ANIM else fly(im, name) if name in FLY else cover(im, *COVER[name])
+                    out, notes = film(im, name, stills) if name in ANIM else fly(im) if name in FLY else cover(im, *COVER[name])
         except (ValueError, OSError) as e:
             bad.append(f'{files[name].name}：{e}')
             continue

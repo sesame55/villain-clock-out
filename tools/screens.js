@@ -39,10 +39,10 @@ async function screen(browser,[name,width,height]){
   }
   const board=await p.evaluate(()=>Math.round(document.querySelector('#board').getBoundingClientRect().width/9));
   for(let n=0;n<16&&await p.locator('#over').isHidden();n++){await p.evaluate(()=>document.querySelector('#end').click());await p.waitForTimeout(500)}await look(p,'輸了');await p.context().close();
-  // 過關的打卡單。插圖還沒畫，先用一塊顏色代替
+  // 過關的打卡單，連上面的插圖一起量
   for(const k of want){
     const s=nearly(k);p=await start({store:save({at:k}),hot:{v:4,level:k,s,past:[s]}});await finish(p,k);const at=`第 ${k+1} 關打卡單`;
-    if(await p.locator('#over').isHidden())found.push(at+'：沒有過關');else{await look(p,at);await p.evaluate(()=>document.querySelector('#pic').innerHTML='<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#7ac"/></svg>');await look(p,at+'有插圖');least=Math.min(least,await p.evaluate(()=>document.querySelector('#pic svg').getBoundingClientRect().height||Infinity))}
+    if(await p.locator('#over').isHidden())found.push(at+'：沒有過關');else{await look(p,at);least=Math.min(least,await p.evaluate(()=>document.querySelector('#pic svg')?.getBoundingClientRect().height||Infinity))}
     await p.context().close();
   }
   for(const c of chapters){
