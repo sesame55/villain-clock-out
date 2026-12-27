@@ -10,7 +10,7 @@ test('打卡鐘是牆：走不過去、警衛穿不過去，也不是電腦',()=
   const G=game(room('Y'),{papers:1}),c=at(3,4);assert.equal(G.CLOCK,c);assert.equal(G.wall(c),true);assert.deepEqual(G.PCS,[]);assert.equal(G.through(at(2,4),DOWN),-1);
   assert.ok(game(cell(3,4,'#',room('Y')),{papers:1}).through(at(2,4),DOWN)>=0,'換成普通的牆就穿得過去');assert.equal(game(cell(3,4,'#')).CLOCK,-1);
 });
-test('指針從地圖上寫的方向開始，每回合順時針轉一格，照到牆為止',()=>{
+test('箭頭從地圖上寫的方向開始，每回合順時針轉一格，照到牆為止',()=>{
   const G=game();let s=put(G,{e:far.map(()=>G.OUT)});const rows=[];for(let t=0;t<5;t++){rows.push(G.beam(s));s=G.endTurn(s).s}
   assert.deepEqual(rows[0],[at(3,5)],'右邊隔一格就是牆');assert.deepEqual(rows[1],[at(4,4),at(5,4),at(6,4)]);assert.deepEqual(rows[2],[at(3,3)]);assert.deepEqual(rows[3],[at(2,4),at(1,4),at(0,4)]);assert.deepEqual(rows[4],rows[0]);
 });
