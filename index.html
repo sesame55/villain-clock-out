@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>反派的下班時間</title>
-<meta name="claude:search" content="反派的下班時間，六十關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員、請蝙蝠總機打電話把人支開，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
+<meta name="claude:search" content="反派的下班時間，七十二關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員、請蝙蝠總機打電話把人支開，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
 :root{color-scheme:light;--sun:#f6a35c;--ink:#2e1833;--plum:#43264a;--deep:#2a1530;--floor:#f3d6a6;--bus:#ffd12e;--red:#c9213a;--paper:#fff3dc}
@@ -227,7 +227,7 @@ dialog .close{display:block;width:100%;margin-top:12px}
         <symbol id="art-guild" viewBox="0 -170 900 170"><rect y="-170" width="900" height="170" fill="url(#sky)"/><circle cx="500" cy="-70" r="42" fill="#fff0b8"/><path d="M420-20v-30h34v-22l22-16 22 16v30h40v-34h40v26h46v-40h40v46h236V0H420z" fill="#7a2f45"/><path d="M0-150h414V-20H0z" fill="#e8c894"/><path d="M0-170h430l-22 30H0z" fill="#3f5a8c"/><path d="M0-146h412v8H0z" fill="#283a63"/><path d="M0-138h10V-20H0zM118-138h10V-20h-10zM262-138h10V-20h-10zM404-138h10V-20h-10zM0-84h414v8H0z" fill="#8a5a34"/><path d="M288-126h40v36h-40zM350-126h40v36h-40z" fill="#ffd98a"/><path d="M308-126v36M288-108h40M370-126v36M350-108h40" stroke="#8a5a34" stroke-width="5"/><path d="M286-76h44v44l-22 14-22-14z" fill="#c9213a"/><path d="M308-64l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffd12e"/><path d="M346-70h46v50h-46z" fill="#6b3b1c"/><path d="M369-70v50" stroke="#3c1f10" stroke-width="4"/><path d="M0-30h900V0H0z" fill="#8a6a72"/><path d="M0-30h900v6H0z" fill="#b08a88"/></symbol>
         <symbol id="art-bus" viewBox="516 -142 374 136"><path d="M520-142h334q24 0 28 24l8 46v40H516v-100q0-10 4-10z" fill="#ffd12e"/><path d="M516-70h374v14H516z" fill="#d9971a"/><path d="M535-120h72v41h-72zM618-120h72v41h-72zM702-120h72v41h-72zM788-120h62q8 0 11 12l5 29h-78z" fill="#bfeaf0"/><circle cx="594" cy="-30" r="24" fill="#2a1530"/><circle cx="594" cy="-30" r="10" fill="#d6dbe4"/><circle cx="800" cy="-30" r="24" fill="#2a1530"/><circle cx="800" cy="-30" r="10" fill="#d6dbe4"/><path d="M880-62h10v14h-10z" fill="#fff0b8"/></symbol>
         <!-- 結局插圖沒有暫用圖，空的就不顯示 -->
-        <symbol id="art-end-win" viewBox="0 0 300 200"></symbol><symbol id="art-end-late" viewBox="0 0 300 200"></symbol><symbol id="art-end-golem" viewBox="0 0 300 200"></symbol><symbol id="art-end-goblin" viewBox="0 0 300 200"></symbol><symbol id="art-end-imp" viewBox="0 0 300 200"></symbol><symbol id="art-end-cleaner" viewBox="0 0 300 200"></symbol><symbol id="art-end-bat" viewBox="0 0 300 200"></symbol><symbol id="art-end-slime" viewBox="0 0 300 200"></symbol><symbol id="art-end-chef" viewBox="0 0 300 200"></symbol><symbol id="art-end-guard" viewBox="0 0 300 200"></symbol>
+        <symbol id="art-end-win" viewBox="0 0 300 200"></symbol><symbol id="art-end-win-cleaner" viewBox="0 0 300 200"></symbol><symbol id="art-end-win-bat" viewBox="0 0 300 200"></symbol><symbol id="art-end-win-slime" viewBox="0 0 300 200"></symbol><symbol id="art-end-win-chef" viewBox="0 0 300 200"></symbol><symbol id="art-end-win-guard" viewBox="0 0 300 200"></symbol><symbol id="art-end-late" viewBox="0 0 300 200"></symbol><symbol id="art-end-golem" viewBox="0 0 300 200"></symbol><symbol id="art-end-goblin" viewBox="0 0 300 200"></symbol><symbol id="art-end-imp" viewBox="0 0 300 200"></symbol><symbol id="art-end-cleaner" viewBox="0 0 300 200"></symbol><symbol id="art-end-bat" viewBox="0 0 300 200"></symbol><symbol id="art-end-slime" viewBox="0 0 300 200"></symbol><symbol id="art-end-chef" viewBox="0 0 300 200"></symbol><symbol id="art-end-guard" viewBox="0 0 300 200"></symbol>
       </defs>
       <g id="back"></g><g id="marks"></g><g id="doors"></g><g id="dial"></g><g id="hud"><rect x="12" y="-160" width="408" height="116" rx="18" fill="#2a1530" opacity=".93"/><text id="time" x="28" y="-108" font-size="54" fill="#ffd12e"></text><text id="left" x="404" y="-111" font-size="32" text-anchor="end"></text><g id="road"></g></g><g id="units"></g><g id="top"></g><g id="hits"></g>
     </svg>
@@ -1383,7 +1383,8 @@ function finish(){
   const mine=win&&!demo,had=perfect();if(mine)record(level,aid?99:s.t);
   const shine=mine&&!aid&&s.t<=fast,prize=mine&&!had&&perfect(),best=mine?bests[level]:0;
   $('ot').textContent=win?'準時下班！'+(shine?' ★':''):late?'末班車開走了':`${staff[o.who].name}被抓去加班`;
-  const end='art-end-'+(win?'win':late?'late':staff[o.who].id);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
+  // 過關圖中間坐的是這一關上場的人。還沒有那張圖就用哥布林的
+  const own=win&&$('art-end-win-'+staff[1].id),end=own?.firstElementChild?own.id:'art-end-'+(win?'win':late?'late':staff[o.who].id);$('pic').innerHTML=$(end).firstElementChild?`<svg viewBox="0 0 300 200"><use href="#${end}"/></svg>`:'';
   $('ob').textContent=win?praise(shine,fast)+(!demo&&s.push>info.push?info.extra:''):late?'還有人沒上車。看看是誰多繞了路。':o.who===0?'石像這回合動了，才會被認出來。退一步，讓他站著別動。':(G.CHIEF?'公會長說只是想講一段當年的故事。':CHAPTERS[part(level)].sorry??'冒險者說只是想問路。')+'可以退一步，換個走法。';
   const [who,words]=mine&&info.talk||[];$('talk').innerHTML=who?`<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#art-${faceOf(who)}"/></svg><span>${who}：「${words}」</span>`:'';
   $('oh').innerHTML=`<span>下班打卡單</span><span>第 ${level+1} 關　${info.name}</span>`;
