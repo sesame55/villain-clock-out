@@ -23,6 +23,12 @@ test('遊戲用到的圖都存在',()=>{
   const windows=[...html.match(/^  const face=(\[\[.*?\]\]);/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);assert.ok(windows.length>=6);
   for(const name of windows)assert.ok(slots.includes(name),`開場找不到 ${name}`);
 });
+test('警衛用飄的，影子留在地上',()=>{
+  assert.deepEqual(people.filter(x=>x.hover).map(x=>x.name),['警衛']);
+  const symbol=id=>html.match(new RegExp(`<symbol id="${id}"[\\s\\S]*?</symbol>`))[0];
+  assert.match(symbol('shade-guard'),/class="shade"/);assert.doesNotMatch(symbol('art-guard'),/class="shade"/,'影子畫在身上就會跟著飄');
+  assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{[^\n]*\.hover\{animation:none\}/);
+});
 test('每一關過關後都有一句對白，說話的人有圖，也不會太長',()=>{
   INFO.forEach(({name,talk},k)=>{assert.equal(talk?.length,2,`第 ${k+1} 關沒有對白`);const [who,line]=talk;assert.ok(slots.includes(people.find(x=>x.name===who)?.art),`第 ${k+1} 關 ${name}：${who} 沒有圖`);assert.ok(line.length<=22,`第 ${k+1} 關的對白 ${line.length} 個字，太長`)});
   assert.equal(new Set(INFO.map(x=>x.talk[1])).size,INFO.length);
