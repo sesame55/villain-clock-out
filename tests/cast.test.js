@@ -24,7 +24,8 @@ test('分頭行動的冒險者點得到介紹，圖也有',()=>{for(const id of 
 test('冒險者停下來的原因、目標、遇到的事，畫面都知道怎麼說',()=>{
   const why=found(/halt\('(\w+)'/g),aim=found(/r\.aim='(\w+)'/g);assert.ok(why.size>=5&&aim.size>=2);
   for(const w of why)assert.ok(STOPS[w]?.tag&&STOPS[w].wait,`STOPS 沒有 ${w}`);
-  for(const w of [...aim,'chest','boss'])assert.ok(AIMS[w]&&has(AIMS[w].art)&&AIMS[w].next&&AIMS[w].cry,`AIMS 沒有 ${w}`);
+  // home 是冒險者下班了，人不在棋盤上，另外有自己的說法
+  for(const w of [...aim,'chest','boss'])if(w!=='home')assert.ok(AIMS[w]&&has(AIMS[w].art)&&AIMS[w].next&&AIMS[w].cry,`AIMS 沒有 ${w}`);
   // done 是打完王，另外有自己的說法
   for(const [,w] of code.matchAll(/r\.(\w+)=true/g))if(!['rest','done'].includes(w))assert.ok(EVENTS[w],`EVENTS 沒有 ${w}`);
 });

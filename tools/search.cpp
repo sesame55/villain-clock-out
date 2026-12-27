@@ -4,11 +4,12 @@
 //
 // 編譯：g++ -O2 -std=c++17 -o /tmp/search tools/search.cpp
 // 執行：/tmp/search 組合 種子 秒 [起點地圖檔]，例如 /tmp/search YP-0-- 1 60
-//   組合是六個字：員工（B Z V S F Y，b 是沒有文件的哥布林）、P 一起走或 K 分頭或 R 公會長、C 寶箱或 D 魔王或 -、電腦台數、g 單向門或 -、h 牆比較少或 -
+//      /tmp/search hang 種子 秒 < 地圖檔，替現成的地圖掛上打卡鐘。地圖檔一行一張：能撒幾次文件，再接地圖
+//   組合是六個字，有打卡鐘的話後面再加 t，例如 YP-0--t：員工（B Z V S F Y，b 是沒有文件的哥布林）、P 一起走或 K 分頭或 R 公會長、C 寶箱或 D 魔王或 -、電腦台數、g 單向門或 -、h 牆比較少或 -
 //   起點地圖檔一行一張，七列中間用空格隔開
 //   不一定找得到，東西越多越難找。通常要換幾個種子，各跑一百秒以上
 // 每行印出：組合 少了各樣東西要幾回合（99 是過不了） 最快 期限 分數 第1～4回合還有救的比例和亂玩過關率 地圖
-// 用環境變數調整：FM 最快最多幾回合（8）、GAP 少了本事至少要慢幾回合（3）、DELAY 公會長至少要耽誤幾回合（1）、WIN 亂玩過關率至少多少（.66）、
+// 用環境變數調整：FM 最快最多幾回合（8）、GAP 少了本事至少要慢幾回合（3）、DELAY 公會長至少要耽誤幾回合（1）、WIN 亂玩過關率至少多少（.66）、CLOCK 打卡鐘至少要耽誤幾回合（1）、SHUF 掛鐘時順便把人和魔王重新站過（有設就算）、
 //   LATE 警衛前幾回合就穿牆的話不算數（0）、LIM 一回合最多看幾種局面（6000，越大越準越慢）
 #include <bits/stdc++.h>
 using namespace std;
@@ -23,15 +24,17 @@ const int PACE = getenv("PACE") ? atoi(getenv("PACE")) : 3; /* 公會長一次�
 bool SPLIT, BOSS, NAP, CALLS, PRESS, PAPER, GATE, CHEST;
 struct Map {
   char g[N];
-  int e[3], p[3], c, np, npc, pc[3];
+  int e[3], p[3], c, np, npc, pc[3], clk = 63, h0 = 0; /* clk 是打卡鐘在哪一格，h0 是指針一開始指向哪裡 */
   int D[N][N];
+  int ray[4][8], rn[4];
   int nb[N][4], near[N][4], side[N][4], nb1[N][4], X1[N], tr[N][4], X2[N];
 };
 bool SLIME = false, COOK = false, GHOST = false, HALL = false;
-const int MEAL = 2;
+const int MEAL = 2, JUMP = getenv("JUMP") ? atoi(getenv("JUMP")) : 2; /* 被打卡鐘照到，時間往前跳幾回合 */
+bool CLOCK = false, MUTE = false; /* MUTE：試試看魔王撞不響鐘會怎樣 */
 const int DR[4] = {-1, 0, 1, 0}, DC[4] = {0, 1, 0, -1}, SP[3] = {1, 2, 3};
 int gd(char c) { return c == '^' ? 0 : c == '>' ? 1 : c == 'v' ? 2 : c == '<' ? 3 : -1; }
-bool wall(char c) { return c == '#' || c == 'M'; }
+bool wall(char c) { return c == '#' || c == 'M' || c == 'T'; }
 void prep(Map &m) {
   for(int i = 0; i < N; i++)
     for(int d = 0; d < 4; d++) {
@@ -44,6 +47,11 @@ void prep(Map &m) {
       m.near[i][d] = v;
       int a = gd(m.g[i]), b = gd(m.g[v]);
       if((a < 0 || a == d) && (b < 0 || b == d)) m.nb[i][d] = v;
+    }
+  if(CLOCK)
+    for(int d = 0; d < 4; d++) {
+      m.rn[d] = 0;
+      for(int v = m.near[m.clk][d]; v >= 0; v = m.near[v][d]) m.ray[d][m.rn[d]++] = v;
     }
   for(int a = 0; a < N; a++) {
     fill(m.D[a], m.D[a] + N, 99);
@@ -111,14 +119,14 @@ void prep(Map &m) {
   }
 }
 struct St {
-  uint8_t e[3], p[3], rest[3], c, fight, seen, ring, rung, bag, mess, nap, used, face;
+  uint8_t e[3], p[3], rest[3], c, fight, seen, ring, rung, bag, mess, nap, used, face, hand, pen; /* hand 是指針的方向，4 是沒有鐘或鐘停了；pen 是這回合時間多跳了幾回合，用完就歸零 */
 };
 u64 key(const St &s) {
   u64 a = 0, b = 0;
   memcpy(&a, &s, 8);
   memcpy(&b, (const char *)&s + 8, 8);
   u64 c = 0;
-  memcpy(&c, (const char *)&s + 16, 3);
+  memcpy(&c, (const char *)&s + 16, 4);
   u64 h = a * 0x9E3779B97F4A7C15ull;
   h ^= h >> 29;
   h = (h + b) * 0xBF58476D1CE4E5B9ull;
@@ -142,6 +150,7 @@ int facing(const Map &m, int p) {
   return any < 0 ? 0 : any;
 }
 bool hunt(const Map &m, St &s, int k, bool h0, bool h1) {
+  if(s.p[k] == NO) return true; /* 下班了 */
   bool chest = !SPLIT || k == 0, meet = !SPLIT || k == 1, food = COOK && (!SPLIT || k == 2);
   int step = SPLIT ? 1 : CHIEF ? PACE : 2;
   auto look = [&] {
@@ -252,7 +261,26 @@ bool heroes(const Map &m, St &s, bool h0) {
   bool h1 = s.nap;
   for(int k = 0; k < m.np; k++)
     if(!hunt(m, s, k, h0, h1)) return false;
+  // 打卡鐘最後才照：員工被照到，時間往前跳；冒險者停一回合
+  if(CLOCK && s.hand < 4) {
+    for(int j = 0; j < m.rn[s.hand]; j++) {
+      int v = m.ray[s.hand][j];
+      if(v == s.c) break;
+      if((v == s.e[0] && !h0) || (v == s.e[1] && !h1) || v == s.e[2]) s.pen = JUMP;
+      for(int k = 0; k < m.np; k++)
+        if(s.p[k] == v && !s.rest[k]) s.rest[k] = 1;
+    }
+    s.hand = (s.hand + 1) % 4;
+  }
   return true;
+}
+// 魔王撞上打卡鐘：指針停了，冒險者也下班
+void ring(const Map &m, St &s) {
+  if(MUTE) return;
+  s.hand = 4;
+  s.ring = 7;
+  s.seen = 0;
+  for(int k = 0; k < m.np; k++) s.p[k] = NO, s.rest[k] = 0;
 }
 int ONLY = 0, TURN = 1;
 static const int LATE = getenv("LATE") ? atoi(getenv("LATE")) : 0; /* ONLY=k：只准前 k 回合穿牆 */
@@ -355,7 +383,7 @@ struct Gen {
           r.e[0] = x;
           r.e[1] = y;
           r.e[2] = z;
-          if(heroes(m, r, x == s0.e[0] && !s.act0)) out.push_back(r);
+          if(heroes(m, r, x == s0.e[0] && !s.act0) && left - 1 - r.pen >= 1) out.push_back(r);
         }
       }
   }
@@ -391,6 +419,8 @@ struct Gen {
             last = c;
             Sc n = s;
             n.a.c = c;
+            // 滑到打卡鐘前面撞上去：鐘停了，冒險者也下班
+            if(BOSS && CLOCK && s.a.hand < 4 && m.side[c][d] == m.clk) ring(m, n.a);
             n.way = way;
             n.who = i;
             done(n, i, v, depth);
@@ -541,7 +571,7 @@ struct HS {
     k[h] = x;
     return true;
   }
-} hs;
+} hs[6];
 St first(const Map &m) {
   St s;
   memset(&s, 0, sizeof s);
@@ -555,27 +585,33 @@ St first(const Map &m) {
   s.mess = NO;
   s.nap = NAP;
   s.face = CHIEF ? facing(m, m.p[0]) : 0;
+  s.hand = CLOCK ? m.h0 : 4;
   return s;
 }
 int fastest(const Map &m, St s, int cap, Fl f, int LIM) {
-  vector<St> cur{s}, nx, tmp;
+  // at[t] 是第 t 回合會碰到的局面。被打卡鐘照到會多跳幾回合，所以要分開放，各用一張表記看過的
+  const int K = JUMP + 2;
+  vector<vector<St>> at(cap + 1);
+  vector<St> tmp;
+  for(int k = 0; k < K; k++) hs[k].reset();
+  at[1].push_back(s);
   for(int t = 1; t <= cap; t++) {
     TURN = t;
-    hs.reset();
-    nx.clear();
-    for(auto &a : cur) {
+    for(auto &a : at[t]) {
       tmp.clear();
       bool w;
       ends(m, a, cap - t + 1, f, tmp, w);
       if(w) return t;
-      for(auto &n : tmp)
-        if(hs.add(key(n))) {
-          nx.push_back(n);
-          if((int)nx.size() > LIM) return -1;
-        }
+      for(auto &n : tmp) {
+        int u = t + 1 + n.pen;
+        n.pen = 0;
+        if(u > cap || !hs[u % K].add(key(n))) continue;
+        at[u].push_back(n);
+        if((int)at[u].size() > LIM) return -1;
+      }
     }
-    cur.swap(nx);
-    if(cur.empty()) return 99;
+    vector<St>().swap(at[t]);
+    hs[t % K].reset();
   }
   return 99;
 }
@@ -605,7 +641,10 @@ bool canWin(const Map &m, const St &s, int left) {
     sort(ord.begin(), ord.end());
     for(auto &q : ord) {
       if(work > CAP) break;
-      if(canWin(m, o[q.second], left - 1)) {
+      St z = o[q.second];
+      int cost = 1 + z.pen;
+      z.pen = 0;
+      if(canWin(m, z, left - cost)) {
         w = true;
         break;
       }
@@ -617,29 +656,32 @@ bool canWin(const Map &m, const St &s, int left) {
 void opening(const Map &m, int last, double *pct) {
   for(auto &x : memo) x.clear();
   work = 0;
-  vector<St> cur{first(m)};
+  vector<pair<St, int>> cur{{first(m), last}}; /* 局面、還剩幾回合 */
   for(int t = 0; t < 4; t++) {
     double sum = 0;
     int n = 0;
-    vector<St> nxt;
-    for(auto &a : cur) {
+    vector<pair<St, int>> nxt;
+    for(auto &[a, left] : cur) {
       vector<St> o;
       bool w;
-      ends(m, a, last - t, Fl(), o, w, false);
+      ends(m, a, left, Fl(), o, w, false);
       if(w) continue;
       set<u64> S;
       vector<St> u;
       for(auto &x : o)
-        if(S.insert(key(x)).second) u.push_back(x);
+        if(S.insert(key(x) + x.pen).second) u.push_back(x);
       if(u.empty()) continue;
       shuffle(u.begin(), u.end(), rng);
       if(u.size() > 40) u.resize(40);
       int ok = 0;
-      for(auto &x : u)
-        if(canWin(m, x, last - t - 1)) {
+      for(auto &x : u) {
+        int l = left - 1 - x.pen;
+        x.pen = 0;
+        if(canWin(m, x, l)) {
           ok++;
-          nxt.push_back(x);
+          nxt.push_back({x, l});
         }
+      }
       sum += ok / (double)u.size();
       n++;
       if(work > CAP) return;
@@ -678,6 +720,16 @@ bool okay(Map &m) {
     int d = gd(m.g[i]);
     if(d < 0) continue;
     if(m.near[i][d] < 0 || m.near[i][(d + 2) % 4] < 0 || m.near[i][(d + 1) % 4] >= 0 || m.near[i][(d + 3) % 4] >= 0) return false;
+  }
+  // 打卡鐘至少要照得到兩個方向，加起來五格以上。給魔王撞的鐘可以在走道盡頭，只照得到一個方向
+  if(CLOCK) {
+    if(m.g[m.clk] != 'T') return false;
+    int ways = 0, sum = 0;
+    for(int d = 0; d < 4; d++) {
+      ways += m.rn[d] > 0;
+      sum += m.rn[d];
+    }
+    if(ways < (BOSS ? 1 : 2) || sum < (BOSS ? 3 : 5)) return false;
   }
   for(int k = 0; k < m.npc; k++) {
     if(m.g[m.pc[k]] != 'M') return false;
@@ -726,6 +778,26 @@ bool okay(Map &m) {
     if(run < 3) return false;
   }
   return true;
+}
+// 打卡鐘可以掛在哪些牆上。有魔王的話，只挑他推兩次以內撞得到的
+vector<int> spots(const Map &m) {
+  vector<int> w;
+  if(!BOSS) {
+    for(int i = 0; i < N; i++)
+      if(m.g[i] == '#') w.push_back(i);
+    return w;
+  }
+  vector<int> q{m.c};
+  for(size_t i = 0; i < q.size() && i < 5; i++)
+    for(int d = 0; d < 4; d++) {
+      int x = q[i], y, b = m.side[x][d ^ 2];
+      if(b < 0 || wall(m.g[b])) continue;
+      while((y = m.side[x][d]) >= 0 && !wall(m.g[y])) x = y;
+      if(x == q[i]) continue;
+      if(y >= 0 && m.g[y] == '#') w.push_back(y);
+      if(!i) q.push_back(x);
+    }
+  return w;
 }
 bool gen(Map &m) {
   char g[H][W];
@@ -778,6 +850,11 @@ bool gen(Map &m) {
     m.pc[k] = wl[k];
     m.g[wl[k]] = 'M';
   }
+  if(CLOCK) {
+    m.clk = wl[m.npc];
+    m.g[m.clk] = 'T';
+    m.h0 = ri(4);
+  }
   for(int tr = 0; tr < 60; tr++) {
     shuffle(fr.begin(), fr.end(), rng);
     for(int i = 0; i < 3; i++) m.e[i] = fr[i];
@@ -790,6 +867,18 @@ bool gen(Map &m) {
 bool tweak(Map &m) {
   int n = 1 + (ri(3) == 0);
   while(n--) {
+    if(CLOCK && ri(6) == 0) {
+      if(ri(2)) {
+        m.h0 = ri(4);
+        continue;
+      }
+      m.g[m.clk] = '#';
+      prep(m);
+      auto w = spots(m);
+      if(w.empty()) return false;
+      m.g[m.clk = w[ri(w.size())]] = 'T';
+      continue;
+    }
     auto mv = [&](int &x) {
       if(ri(3)) {
         int d = ri(4), v = m.side[x][d];
@@ -813,12 +902,13 @@ bool tweak(Map &m) {
       int i;
       do i = ri(N);
       while((i / 9 % 2) == (i % 9 % 2));
+      if(m.g[i] == 'T') return false;
       m.g[i] = i / 9 % 2 ? "^v"[ri(2)] : "><"[ri(2)];
     } else {
       int i;
       do i = ri(N);
       while(HALL && ri(3) == 0 ? !(i / 9 % 2 && i % 9 % 2) : (i / 9 % 2) == (i % 9 % 2));
-      if(m.g[i] == 'M') return false;
+      if(m.g[i] == 'M' || m.g[i] == 'T') return false;
       m.g[i] = m.g[i] == '#' ? '.' : '#';
     }
   }
@@ -843,7 +933,7 @@ bool romp(const Map &m, int last) {
         if(!GHOST && i == 1 && s.bag && s.mess == NO) {
           bool n = false;
           for(int k = 0; k < m.np; k++)
-            if((!SPLIT || k == 2) && m.D[s.p[k]][s.e[1]] <= 4 && !s.rest[k]) n = true;
+            if((!SPLIT || k == 2) && s.p[k] != NO && m.D[s.p[k]][s.e[1]] <= 4 && !s.rest[k]) n = true;
           if(n && R() < .5) {
             s.bag = 0;
             s.mess = s.e[1];
@@ -885,6 +975,7 @@ bool romp(const Map &m, int last) {
                 s.c = c;
                 s.e[i] = v;
                 hit = true;
+                if(CLOCK && s.hand < 4 && m.side[c][d] == m.clk) ring(m, s);
               }
             }
           if(hit) continue;
@@ -912,7 +1003,7 @@ bool romp(const Map &m, int last) {
                 for(int d = 0; d < 4; d++) add(m.nb[u][d]);
           }
         }
-        int good[2 * N], ng = 0, all[2 * N], na = 0;
+        int good[2 * N], ng = 0, lit[2 * N], nl = 0, all[2 * N], na = 0; /* lit 是會被打卡鐘照到的，沒別的選擇才走 */
         for(int x = 0; x < tt; x++) {
           int v = q[x];
           if(v != EX && v != s.e[i] && (v == s.e[0] || v == s.e[1] || v == s.e[2])) continue;
@@ -922,9 +1013,9 @@ bool romp(const Map &m, int last) {
           all[na++] = x;
           bool h0 = z.e[0] == a.e[0] && !pressed;
           if(z.e[0] == OUT && z.e[1] == OUT && z.e[2] == OUT) { return true; }
-          if(heroes(m, z, h0)) good[ng++] = x;
+          if(heroes(m, z, h0)) (z.pen ? lit[nl++] : good[ng++]) = x;
         }
-        int *L = ng ? good : all, n = ng ? ng : na;
+        int *L = ng ? good : nl ? lit : all, n = ng ? ng : nl ? nl : na;
         int pickv = L[ri(n)];
         if(R() >= .1) {
           int bd = 999;
@@ -947,6 +1038,8 @@ bool romp(const Map &m, int last) {
     }
     if(!okk) return false;
     a = best;
+    t += a.pen;
+    a.pen = 0;
   }
   return false;
 }
@@ -989,6 +1082,18 @@ Res rate(const Map &m, double floor) {
     s.rest[0] = 200;
     if(f - fastest(m, s, f, Fl(), LIM) < DELAY) return r;
   }
+  static const int CLK = getenv("CLOCK") ? atoi(getenv("CLOCK")) : 1;
+  // 有魔王又有鐘的關卡，撞鐘要至少快 GAP 回合
+  if(CLOCK && BOSS) {
+    MUTE = true;
+    int x = fastest(m, s0, f + GAP - 1, Fl(), LIM);
+    MUTE = false;
+    if(x - f < GAP) return r;
+  } else if(CLOCK && CLK) {
+    St s = s0;
+    s.hand = 4;
+    if(f - fastest(m, s, f, Fl(), LIM) < CLK) return r;
+  }
   Fl np;
   np.pc = false;
   auto gate = [&](char to) {
@@ -998,6 +1103,14 @@ Res rate(const Map &m, double floor) {
     prep(z);
     return fastest(z, s0, r.last, Fl(), LIM);
   };
+  // 有魔王又有鐘的關卡，一定要撞鐘才過得了
+  if(BOSS && CLOCK)
+    A.push_back([&] {
+      MUTE = true;
+      int x = fastest(m, s0, r.last, Fl(), LIM);
+      MUTE = false;
+      return x;
+    });
   if(PAPER)
     A.push_back([&] {
       St s = s0;
@@ -1032,7 +1145,7 @@ Res rate(const Map &m, double floor) {
       int x = gate('#');
       return x < 0 || x == 99 ? x : max(x, gate('.'));
     });
-  if((NAP || CHIEF) && A.empty()) A.push_back([&] { return 99; });
+  if((NAP || CHIEF || CLOCK) && A.empty()) A.push_back([&] { return 99; });
   r.nb = A.size();
   double s = 0, U = 24. / r.nb / 4, rest = 24;
   for(int i = 0; i < r.nb; i++) {
@@ -1062,6 +1175,7 @@ string text(const Map &m) {
     if(i && i % 9 == 0) s += ' ';
     char ch = m.g[i];
     if(i == 8) ch = 'X';
+    if(ch == 'T') ch = '0' + m.h0;
     if(i == m.c) ch = BOSS ? 'D' : 'C';
     for(int k = 0; k < m.np; k++)
       if(i == m.p[k]) ch = SPLIT ? "KWA"[k] : CHIEF ? 'R' : 'P';
@@ -1093,6 +1207,7 @@ void pickSet(const string &F) {
   PRESS = PCN && !CALLS;
   GATE = F[4] == 'g';
   HALL = F[5] == 'h';
+  CLOCK = F.size() > 6;
 }
 // 從地圖看有哪些東西
 void readSet(const string &map, int bag) {
@@ -1108,6 +1223,7 @@ void readSet(const string &map, int bag) {
   PCN = count(map.begin(), map.end(), 'M');
   PRESS = PCN && !CALLS;
   GATE = map.find_first_of("^>v<") != string::npos;
+  CLOCK = map.find_first_of("0123") != string::npos;
 }
 bool parse(const char *t, Map &m) {
   m.np = SPLIT ? 3 : 1;
@@ -1116,6 +1232,11 @@ bool parse(const char *t, Map &m) {
   for(int i = 0; i < N; i++) {
     char c = t[i + i / 9];
     m.g[i] = c == 'M' || c == '#' || gd(c) >= 0 ? c : '.';
+    if(c >= '0' && c <= '3') {
+      m.g[i] = CLOCK ? 'T' : '#';
+      m.clk = i;
+      m.h0 = c - '0';
+    }
     if(c == 'M') m.pc[m.npc++] = i;
     if(c == 'G') m.e[0] = i;
     if(strchr("BZVSFY", c)) m.e[1] = i;
@@ -1140,15 +1261,80 @@ int check() {
   }
   return 0;
 }
+// 合格的地圖：每樣東西都用得到，開頭幾回合不容易走死，小心亂走也常常過得了
+bool fit(const Res &b) {
+  bool all = b.nb > 0 && b.b[0] - b.f >= GAP;
+  for(int i = 0; i < b.nb; i++) all &= b.b[i] - b.f >= 1;
+  return all && b.win >= WIN && b.q[0] >= .85 && b.q[1] >= .6 && b.q[2] >= .7 && b.q[3] >= .5;
+}
+string report(const string &set, const Res &b, const Map &m) {
+  char h[200];
+  snprintf(h, 200, "%s %d/%d %d %d %.1f %.2f/%.2f/%.2f/%.2f/%.2f ", set.c_str(), b.b[0], b.b[1], b.f, b.last, b.sc, b.q[0], b.q[1], b.q[2], b.q[3], b.win);
+  return h + text(m);
+}
+// 給現成的地圖掛鐘：一行一張（幾次本事 地圖），隨機挑一張，試幾面牆和指針的方向，合格的就印出來
+// 有魔王的地圖，只試他兩次以內滑得到的牆
+int hang(int seed, double sec) {
+  rng.seed(seed * 7000003ull + 77);
+  auto t0 = chrono::steady_clock::now();
+  auto now = [&] { return chrono::duration<double>(chrono::steady_clock::now() - t0).count(); };
+  vector<pair<int, string>> l;
+  int bag;
+  string map;
+  while(cin >> bag && getline(cin >> ws, map)) l.push_back({bag, map});
+  long n = 0, hit = 0;
+  while(l.size() && now() < sec) {
+    auto &[bag, map] = l[ri(l.size())];
+    readSet(map, bag);
+    Map m;
+    parse(map.c_str(), m);
+    static const bool SHUF = getenv("SHUF") != 0;
+    if(SHUF) {
+      vector<int> f;
+      for(int i = 0; i < N; i++)
+        if(m.g[i] == '.' && i != EX) f.push_back(i);
+      shuffle(f.begin(), f.end(), rng);
+      for(int k = 0; k < 3; k++) m.e[k] = f[k];
+      for(int k = 0; k < m.np; k++) m.p[k] = f[3 + k];
+      if(m.c != NO) m.c = f[6];
+    }
+    vector<int> w = spots(m);
+    if(w.empty()) continue;
+    double best = 0;
+    string line;
+    CLOCK = true;
+    for(int k = BOSS ? 24 : 16; k-- && now() < sec;) {
+      Map x = m;
+      x.clk = w[ri(w.size())];
+      x.g[x.clk] = 'T';
+      x.h0 = ri(4);
+      if(!okay(x)) continue;
+      Res b = rate(x, -1);
+      n++;
+      if(fit(b) && b.sc > best) {
+        best = b.sc;
+        line = report(string(1, WHO) + (SPLIT ? 'K' : CHIEF ? 'R' : 'P') + (CHEST ? 'C' : BOSS ? 'D' : '-') + char('0' + PCN) + (GATE ? "g-t" : "--t"), b, x);
+      }
+    }
+    if(line.size()) {
+      hit++;
+      puts(line.c_str());
+      fflush(stdout);
+    }
+  }
+  fprintf(stderr, "試了 %ld 種掛法，找到 %ld 張\n", n, hit);
+  return 0;
+}
 int main(int c, char **v) {
   if(c == 2 && string(v[1]) == "check") return check();
+  if(c == 4 && string(v[1]) == "hang") return hang(atoi(v[2]), atof(v[3]));
   if(c < 4) {
-    puts("用法：search 組合 種子 秒 [起點地圖檔]，或 search check");
+    puts("用法：search 組合 種子 秒 [起點地圖檔]，或 search hang 種子 秒，或 search check");
     return 1;
   }
   const string set = v[1];
-  if(set.size() != 6 || !strchr("BbZVSFY", set[0])) {
-    puts("組合要六個字，例如 YP-0--");
+  if(!(set.size() == 6 || (set.size() == 7 && set[6] == 't')) || !strchr("BbZVSFY", set[0])) {
+    puts("組合要六個字，例如 YP-0--，有打卡鐘就在後面加 t");
     return 1;
   }
   pickSet(set);
@@ -1223,6 +1409,17 @@ int main(int c, char **v) {
               int i = ri(N);
               if(x.g[i] == '#') x.g[i] = '.';
             }
+          // 起點地圖沒有鐘的話，隨便找一面牆掛上去
+          int hung = 0;
+          for(int i = 0; i < N; i++) hung += x.g[i] == 'T';
+          if(CLOCK && !hung) {
+            prep(x);
+            auto w = spots(x);
+            if(w.empty()) continue;
+            x.clk = w[ri(w.size())];
+            x.g[x.clk] = 'T';
+            x.h0 = ri(4);
+          }
           g = okay(x);
         }
         if(!g) continue;
@@ -1250,15 +1447,10 @@ int main(int c, char **v) {
       if(!tweak(x)) continue;
       Res b = rate(x, min(a.sc - 3.01, 16.));
       n++;
-      bool all = true, must = b.b[0] - b.f >= GAP;
-      for(int i = 0; i < b.nb; i++) all &= b.b[i] - b.f >= 1;
-      if(all && must && b.win >= WIN && b.sc > best && b.q[0] >= .85 && b.q[1] >= .6 && b.q[2] >= .7 && b.q[3] >= .5) {
+      if(fit(b) && b.sc > best) {
         best = b.sc;
         if(!t2) t2 = now();
-        char h[200];
-        snprintf(h, 200, "%s %d/%d %d %d %.1f %.2f/%.2f/%.2f/%.2f/%.2f ", set.c_str(), b.b[0], b.b[1], b.f, b.last, b.sc, b.q[0], b.q[1], b.q[2],
-                 b.q[3], b.win);
-        line = h + text(x);
+        line = report(set, b, x);
       }
       if(b.sc >= a.sc - (ri(4) == 0 ? 3 : 0) && b.sc >= (a.sc >= 26 ? min(90., a.sc) : a.sc - 3)) {
         if(b.sc > a.sc + .01) stale = 0;

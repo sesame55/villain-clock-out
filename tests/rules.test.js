@@ -16,6 +16,7 @@ LEVELS.forEach((level,k)=>{
     assert.equal([...'BZVSFY'].reduce((n,ch)=>n+count(ch),0),1,'哥布林、清潔員、總機、史萊姆、廚師和警衛只會有一個');
     assert.ok(count('C')+count('D')<=1,'寶箱和魔王只會有一個');assert.ok(G.CALLS?count('M')>=1&&count('M')<=3:[0,2].includes(count('M')));
     for(const pc of G.PCS)assert.ok([0,1,2,3].some(d=>G.go(pc,d)>=0),'電腦旁邊要站得了人');
+    const bells=level.map.join('').match(/[0-3]/g)??[];assert.ok(bells.length<=1,'打卡鐘最多一座');if(bells.length)assert.ok([0,1,2,3].some(d=>G.beam({...G.start(),hand:d}).length),'打卡鐘一定照得到路');
     assert.equal(G.EXIT,G.W-1);
   });
   test(n+'示範走法合法，而且是最快的',()=>{

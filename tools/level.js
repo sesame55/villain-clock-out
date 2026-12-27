@@ -5,7 +5,7 @@
 //       加 --demo 會多印出可以貼進 LEVELS 的示範
 //       node tools/level.js --check                     編譯 tools/search.cpp，把它算的最快回合跟遊戲的規則對一次（需要 g++）
 const {parseArgs}=require('node:util'),path=require('node:path'),os=require('node:os'),fs=require('node:fs'),{execFileSync}=require('node:child_process');
-const H=require('../tests/helper.js'),{LEVELS,makeGame,CAST,swap,GATE,ban,waking,ghosting,CALLED,PRESSED,DROPPED,PUSHED}=H,{loadMaps}=require('./simulate.js');
+const H=require('../tests/helper.js'),{LEVELS,makeGame,CAST,swap,GATE,ban,waking,ghosting,CALLED,PRESSED,DROPPED,PUSHED,ringing}=H,{loadMaps}=require('./simulate.js');
 const {values,positionals}=parseArgs({allowPositionals:true,options:{last:{type:'string'},papers:{type:'string'},demo:{type:'boolean'},check:{type:'boolean'}}});
 const xy=(G,c)=>`${c/G.W|0},${c%G.W}`,has=(l,re)=>re.test(l.map.join(''));
 // true 過得了、false 過不了、null 是 20 秒內算不完
@@ -29,6 +29,10 @@ function facts(l){
   if(G.CALLS)out.push('打電話：'+latest(l,before(CALLED)));
   else if(G.PCS.length)out.push('按電腦：'+latest(l,before(PRESSED)),...G.PCS.map((c,k)=>`只能按 ${xy(G,c)} 那台：`+say(win(l,ban(PRESSED,'pc!=='+k)))));
   if(s.c>=0)out.push((G.BOSS?'推魔王：':'推寶箱：')+latest(l,before(PUSHED)),(G.BOSS?'沒有魔王：':'沒有寶箱：')+say(win(swap(l,/[CD]/,'.'))));
+  if(G.CLOCK>=0){
+    out.push('沒有打卡鐘：'+(f=>f?`最快 ${f} 回合`:'算不完')(fastest(l.map.map(r=>r.replace(/[0-3]/,'#')),l.papers)));
+    if(G.BOSS)out.push('撞鐘：'+latest(l,t=>ringing('s.t>='+t)));
+  }
   if(has(l,GATE))out.push('單向門換成牆：'+say(win(swap(l,GATE,'#'))),'單向門換成路：'+say(win(swap(l,GATE,'.'))));
   return out;
 }
@@ -49,11 +53,11 @@ function solve(l,easy=true,ms=15000){
 }
 // 一回合一行：誰怎麼走，結束後大家在哪裡
 function tell(l,demo){
-  const G=makeGame(l),names=['石像',CAST[G.ROLE].name,'小鬼'],aims={chest:'寶箱',boss:'魔王',meet:'電腦',food:'便當'},foe=G.CHIEF?'公會長':'冒險者',spot=c=>c===G.OUT?'車上':xy(G,c),out=[];let s=G.start();
-  demo.forEach((turn,t)=>{
-    let line='',who=-1;for(const [i,d] of turn){const n=G.step(s,i,d);if(!n)throw new Error(`第 ${t+1} 回合的走法不合法`);line+=(i!==who?' '+names[i]:'')+(d===G.DROP?'放':d>=G.CALL?'打'+(d-G.CALL+1):(G.GHOST&&n.bag<s.bag?'穿':n.push>s.push?'推':n.rung&&!s.rung?'按':'')+'上右下左'[d]);who=i;s=n}
+  const G=makeGame(l),names=['石像',CAST[G.ROLE].name,'小鬼'],aims={chest:'寶箱',boss:'魔王',meet:'電腦',food:'便當'},foe=G.CHIEF?'公會長':'冒險者',spot=c=>c===G.OUT?'車上':xy(G,c),home=c=>c<0?'下班了':xy(G,c),out=[];let s=G.start();
+  demo.forEach((turn,n)=>{
+    const t=s.t-1;let line='',who=-1;for(const [i,d] of turn){const n=G.step(s,i,d);if(!n)throw new Error(`第 ${t+1} 回合的走法不合法`);line+=(i!==who?' '+names[i]:'')+(d===G.DROP?'放':d>=G.CALL?'打'+(d-G.CALL+1):(G.GHOST&&n.bag<s.bag?'穿':n.push>s.push?'推':n.rung&&!s.rung?'按':'')+'上右下左'[d]);who=i;s=n}
     if(s.over)return out.push(`${t+1}.${line}　過關`);const r=G.endTurn(s);s=r.s;
-    out.push(`${t+1}.${line||' 不動'}　→ 員工 ${s.e.map(spot).join(' ')}｜${foe} ${s.p.map((c,k)=>`${spot(c)}${s.rest[k]?` 停${s.rest[k]}`:''}${r.each[k].aim==='wall'?'':` 找${names[r.each[k].aim]??aims[r.each[k].aim]??'不到人'}`}`).join('、')}${s.c>=0?`｜${G.BOSS?'魔王':'寶箱'} ${spot(s.c)}`:''}`);
+    out.push(`${t+1}.${line||' 不動'}　→ 員工 ${s.e.map(spot).join(' ')}｜${foe} ${s.p.map((c,k)=>`${home(c)}${s.rest[k]?` 停${s.rest[k]}`:''}${['wall','home'].includes(r.each[k].aim)?'':` 找${names[r.each[k].aim]??aims[r.each[k].aim]??'不到人'}`}`).join('、')}${s.c>=0?`｜${G.BOSS?'魔王':'寶箱'} ${spot(s.c)}`:''}${s.hand>=0?`｜光 ${G.beam(s).map(c=>xy(G,c)).join(' ')||'照不到地方'}`:''}${r.punch?.length?'｜被照到，跳到第 '+s.t+' 回合':''}`);
   });return out;
 }
 function check(){

@@ -23,7 +23,9 @@ const ban=(line,when)=>alter([line,`if(${when})return null;`+line]);
 // when 成立時，同事走到旁邊才叫得醒清潔員
 const waking=when=>alter(['if(n.nap&&beside(v,n.e[1]))',`if(${when}&&n.nap&&beside(v,n.e[1]))`]);
 // when 成立時警衛才能穿牆；walls 有給的話，只准穿那幾格
-const GO='if(v<0&&ghostly(s,i)){',SEE='if(ghostly(s,i)){const near1',WALL='if(w<0||!wall(w)||PCS.includes(w)||shut(i,d))return -1;';
+const GO='if(v<0&&ghostly(s,i)){',SEE='if(ghostly(s,i)){const near1',WALL='if(w<0||!wall(w)||PCS.includes(w)||w===CLOCK||shut(i,d))return -1;';
 const ghosting=(when,walls)=>alter([GO,`if(v<0&&ghostly(s,i)&&(${when})){`],[SEE,`if(ghostly(s,i)&&(${when})){const near1`],...(walls?[[WALL,`if(![${walls}].includes(w))return -1;`+WALL]]:[]));
+// when 成立時，魔王撞上打卡鐘才會敲下班
+const RUNG='side(w,d)===CLOCK)bell(n)',ringing=when=>alter([RUNG,RUNG.replace(')bell',`&&(${when}))bell`)]);
 
-module.exports={read,html,code,load,LEVELS,GAMES,makeGame,at,table,INFO,CAST,wins,swap,GATE,alter,ban,waking,ghosting,CALLED,PRESSED,DROPPED,PUSHED};
+module.exports={read,html,code,load,LEVELS,GAMES,makeGame,at,table,INFO,CAST,wins,swap,GATE,alter,ban,waking,ghosting,ringing,CALLED,PRESSED,DROPPED,PUSHED};
