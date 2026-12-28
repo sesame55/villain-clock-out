@@ -360,12 +360,13 @@ def dress(im, stuff, kind):
     return label(out, kind) if kind in ('mail', 'scale', 'hose') else out
 
 
-# 打卡鐘的機身跟它照出來的光同一種紫色，中間那個要跟 index.html 的光一樣
-CLOCK = ((0, '#4f2391'), (.55, '#7a3fc2'), (1, '#a673e6'))
+# 打卡鐘的機身是深紫色，跟它照出來的光同一個色系。外面的金框由外到內三圈：黑線、金框、黑線
+CLOCK = ((0, '#1f0f38'), (.6, '#3f2270'), (1, '#53318c'))
+FRAME = ((.052, '#17141f', '#17141f', '#17141f'), (.04, '#f8e3a8', '#d9a94e', '#9a6c22'), (.008, '#17141f', '#17141f', '#17141f'))
 
 
 def coat(im):
-    """打卡鐘原本是深藍色，掛在黑色大理石上看不出來。機身換成紫色，外面包一圈米白色的邊。"""
+    """打卡鐘原本是深藍色，掛在黑色大理石上看不出來。機身換成深紫色，外面包一圈金框，跟這一章的畫框是同一套。"""
     alpha = im.getchannel('A')
     hue, sat, val = (np.asarray(c).astype(float) for c in im.convert('RGB').convert('HSV').split())
     hue = hue * 360 / 255
@@ -378,8 +379,12 @@ def coat(im):
     some = some[..., None]
     body = Image.fromarray(np.uint8(np.clip(rgb * (1 - some) + ramp(tone, *CLOCK) * some, 0, 255)))
     body.putalpha(alpha)
-    out = Image.new('RGBA', im.size, '#fff6e2')
-    out.putalpha(alpha.filter(ImageFilter.MaxFilter(round(im.width * .03) * 2 + 1)).filter(ImageFilter.GaussianBlur(.8)))
+    out = Image.new('RGBA', im.size)
+    down = np.tile(np.linspace(0, 1, im.height)[:, None], (1, im.width))
+    for wide, top, middle, bottom in FRAME:
+        ring = Image.fromarray(np.uint8(ramp(down, (0, top), (.45, middle), (1, bottom))))
+        ring.putalpha(alpha.filter(ImageFilter.MaxFilter(round(im.width * wide) * 2 + 1)).filter(ImageFilter.GaussianBlur(.8)))
+        out.alpha_composite(ring)
     out.alpha_composite(body)
     return out
 
