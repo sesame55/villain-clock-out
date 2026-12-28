@@ -5,15 +5,15 @@ const slots=[...html.matchAll(/<symbol id="art-([^"]+)"/g)].map(m=>m[1]);
 // 動作分解圖沒有暫用圖，名單在人物表的 films；總機飛行的只有結局用
 const films=people.flatMap(x=>x.films).map(n=>'anim-'+n),flights=[...html.matchAll(/pic\('(anim-[a-z-]+)'/g)].map(m=>m[1]),all=[...slots,...films,...flights].sort();
 // 整格的家具，同一種有好幾款。檔名後面加的字由程式的 LOOK 決定
-const {looks,dress}=new Function('part','level','SIZE',html.match(/^const LOOK=.*$/m)[0]+html.match(/^const dress=[\s\S]*?^\};$/m)[0]+'return{looks,dress}')(()=>0,0,12),kinds=slots.filter(n=>n.startsWith('block-')).map(n=>n.slice(6)).sort(),extra=kinds.flatMap(k=>looks(k).filter(Boolean).map(v=>'block-'+k+v));
+const {looks,dress}=new Function('part','level','SIZE',html.match(/^const LOOK=.*$/m)[0]+html.match(/^const dress=[\s\S]*?^\};$/m)[0]+'return{looks,dress}')(()=>0,0,12),kinds=slots.filter(n=>n.startsWith('block-')).map(n=>n.slice(6)).sort(),onTable=['pot','fruit','tea','dish'],extra=[...kinds.flatMap(k=>looks(k).filter(Boolean).map(v=>'block-'+k+v)),...onTable.map(k=>'table-'+k)];// 餐桌上的是 prop- 那張換成不鏽鋼
 const art=JSON.parse(html.match(/<script id="art" type="application\/json">([\s\S]*?)<\/script>/)[1]);
 
 test('遊戲、交接文件和換圖工具的圖片清單一致',()=>{
   const names=text=>[...new Set(text)].sort();
   const doc=names([...read('docs/美術交接.md').matchAll(/^\| `([a-z-]+?)(?:-\d+)?\.png` \|/gm)].map(m=>m[1]));// 改版的檔名後面有數字
-  const py=read('tools/art.py'),tool=names([...[...py.replace(/^BLOCK = \{[\s\S]*?^\}/m,'').matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','depot','canteen','garage','guild','summit','portrait',...[...py.match(/^FLY = \{(.*?)\}/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]),...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z-]+)'/g)].map(m=>'end-'+m[1])]);
+  const py=read('tools/art.py'),tool=names([...[...py.replace(/^(?:BLOCK|STUFF) = \{[\s\S]*?^\}/gm,'').matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','depot','canteen','garage','guild','summit','portrait',...[...py.match(/^FLY = \{(.*?)\}/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]),...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z-]+)'/g)].map(m=>'end-'+m[1])]);
   const block=py.match(/^BLOCK = \{([\s\S]*?)^\}/m)[1],styles=text=>[...text.matchAll(/'([a-z-]*)'/g)].map(m=>m[1]),group=block.match(/k: \((.*?)\) for k in \((.*?)\)/);
-  const furniture=[...[...block.matchAll(/'([a-z]+)': \((.*?)\)/g)].flatMap(([,k,v])=>styles(v).map(x=>'block-'+k+x)),...styles(group[2]).flatMap(k=>styles(group[1]).map(x=>'block-'+k+x))];
+  const furniture=[...[...block.matchAll(/'([a-z]+)': \((.*?)\)/g)].flatMap(([,k,v])=>styles(v).map(x=>'block-'+k+x)),...styles(group[2]).flatMap(k=>styles(group[1]).map(x=>'block-'+k+x)),...onTable.map(k=>'table-'+k)];
   // 文件的表格一種家具寫一行，其他款寫在表格上面
   assert.deepEqual(doc,all);assert.deepEqual(names([...tool,...furniture]),names([...all,...extra]));
 });
@@ -46,17 +46,17 @@ test('每一關過關後都有一句對白，說話的人有圖，也不會太�
   INFO.forEach(({name,talk},k)=>{assert.equal(talk?.length,2,`第 ${k+1} 關沒有對白`);const [who,line]=talk;assert.ok(slots.includes(people.find(x=>x.name===who)?.art),`第 ${k+1} 關 ${name}：${who} 沒有圖`);assert.doesNotMatch(line,/[「」]/,`第 ${k+1} 關的對白外面已經有「」，裡面要用『』`);assert.ok(line.length<=22,`第 ${k+1} 關的對白 ${line.length} 個字，太長`)});
   assert.equal(new Set(INFO.map(x=>x.talk[1])).size,INFO.length);
 });
-test('六章的擺設都是塞滿整格的家具，一種都不漏；餐廳還留著磚牆和餐桌',()=>{
+test('六章的擺設都是塞滿整格的家具，一種都不漏；餐廳還留著流理台和餐桌',()=>{
   const used=k=>new Set(INFO.slice(k*12,k*12+12).flatMap(x=>Object.values(x.props)).filter(x=>x!=='monitor'));
   for(let k=0;k<6;k++)assert.equal(used(k).size,4,`第 ${k+1} 章有四種擺設`);
   assert.deepEqual(kinds,[0,1,2,3,4,5].flatMap(k=>[...used(k)]).sort());
-  // 員工餐廳：單獨一格的牆是餐桌，桌上有小擺設；連在一起的牆至少三成是磚牆，四種家具每一關都看得到
+  // 員工餐廳：單獨一格的牆是餐桌，桌上有小擺設；連在一起的牆至少三成是流理台，四種家具每一關都看得到
   for(let k=24;k<36;k++){const G=GAMES[k],{props}=INFO[k],kind=i=>props[(i/G.W|0)+','+i%G.W],walls=[...Array(G.W*G.H).keys()].filter(i=>G.wall(i)&&!G.PCS.includes(i)),joined=i=>[0,1,2,3].some(d=>{const v=G.side(i,d);return v>=0&&G.wall(v)});
-    const row=walls.filter(joined);assert.ok(row.filter(i=>!kind(i)).length>=row.length*.3,`第 ${k+1} 關磚牆太少`);assert.equal(new Set(row.map(kind).filter(Boolean)).size,4,`第 ${k+1} 關少了一種家具`);
+    const row=walls.filter(joined);assert.ok(row.filter(i=>!kind(i)).length>=row.length*.3,`第 ${k+1} 關流理台太少`);assert.equal(new Set(row.map(kind).filter(Boolean)).size,4,`第 ${k+1} 關少了一種家具`);
     for(const i of walls.filter(i=>!joined(i)))assert.ok(kind(i),`第 ${k+1} 關有空的餐桌`)}
 });
 test('同一種家具有三款，進關時抽；公會越後面越華麗',()=>{
-  assert.equal(kinds.length,24);assert.equal(extra.length,40);
+  assert.equal(kinds.length,24);assert.equal(extra.length,44);
   for(const name of [...kinds.map(k=>'block-'+k),...extra])assert.ok(art[name],`沒有 ${name} 的圖`);
   // 只有進關會重畫場景，按重來和退一步都不會換款式
   assert.equal(html.match(/\bscene\(\)/g).length,2);assert.match(html,/^function load\(k\)\{[\s\S]*?scene\(\);[\s\S]*?^\}/m);
@@ -66,6 +66,14 @@ test('同一種家具有三款，進關時抽；公會越後面越華麗',()=>{
     for(const [n,list] of Object.entries(seen)){for(const v of list)assert.ok(looks(n).includes(v));if(list.length>=3)assert.equal(new Set(list).size,looks(n).length,`第 ${k+1} 關的 ${n}`)}});
   const plain=k=>{const pick=at(k);return Array.from({length:3000},()=>pick('cup')).filter(v=>v==='').length/3000},share=[48,53,59].map(plain);
   assert.ok(share[0]>.6&&share[0]>share[1]+.1&&share[1]>share[2]+.1&&share[2]<.2,share.join(' '));
+});
+test('一章一種材質，家具跟牆一樣；家具最多佔牆的六成，才不會亂',()=>{
+  const stuff=[...html.match(/^const SIZE=12,CHAPTERS=\[[\s\S]*?^\];/m)[0].matchAll(/stuff:'(\w+)'/g)].map(m=>m[1]),drawn=[...html.match(/^const STUFF=\{[\s\S]*?^\};/m)[0].matchAll(/^  (\w+):\[/gm)].map(m=>m[1]);
+  assert.equal(new Set(stuff).size,6);assert.deepEqual([...stuff].sort(),[...drawn].sort());
+  // 換圖工具把每種家具換成哪種材質，要跟那一章的牆一樣
+  const tool=Object.fromEntries([...read('tools/art.py').match(/^STUFF = \{([\s\S]*?)^\}/m)[1].matchAll(/'(\w+)': +\((.*?)\)/g)].map(m=>[m[1],[...m[2].matchAll(/'(\w+)'/g)].map(x=>x[1]).sort()]));
+  stuff.forEach((name,c)=>assert.deepEqual([...new Set(INFO.slice(c*12,c*12+12).flatMap(x=>Object.values(x.props)).filter(x=>x!=='monitor'))].sort(),tool[name],`第 ${c+1} 章`));
+  INFO.forEach(({props},k)=>{const G=GAMES[k],walls=[...Array(G.W*G.H).keys()].filter(i=>G.wall(i)&&!G.PCS.includes(i)).length,n=Object.values(props).filter(x=>x!=='monitor').length;assert.ok(n>=4&&n<=walls*.6,`第 ${k+1} 關有 ${walls} 格牆，放了 ${n} 件`)});
 });
 test('桌面擺設都在牆上；電腦只放在能按、能打的位置，不當擺設',()=>{
   assert.equal(INFO.length,GAMES.length);

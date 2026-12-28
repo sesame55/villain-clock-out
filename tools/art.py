@@ -1,14 +1,16 @@
 """把 art/ 的原圖去背、裁切、縮小，寫進 index.html。
 
 執行：python3 tools/art.py
-需要 Pillow：pip install pillow
+需要 Pillow 和 NumPy：pip install pillow numpy
 
 檔名和規格見 docs/美術交接.md。同一張圖有 goblin.png 和 goblin-2.png 時，用數字最大的。
 art/ 裡沒有的圖，遊戲會繼續用程式畫的暫用圖，所以可以一張一張換。
 anim- 開頭的是 2×2 的動作分解圖，會切成 4 格、對齊腳底，排成一列。
+家具不會照原本的顏色放進去，會換成那一章的材質，見 STUFF。art/ 裡的原圖不會動。
 """
 import base64, io, json, re, sys
 from pathlib import Path
+import numpy as np
 from PIL import Image, ImageChops, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,6 +75,17 @@ BLOCK = {
     **{k: ('', '-b', '-c') for k in ('pot', 'fruit', 'tea', 'dish', 'car', 'cone', 'hose', 'meter', 'board', 'sword', 'flag', 'cup', 'orb', 'portrait', 'scroll', 'seal')},
 }
 CUTOUT.update({f'block-{k}{v}': (100, 100, 2.56, (1, 0, 99, 99), k != 'orb') for k, styles in BLOCK.items() for v in styles})
+# 每種家具是什麼材質，一章一種。只有人物、電腦和可以走的格子有顏色，畫面才不會亂
+STUFF = {
+    'felt':    ('lamp', 'papers', 'plant', 'cabinet'),
+    'kraft':   ('box', 'shelf', 'scale', 'mail'),
+    'steel':   ('pot', 'fruit', 'tea', 'dish'),
+    'asphalt': ('car', 'cone', 'hose', 'meter'),
+    'wood':    ('board', 'sword', 'flag', 'cup'),
+    'marble':  ('orb', 'portrait', 'scroll', 'seal'),
+}
+# 餐桌上的小東西也要是不鏽鋼。原本彩色的那張故事場景還會用，所以另外存一張 table- 開頭的
+TABLE = STUFF['steel']
 # 鋪滿的圖：輸出的寬、高。從正中間裁出需要的比例；第三個數字是改從離上緣多少（圖高的幾分之幾）開始裁。
 # 第四個數字是只用左邊多寬（圖寬的幾分之幾），中間的東西會往右移一點，才不會被時鐘的面板擋住。
 COVER = {'skyline': (1500, 283), 'depot': (1500, 283, .255, .96), 'canteen': (1500, 283), 'garage': (1500, 283), 'guild': (1500, 283, .407), 'summit': (1500, 283, .32), 'portrait': (420, 420), **{'end-' + k: (840, 560) for k in ('win', 'win-cleaner', 'win-bat', 'win-slime', 'win-chef', 'win-guard', 'late', 'golem', 'goblin', 'imp', 'cleaner', 'bat', 'slime', 'chef', 'guard')}}
@@ -151,6 +164,56 @@ def cutout(im, width, height, zoom, box, fill=False):
     out = Image.new('RGBA', (round(width * zoom), round(height * zoom)))
     out.paste(im, (round((left + right - im.width) / 2), round(bottom - im.height)))
     return out, notes
+
+
+def ramp(tone, *stops):
+    """照明暗上色。stops 是（明暗 0 到 1，顏色）。"""
+    at, colors = zip(*stops)
+    rgb = [[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in colors]
+    return np.stack([np.interp(tone, at, [c[k] for c in rgb]) for k in range(3)], -1)
+
+
+def blur(tone, radius):
+    return np.asarray(Image.fromarray(np.uint8(np.clip(tone, 0, 1) * 255)).filter(ImageFilter.GaussianBlur(radius))) / 255
+
+
+def dress(im, stuff):
+    """把家具圖換成那一章的材質。形狀和明暗照原圖，顏色和紋路重畫。"""
+    alpha = im.getchannel('A')
+    solid_part = np.asarray(alpha)
+    drawn = stuff in ('kraft', 'asphalt')
+    tone = np.asarray(im.convert('RGB').filter(ImageFilter.MedianFilter(7 if drawn else 3))) @ [.299, .587, .114]
+    low, high = np.percentile(tone[solid_part > 200], (2, 98))
+    tone = np.clip((tone - low) / max(1, high - low), 0, 1)
+    y, x = np.mgrid[:im.height, :im.width]
+    if drawn:
+        # 找出輪廓，像拿麥克筆或白漆描一遍。底色只留三種深淺
+        thin, wide, edge = (1.6, 2.7, 9) if stuff == 'kraft' else (2.4, 4.2, 11)
+        lines = np.clip((blur(tone, wide) - blur(tone, thin) - .011) * 60, 0, 1)
+        border = (solid_part - np.asarray(alpha.filter(ImageFilter.MinFilter(edge))).astype(float)) / 255
+        lines = blur(np.maximum(lines, border), .6)[..., None]
+        flat = np.round(blur(tone, 2) * 2) / 2
+        base, ink = (ramp(flat, (0, '#bd8c53'), (1, '#e0bb86')), '#54331a') if stuff == 'kraft' else (ramp(flat, (0, '#3a3f4e'), (1, '#4f5567')), '#f3f1e6')
+        rgb = base * (1 - lines) + ramp(np.zeros(tone.shape), (0, ink)) * lines
+    elif stuff == 'felt':
+        # 一上一下的布紋
+        size = 8
+        weave = np.where((x // size + y // size) % 2, np.sin(y % size / size * np.pi), np.sin(x % size / size * np.pi))
+        rgb = ramp(np.clip(.08 + tone * .72 + (weave - .6) * .12, 0, 1), (0, '#33353d'), (.5, '#83868f'), (1, '#eceef2'))
+    elif stuff == 'steel':
+        # 明暗來回跳，才像會反光的金屬；再加一點橫的拉絲
+        shine = np.clip(blur(tone, 1.2) + .05 * np.sin((x + y) / im.width * 5), 0, 1)
+        rgb = ramp(shine, (0, '#1f272e'), (.16, '#4d5a64'), (.3, '#9dabb5'), (.4, '#dfe7eb'), (.48, '#a5b2bb'), (.6, '#6f7f8b'), (.72, '#b7c4cc'), (.85, '#f6fafc'), (1, '#ffffff'))
+        rgb = rgb + np.random.default_rng(3).normal(0, 4, (im.height, 1, 1))
+    elif stuff == 'wood':
+        # 彎彎的木紋
+        grain = .05 * np.sin((y + 7 * np.sin(x / 38)) * .42) + .03 * np.sin((y + 5 * np.sin(x / 21)) * .9)
+        rgb = ramp(np.clip(tone * .9 + .05 + grain, 0, 1), (0, '#38190f'), (.4, '#7a4027'), (.72, '#b06d46'), (1, '#e6b98c'))
+    else:
+        rgb = ramp(tone, (0, '#17141f'), (.4, '#322c3b'), (.6, '#6d5434'), (.8, '#c59a4a'), (1, '#ffe9b4'))
+    out = Image.fromarray(np.uint8(np.clip(rgb, 0, 255)))
+    out.putalpha(alpha)
+    return out
 
 
 def solid(im):
@@ -296,13 +359,19 @@ def find(folder):
     return {n: p for n, (_, p) in best.items()}, unknown
 
 
+def pack(im):
+    data = io.BytesIO()
+    im.save(data, 'WEBP', quality=86)
+    return 'data:image/webp;base64,' + base64.b64encode(data.getvalue()).decode()
+
+
 def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
     folder, page = Path(folder), Path(page)
     if not folder.is_dir():
         sys.exit(f'找不到 {folder}')
     files, unknown = find(folder)
     art, stills, bad = {}, {}, [f'{n}：檔名不在清單裡' for n in unknown]
-    for name in [*CUTOUT, *COVER, *ANIM, *FLY]:
+    for name in [*CUTOUT, *COVER, *ANIM, *sorted(FLY)]:
         if name not in files:
             continue
         try:
@@ -315,9 +384,12 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
         except (ValueError, OSError) as e:
             bad.append(f'{files[name].name}：{e}')
             continue
-        data = io.BytesIO()
-        out.save(data, 'WEBP', quality=86)
-        art[name] = 'data:image/webp;base64,' + base64.b64encode(data.getvalue()).decode()
+        kind = name.split('-')[1] if '-' in name else ''
+        if name.startswith('block-'):
+            out = dress(out, next(s for s, kinds in STUFF.items() if kind in kinds))
+        art[name] = pack(out)
+        if name.startswith('prop-') and kind in TABLE:
+            art['table-' + kind] = pack(dress(out, 'steel'))
         print(f'{files[name].name} → {out.width}×{out.height}，{len(art[name]) / 1024:.0f} KB' + ''.join('  注意：' + n for n in notes))
     for a, b in (('golem-statue', 'golem-walk'), ('heroes', 'heroes-count'), ('chest', 'chest-open')):
         if (a in art) != (b in art):
@@ -329,7 +401,7 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
     # 一張圖一行，改一張只會動到一行
     text = json.dumps(art, indent=0) if art else '{}'
     page.write_text(block.sub(lambda m: m[1] + text + m[2], html), encoding='utf-8', newline='\n')
-    print(f'放進 {len(art)} 張，共 {len(text) / 1024:.0f} KB。還缺 {len(CUTOUT) + len(COVER) + len(ANIM) + len(FLY) - len(art)} 張。')
+    print(f'放進 {len(art)} 張，共 {len(text) / 1024:.0f} KB。還缺 {len(CUTOUT) + len(COVER) + len(ANIM) + len(FLY) + len(TABLE) - len(art)} 張。')
     for line in bad:
         print('沒放進去 ' + line)
     return 1 if bad else 0
