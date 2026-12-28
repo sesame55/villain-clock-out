@@ -94,6 +94,15 @@ ACCENT = {
     'wood':  ((0, '#16244a'), (.45, '#34549a'), (1, '#8fa9dd')),
     'brass': ((0, '#5c3f10'), (.5, '#c1923a'), (1, '#f5dc9c')),
 }
+# 描線以後會認不出來的家具，把關鍵的零件塗上自己的顏色。零件在原圖的哪裡，寫在 spots
+PAINT = {
+    'scale': (('tray', (0, '#8fa0aa'), (1, '#d5dee2')), ('dial', (0, '#e9e0cc'), (1, '#fffdf6'))),
+    'mail':  (('mail', (0, '#e2d5bb'), (.5, '#fffaf0')),),
+    'cone':  (('orange', (0, '#e07a2e')), ('stripe', (0, '#f3f1e6'))),
+    'meter': (('coin', (0, '#e3b23a')), ('ticket', (0, '#f3f1e6'))),
+    'car':   (('headlight', (0, '#ffe9b4')), ('bumper', (0, '#e3b23a'))),
+    'hose':  (('glass', (0, '#c23a30')),),
+}
 # 餐桌上的小東西也要是不鏽鋼。原本彩色的那張故事場景還會用，所以另外存一張 table- 開頭的
 TABLE = STUFF['steel']
 # 鋪滿的圖：輸出的寬、高。從正中間裁出需要的比例；第三個數字是改從離上緣多少（圖高的幾分之幾）開始裁。
@@ -215,6 +224,20 @@ def spots(im, kind):
         mask = (hue > 190) & (hue < 270) & (y < .6)
     elif kind == 'dial':
         mask = (sat < 90) & (val > 170) & (y > .5) & (abs(x - .5) < .25)
+    elif kind == 'orange':
+        mask = (hue > 12) & (hue < 40) & (sat > 150) & (val > 120)
+    elif kind == 'stripe':
+        mask = (sat < 70) & (val > 200) & (y < .45)
+    elif kind == 'coin':
+        mask = (hue > 30) & (hue < 60) & (sat > 120) & (val > 120)
+    elif kind == 'ticket':
+        mask = (sat < 90) & (val > 200) & (y > .6)
+    elif kind == 'headlight':
+        mask = (hue > 20) & (hue < 60) & (sat < 95) & (val > 200) & (y > .5)
+    elif kind == 'bumper':
+        mask = (hue > 25) & (hue < 55) & (sat > 130) & (y > .9)
+    elif kind == 'glass':
+        mask = (hue > 150) & (hue < 200) & (sat > 50) & (y > .68)
     elif kind == 'mail':
         mask = (hue < 60) & (val > 120) & (y < .62)
     elif kind == 'board':
@@ -235,9 +258,9 @@ def spots(im, kind):
 
 
 def label(im, kind):
-    """信桶和磅秤描線以後認不出來，所以在上面補畫：桶子插三封大信封，秤盤放一個包裹。"""
+    """只塗顏色還是認不出來的，在上面補畫：信桶插三封大信封，秤盤放一個包裹，消防箱放一支直立的滅火器。"""
     # 先畫大一點再縮小，邊才會平滑。座標是一格 100 等分
-    unit, ink = 12, '#54331a'
+    unit, ink = 12, '#2a2e3b' if kind == 'hose' else '#54331a'
     art = Image.new('RGBA', (100 * unit, 100 * unit))
 
     def paper(w, h, parts, x, y, turn=0):
@@ -250,7 +273,7 @@ def label(im, kind):
             elif shape == 'dot':
                 draw.ellipse(points, fill=color, outline=ink, width=round(width * unit))
             else:
-                draw.rounded_rectangle(points, unit, fill=color, outline=ink if width else None, width=round(width * unit))
+                draw.rounded_rectangle(points, unit * (6 if shape == 'round' else 1), fill=color, outline=ink if width else None, width=round(width * unit))
         one = one.rotate(turn, Image.BICUBIC, expand=True)
         art.alpha_composite(one, (round(x * unit - one.width / 2), round(y * unit - one.height / 2)))
 
@@ -266,6 +289,12 @@ def label(im, kind):
         draw.rectangle([0, 0, art.width, 27 * unit], fill=255)
         draw.ellipse([5 * unit, 7 * unit, 95 * unit, 47 * unit], fill=255)
         art.putalpha(ImageChops.multiply(art.getchannel('A'), inside))
+    elif kind == 'hose':
+        # 原圖的滅火器是躺著的，縮小以後看不出來
+        paper(100, 100, [('round', [(7, 7), (93, 66)], '#f3f1e6', 0), ('round', [(9.5, 9.5), (90.5, 63.5)], '#d9dfe6', 0),
+                         ('line', [(52, 20), (37, 20), (31, 26), (31, 48)], ink, 4.5), ('line', [(31, 45), (31, 57)], ink, 8),
+                         ('line', [(43, 15), (68, 11)], ink, 4.5), ('line', [(50, 19), (70, 19)], ink, 4.5), ('box', [(51, 14), (61, 28)], ink, 0),
+                         ('round', [(41, 25), (71, 62)], '#d13c31', 2.4), ('box', [(47, 37), (65, 51)], '#fffaf0', 0), ('dot', [(61, 15), (69, 23)], '#e3b23a', 1.6)], 50, 50)
     else:
         paper(44, 44, [('box', [(0, 0), (44, 44)], '#e0bb86', 0), ('box', [(0, 29), (44, 44)], '#bd8c53', 0), ('box', [(17, 0), (27, 44)], '#2f6f9f', 0),
                        ('line', [(0, 29), (44, 29)], ink, 2), ('box', [(0, 0), (44, 44)], None, 2.4)], 50, 25)
@@ -294,11 +323,14 @@ def dress(im, stuff, kind):
         if stuff in ACCENT:
             some = spots(im, kind)
             base = base * (1 - some) + ramp(flat, *ACCENT[stuff]) * some
-        # 信封和錶盤是白的，秤盤是鐵的，才認得出來
-        for part, *colors in {'scale': (('tray', (0, '#8fa0aa'), (1, '#d5dee2')), ('dial', (0, '#e9e0cc'), (1, '#fffdf6'))), 'mail': (('mail', (0, '#e2d5bb'), (.5, '#fffaf0')),)}.get(kind, ()):
-            some = spots(im, part)
-            base = base * (1 - some) + ramp(tone, *colors) * some
+        painted = [(spots(im, part), ramp(tone, *colors)) for part, *colors in PAINT.get(kind, ())]
+        # 三角錐的條紋很細，要蓋在線上面；其他的先塗顏色再描線
+        for some, paint in painted:
+            base = base * (1 - some) + paint * some
         rgb = base * (1 - lines) + ramp(np.zeros(tone.shape), (0, ink)) * lines
+        if kind == 'cone':
+            for some, paint in painted:
+                rgb = rgb * (1 - some) + paint * some
     elif stuff == 'felt':
         # 一上一下的布紋
         size = 8
@@ -325,7 +357,7 @@ def dress(im, stuff, kind):
         rgb = rgb * (1 - some) + ramp(tone, *ACCENT['brass']) * some
     out = Image.fromarray(np.uint8(np.clip(rgb, 0, 255)))
     out.putalpha(alpha)
-    return label(out, kind) if kind in ('mail', 'scale') else out
+    return label(out, kind) if kind in ('mail', 'scale', 'hose') else out
 
 
 def solid(im):
