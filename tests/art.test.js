@@ -17,6 +17,10 @@ test('遊戲、交接文件和換圖工具的圖片清單一致',()=>{
   // 文件的表格一種家具寫一行，其他款寫在表格上面
   assert.deepEqual(doc,all);assert.deepEqual(names([...tool,...furniture]),names([...all,...extra]));
 });
+test('牆和家具的點綴色一樣',()=>{
+  const trim=new Function(html.match(/^const TRIM=.*$/m)[0]+'return TRIM')(),accent=read('tools/art.py').match(/^ACCENT = \{([\s\S]*?)^\}/m)[1];
+  for(const [stuff,[main]] of Object.entries(trim))assert.match(accent,new RegExp(`'${stuff}': .*'${main}'`),stuff);
+});
 test('放進遊戲的圖都有位置，而且是 WebP',()=>{
   for(const [name,src] of Object.entries(art)){assert.ok(all.includes(name)||extra.includes(name),`沒有 ${name} 的位置`);assert.match(src,/^data:image\/webp;base64,/)}
 });
