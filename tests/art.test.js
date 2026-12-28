@@ -11,7 +11,7 @@ const art=JSON.parse(html.match(/<script id="art" type="application\/json">([\s\
 test('遊戲、交接文件和換圖工具的圖片清單一致',()=>{
   const names=text=>[...new Set(text)].sort();
   const doc=names([...read('docs/美術交接.md').matchAll(/^\| `([a-z-]+?)(?:-\d+)?\.png` \|/gm)].map(m=>m[1]));// 改版的檔名後面有數字
-  const py=read('tools/art.py'),tool=names([...[...py.replace(/^(?:BLOCK|STUFF) = \{[\s\S]*?^\}/gm,'').matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','depot','canteen','garage','guild','summit','portrait',...[...py.match(/^FLY = \{(.*?)\}/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]),...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z-]+)'/g)].map(m=>'end-'+m[1])]);
+  const py=read('tools/art.py'),tool=names([...[...py.replace(/^(?:BLOCK|STUFF|ACCENT) = \{[\s\S]*?^\}/gm,'').matchAll(/^ {4}'([a-z-]+)': +\(/gm)].map(m=>m[1]),'skyline','depot','canteen','garage','guild','summit','portrait',...[...py.match(/^FLY = \{(.*?)\}/m)[1].matchAll(/'([a-z-]+)'/g)].map(m=>m[1]),...[...py.match(/'end-' \+ k: .*? for k in \((.*?)\)/)[1].matchAll(/'([a-z-]+)'/g)].map(m=>'end-'+m[1])]);
   const block=py.match(/^BLOCK = \{([\s\S]*?)^\}/m)[1],styles=text=>[...text.matchAll(/'([a-z-]*)'/g)].map(m=>m[1]),group=block.match(/k: \((.*?)\) for k in \((.*?)\)/);
   const furniture=[...[...block.matchAll(/'([a-z]+)': \((.*?)\)/g)].flatMap(([,k,v])=>styles(v).map(x=>'block-'+k+x)),...styles(group[2]).flatMap(k=>styles(group[1]).map(x=>'block-'+k+x)),...onTable.map(k=>'table-'+k)];
   // 文件的表格一種家具寫一行，其他款寫在表格上面

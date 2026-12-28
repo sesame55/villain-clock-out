@@ -75,7 +75,7 @@ BLOCK = {
     **{k: ('', '-b', '-c') for k in ('pot', 'fruit', 'tea', 'dish', 'car', 'cone', 'hose', 'meter', 'board', 'sword', 'flag', 'cup', 'orb', 'portrait', 'scroll', 'seal')},
 }
 CUTOUT.update({f'block-{k}{v}': (100, 100, 2.56, (1, 0, 99, 99), k != 'orb') for k, styles in BLOCK.items() for v in styles})
-# 每種家具是什麼材質，一章一種。只有人物、電腦和可以走的格子有顏色，畫面才不會亂
+# 每種家具是什麼材質，一章一種。鮮豔的顏色留給人物、電腦和可以走的格子，畫面才不會亂
 STUFF = {
     'felt':    ('lamp', 'papers', 'plant', 'cabinet'),
     'kraft':   ('box', 'shelf', 'scale', 'mail'),
@@ -83,6 +83,11 @@ STUFF = {
     'asphalt': ('car', 'cone', 'hose', 'meter'),
     'wood':    ('board', 'sword', 'flag', 'cup'),
     'marble':  ('orb', 'portrait', 'scroll', 'seal'),
+}
+# 點綴色，由暗到亮。不用黃色和紅色，那兩種在遊戲裡是可以走和危險
+ACCENT = {
+    'felt':  ((0, '#0f3b36'), (.45, '#27796d'), (1, '#80c2b1')),
+    'steel': ((0, '#6b2a12'), (.45, '#cc6a2c'), (1, '#ffc48e')),
 }
 # 餐桌上的小東西也要是不鏽鋼。原本彩色的那張故事場景還會用，所以另外存一張 table- 開頭的
 TABLE = STUFF['steel']
@@ -177,7 +182,30 @@ def blur(tone, radius):
     return np.asarray(Image.fromarray(np.uint8(np.clip(tone, 0, 1) * 255)).filter(ImageFilter.GaussianBlur(radius))) / 255
 
 
-def dress(im, stuff):
+def spots(im, kind):
+    """第一、三章的家具只有一種灰，太單調，所以留幾個零件上點綴色。回傳每一點要上多少，0 到 1。"""
+    hue, sat, val = (np.asarray(c).astype(float) for c in im.convert('RGB').filter(ImageFilter.MedianFilter(5)).convert('HSV').split())
+    hue = hue * 360 / 255
+    y, x = np.mgrid[:im.height, :im.width] / np.array([im.height, im.width]).reshape(2, 1, 1)
+    warm = (hue < 55) | (hue > 335)
+    if kind == 'plant':
+        mask = (hue > 60) & (hue < 170) & (sat > 60)
+    elif kind == 'lamp':
+        mask = (hue > 28) & (hue < 60) & (sat > 90) & (val > 110)
+    elif kind == 'cabinet':
+        mask = (hue > 165) & (hue < 215) & (sat > 110) & (y < .6)
+    elif kind == 'papers':
+        mask = warm & (sat > 150) & (val > 125) & (x > .55) & (y < .6)
+    elif kind == 'fruit':
+        mask = (sat > 110) & (val > 70) & (abs(x - .5) < .39) & (y > .07) & (y < .62)
+    elif kind == 'tea':
+        mask = warm & (sat > 120) & (y > .5)
+    else:
+        mask = warm & (sat > 110) & (val > 90)
+    return blur(np.asarray(Image.fromarray(np.uint8(mask) * 255).filter(ImageFilter.MedianFilter(7))) / 255, 1)[..., None]
+
+
+def dress(im, stuff, kind):
     """把家具圖換成那一章的材質。形狀和明暗照原圖，顏色和紋路重畫。"""
     alpha = im.getchannel('A')
     solid_part = np.asarray(alpha)
@@ -211,6 +239,9 @@ def dress(im, stuff):
         rgb = ramp(np.clip(tone * .9 + .05 + grain, 0, 1), (0, '#38190f'), (.4, '#7a4027'), (.72, '#b06d46'), (1, '#e6b98c'))
     else:
         rgb = ramp(tone, (0, '#17141f'), (.4, '#322c3b'), (.6, '#6d5434'), (.8, '#c59a4a'), (1, '#ffe9b4'))
+    if stuff in ACCENT:
+        some = spots(im, kind)
+        rgb = rgb * (1 - some) + ramp(tone, *ACCENT[stuff]) * some
     out = Image.fromarray(np.uint8(np.clip(rgb, 0, 255)))
     out.putalpha(alpha)
     return out
@@ -386,10 +417,10 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
             continue
         kind = name.split('-')[1] if '-' in name else ''
         if name.startswith('block-'):
-            out = dress(out, next(s for s, kinds in STUFF.items() if kind in kinds))
+            out = dress(out, next(s for s, kinds in STUFF.items() if kind in kinds), kind)
         art[name] = pack(out)
         if name.startswith('prop-') and kind in TABLE:
-            art['table-' + kind] = pack(dress(out, 'steel'))
+            art['table-' + kind] = pack(dress(out, 'steel', kind))
         print(f'{files[name].name} → {out.width}×{out.height}，{len(art[name]) / 1024:.0f} KB' + ''.join('  注意：' + n for n in notes))
     for a, b in (('golem-statue', 'golem-walk'), ('heroes', 'heroes-count'), ('chest', 'chest-open')):
         if (a in art) != (b in art):
