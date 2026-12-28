@@ -11,7 +11,7 @@ anim- 開頭的是 2×2 的動作分解圖，會切成 4 格、對齊腳底，�
 import base64, io, json, re, sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 # 背景透明的圖。畫布寬、高，輸出倍率，主體可以佔的範圍（左、上、右、下）。
@@ -210,9 +210,13 @@ def spots(im, kind):
     elif kind == 'shelf':
         mask = (sat < 115) & (val > 165) & warm
     elif kind == 'scale':
+        mask = (hue > 25) & (hue < 55) & (sat > 130) & (y > .5)
+    elif kind == 'tray':
+        mask = (hue > 190) & (hue < 270) & (y < .6)
+    elif kind == 'dial':
         mask = (sat < 90) & (val > 170) & (y > .5) & (abs(x - .5) < .25)
     elif kind == 'mail':
-        mask = ((hue < 16) | (hue > 340)) & (sat > 150) & (val > 110)
+        mask = (hue < 60) & (val > 120) & (y < .62)
     elif kind == 'board':
         mask = ((hue < 9) | (hue > 340)) & (sat > 170) & (val > 110) & (abs(x - .5) < .4) & (y > .05) & (y < .62)
     elif kind == 'sword':
@@ -228,6 +232,46 @@ def spots(im, kind):
     else:
         mask = warm & (sat > 110) & (val > 90)
     return blur(np.asarray(Image.fromarray(np.uint8(mask) * 255).filter(ImageFilter.MedianFilter(7))) / 255, 1)[..., None]
+
+
+def label(im, kind):
+    """信桶和磅秤描線以後認不出來，所以在上面補畫：桶子插三封大信封，秤盤放一個包裹。"""
+    # 先畫大一點再縮小，邊才會平滑。座標是一格 100 等分
+    unit, ink = 12, '#54331a'
+    art = Image.new('RGBA', (100 * unit, 100 * unit))
+
+    def paper(w, h, parts, x, y, turn=0):
+        one = Image.new('RGBA', (w * unit, h * unit))
+        draw = ImageDraw.Draw(one)
+        for shape, points, color, width in parts:
+            points = [(a * unit, b * unit) for a, b in points]
+            if shape == 'line':
+                draw.line(points, fill=color, width=round(width * unit), joint='curve')
+            elif shape == 'dot':
+                draw.ellipse(points, fill=color, outline=ink, width=round(width * unit))
+            else:
+                draw.rounded_rectangle(points, unit, fill=color, outline=ink if width else None, width=round(width * unit))
+        one = one.rotate(turn, Image.BICUBIC, expand=True)
+        art.alpha_composite(one, (round(x * unit - one.width / 2), round(y * unit - one.height / 2)))
+
+    if kind == 'mail':
+        envelope = lambda w, h: (w, h, [('box', [(0, 0), (w, h)], '#fffaf0', 2.4), ('line', [(1.5, 1.5), (w / 2, h * .62), (w - 1.5, 1.5)], ink, 2.2),
+                                        ('dot', [(w / 2 - 4.5, h * .62 - 4.5), (w / 2 + 4.5, h * .62 + 4.5)], '#2f6f9f', 1.5)])
+        paper(*envelope(46, 31), 29, 23, 14)
+        paper(*envelope(46, 31), 71, 23, -13)
+        paper(*envelope(54, 36), 50, 30, 3)
+        # 桶口前緣以下的信封插在桶子裡，看不到
+        inside = Image.new('L', art.size)
+        draw = ImageDraw.Draw(inside)
+        draw.rectangle([0, 0, art.width, 27 * unit], fill=255)
+        draw.ellipse([5 * unit, 7 * unit, 95 * unit, 47 * unit], fill=255)
+        art.putalpha(ImageChops.multiply(art.getchannel('A'), inside))
+    else:
+        paper(44, 44, [('box', [(0, 0), (44, 44)], '#e0bb86', 0), ('box', [(0, 29), (44, 44)], '#bd8c53', 0), ('box', [(17, 0), (27, 44)], '#2f6f9f', 0),
+                       ('line', [(0, 29), (44, 29)], ink, 2), ('box', [(0, 0), (44, 44)], None, 2.4)], 50, 25)
+    out = im.copy()
+    out.alpha_composite(art.resize(im.size, Image.LANCZOS))
+    return out
 
 
 def dress(im, stuff, kind):
@@ -250,6 +294,10 @@ def dress(im, stuff, kind):
         if stuff in ACCENT:
             some = spots(im, kind)
             base = base * (1 - some) + ramp(flat, *ACCENT[stuff]) * some
+        # 信封和錶盤是白的，秤盤是鐵的，才認得出來
+        for part, *colors in {'scale': (('tray', (0, '#8fa0aa'), (1, '#d5dee2')), ('dial', (0, '#e9e0cc'), (1, '#fffdf6'))), 'mail': (('mail', (0, '#e2d5bb'), (.5, '#fffaf0')),)}.get(kind, ()):
+            some = spots(im, part)
+            base = base * (1 - some) + ramp(tone, *colors) * some
         rgb = base * (1 - lines) + ramp(np.zeros(tone.shape), (0, ink)) * lines
     elif stuff == 'felt':
         # 一上一下的布紋
@@ -277,7 +325,7 @@ def dress(im, stuff, kind):
         rgb = rgb * (1 - some) + ramp(tone, *ACCENT['brass']) * some
     out = Image.fromarray(np.uint8(np.clip(rgb, 0, 255)))
     out.putalpha(alpha)
-    return out
+    return label(out, kind) if kind in ('mail', 'scale') else out
 
 
 def solid(im):
