@@ -360,6 +360,30 @@ def dress(im, stuff, kind):
     return label(out, kind) if kind in ('mail', 'scale', 'hose') else out
 
 
+# 打卡鐘的機身跟它照出來的光同一種紫色，中間那個要跟 index.html 的光一樣
+CLOCK = ((0, '#4f2391'), (.55, '#7a3fc2'), (1, '#a673e6'))
+
+
+def coat(im):
+    """打卡鐘原本是深藍色，掛在黑色大理石上看不出來。機身換成紫色，外面包一圈米白色的邊。"""
+    alpha = im.getchannel('A')
+    hue, sat, val = (np.asarray(c).astype(float) for c in im.convert('RGB').convert('HSV').split())
+    hue = hue * 360 / 255
+    navy = Image.fromarray(np.uint8((hue > 200) & (hue < 260) & (sat > 90) & (val > 22)) * 255)
+    some = blur(np.asarray(navy.filter(ImageFilter.MedianFilter(5))) / 255, .7)
+    rgb = np.asarray(im.convert('RGB')).astype(float)
+    tone = blur(rgb @ [.299, .587, .114], 1)
+    dark, light = np.percentile(tone[some > .9], (2, 98))
+    tone = np.clip((tone - dark) / (light - dark), 0, 1)
+    some = some[..., None]
+    body = Image.fromarray(np.uint8(np.clip(rgb * (1 - some) + ramp(tone, *CLOCK) * some, 0, 255)))
+    body.putalpha(alpha)
+    out = Image.new('RGBA', im.size, '#fff6e2')
+    out.putalpha(alpha.filter(ImageFilter.MaxFilter(round(im.width * .03) * 2 + 1)).filter(ImageFilter.GaussianBlur(.8)))
+    out.alpha_composite(body)
+    return out
+
+
 def solid(im):
     return im.getchannel('A').point(lambda v: 255 if v > 24 else 0)
 
@@ -531,6 +555,8 @@ def main(folder=ROOT / 'art', page=ROOT / 'index.html'):
         kind = name.split('-')[1] if '-' in name else ''
         if name.startswith('block-'):
             out = dress(out, next(s for s, kinds in STUFF.items() if kind in kinds), kind)
+        elif name in ('clock', 'clock-off'):
+            out = coat(out)
         art[name] = pack(out)
         if name.startswith('prop-') and kind in TABLE:
             art['table-' + kind] = pack(dress(out, 'steel', kind))

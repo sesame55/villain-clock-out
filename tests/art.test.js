@@ -21,6 +21,9 @@ test('牆和家具的點綴色一樣',()=>{
   const trim=new Function(html.match(/^const TRIM=.*$/m)[0]+'return TRIM')(),accent=read('tools/art.py').match(/^ACCENT = \{([\s\S]*?)^\}/m)[1];
   for(const [stuff,[main]] of Object.entries(trim))assert.match(accent,new RegExp(`'${stuff}': .*'${main}'`),stuff);
 });
+test('打卡鐘的機身跟它的光同一種紫色',()=>{
+  const light=html.match(/^const POINTER='.*? fill="(#[0-9a-f]{6})"/m)[1],body=read('tools/art.py').match(/^CLOCK = .*$/m)[0];assert.ok(body.includes(`'${light}'`),light);
+});
 test('放進遊戲的圖都有位置，而且是 WebP',()=>{
   for(const [name,src] of Object.entries(art)){assert.ok(all.includes(name)||extra.includes(name),`沒有 ${name} 的位置`);assert.match(src,/^data:image\/webp;base64,/)}
 });
