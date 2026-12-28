@@ -203,6 +203,8 @@ def spots(im, kind):
         mask = warm & (sat > 150) & (val > 125) & (x > .55) & (y < .6)
     elif kind == 'fruit':
         mask = (sat > 110) & (val > 70) & (abs(x - .5) < .39) & (y > .07) & (y < .62)
+    elif kind == 'pot':
+        mask = (hue < 170) & (sat > 110) & (val > 70)
     elif kind == 'box':
         mask = (sat < 110) & (val > 175) & (y < .45)
     elif kind == 'shelf':
@@ -267,7 +269,9 @@ def dress(im, stuff, kind):
         rgb = ramp(tone, (0, '#17141f'), (.4, '#322c3b'), (.6, '#6d5434'), (.8, '#c59a4a'), (1, '#ffe9b4'))
     if stuff in ACCENT and not drawn:
         some = spots(im, kind)
-        rgb = rgb * (1 - some) + ramp(tone, *ACCENT.get(kind, ACCENT[stuff])) * some
+        # 食物和筷子保留原圖的顏色，才像廚房
+        paint = np.asarray(im.convert('RGB')).astype(float) if kind in ('pot', 'fruit', 'dish') else ramp(tone, *ACCENT.get(kind, ACCENT[stuff]))
+        rgb = rgb * (1 - some) + paint * some
     if stuff == 'wood':
         some = spots(im, 'brass')
         rgb = rgb * (1 - some) + ramp(tone, *ACCENT['brass']) * some
