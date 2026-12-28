@@ -1,16 +1,16 @@
 // 用真的瀏覽器把整章玩過一遍：鍵盤和點擊各一次，再看 ★、對白、結局、開場、全勤獎、示範和存檔。
 // 執行：node tools/playthrough.js [--chapter 3 | --chapter all | --level 37]，沒寫就是最後一章。需要 Playwright。
-const {parseArgs}=require('node:util'),B=require('./browser.js'),{SIZE,LEVELS,GAMES,CHAPTERS,save,open,text,follow,pickLevel}=B;
+const {parseArgs}=require('node:util'),B=require('./browser.js'),{SIZE,LEVELS,GAMES,CHAPTERS,save,open,text,still,follow,pickLevel}=B;
 const {values}=parseArgs({options:{chapter:{type:'string'},level:{type:'string'}}}),want=B.wanted(values),fast=LEVELS.map(l=>l.fast);
 let bad=0,good=0;const ok=(x,what)=>{if(x)good++;else{bad++;console.log('✗',what)}};
 const hidden=(p,q)=>p.locator(q).isHidden(),nth=c=>`第${'一二三四五六'[c]}章`;
 const next=async(p,n)=>{const seen=[];for(let j=0;j<n;j++){seen.push(await text(p,'#finT'));if(j<n-1)await p.click('#finGo')}return seen};// 翻完結局的 n 張
 // 按住不放：瀏覽器會一直送 repeat 的按鍵
-const held=async(p,key)=>{await p.evaluate(key=>document.dispatchEvent(new KeyboardEvent('keydown',{key,repeat:true,bubbles:true})),key);await p.waitForTimeout(90)};
+const held=async(p,key)=>{await p.evaluate(key=>document.dispatchEvent(new KeyboardEvent('keydown',{key,repeat:true,bubbles:true})),key);await still(p,90)};
 // 問一次「下一步」，等算好再按；已經過關就回傳 false。背景運算用真的
 const askStep=async p=>{
   for(;;){if(!await hidden(p,'#over'))return false;await p.evaluate(()=>document.querySelector('#hint').click());if(await p.locator('#help').isVisible())break;await p.waitForTimeout(100)}
-  await p.waitForFunction(()=>!document.querySelector('#one').disabled,null,{timeout:20000});await p.click('#one');await p.waitForTimeout(80);return true};
+  await p.waitForFunction(()=>!document.querySelector('#one').disabled,null,{timeout:20000});await p.click('#one');await still(p);return true};
 
 (async()=>{
   const browser=await B.chromium.launch(),jobs=[],problems=[],start=o=>open(browser,{problems,...o}),chapters=[...new Set(want.map(k=>k/SIZE|0))];
@@ -36,7 +36,7 @@ const askStep=async p=>{
       ok(/全勤獎是你的了/.test(await text(p,'#goal'))&&(await text(p,'#menu .chap b')).startsWith(nth(c)),nth(c)+'領獎後的出勤表不對');await p.context().close()});
     jobs.push(async()=>{// 全程「只看下一步」：過得了，但沒有 ★
       const p=await start({store:save({at:last})});for(let n=0;n<3;n++)await p.click('#hint');
-      while(await askStep(p)){if(/按「結束回合」/.test(await text(p,'#line'))){await p.click('#end');await p.waitForTimeout(80)}}
+      while(await askStep(p)){if(/按「結束回合」/.test(await text(p,'#line'))){await p.click('#end');await still(p)}}
       await p.waitForSelector('#over:not([hidden])');ok(!/★/.test(await text(p,'#ot'))&&/不算 ★/.test(await text(p,'#ob')),`第 ${last+1} 關只看下一步：${await text(p,'#ot')}${await text(p,'#ob')}`);await p.context().close()});
     jobs.push(async()=>{// 完整示範不算過關；一直結束回合會輸，也找得到還有救的那一步
       const p=await start({store:save({at:first})});for(let n=0;n<4;n++)await p.click('#hint');await p.click('#full');await p.waitForSelector('#over:not([hidden])',{timeout:30000});
@@ -54,15 +54,15 @@ const askStep=async p=>{
   for(const [what,used] of [['推東西',(a,b)=>b.push>a.push],['按電腦',(a,b)=>b.rung&&!a.rung]]){
     let spot;for(const k of want){const G=GAMES[k];let s=G.start(),keys=[];out:for(const turn of LEVELS[k].demo){for(const [i,d] of turn){const n=G.step(s,i,d);if(d<4&&used(s,n)){spot={k,i,d,keys};break out}if(d>3||n.bag<s.bag)break out;keys.push(String(i+1),B.ARROWS[d]);s=n}s=G.endTurn(s).s;keys.push('e')}if(spot)break}
     if(spot)jobs.push(async()=>{
-      const {k,i,d,keys}=spot,p=await start({store:save({at:k})}),dots=()=>p.innerHTML('#d'+i);for(const key of keys){await p.keyboard.press(key);await p.waitForTimeout(key==='e'?200:90)}
+      const {k,i,d,keys}=spot,p=await start({store:save({at:k})}),dots=()=>p.innerHTML('#d'+i);for(const key of keys){await p.keyboard.press(key);await still(p,key==='e'?200:90)}
       await p.keyboard.press(String(i+1));const was=await dots();await held(p,B.ARROWS[d]);ok(await dots()===was,`第 ${k+1} 關按住方向鍵就${what}了`);
-      await p.keyboard.press(B.ARROWS[d]);await p.waitForTimeout(90);ok(await dots()!==was,`第 ${k+1} 關放開再按，沒有${what}`);await p.context().close()})}
+      await p.keyboard.press(B.ARROWS[d]);await still(p,90);ok(await dots()!==was,`第 ${k+1} 關放開再按，沒有${what}`);await p.context().close()})}
   // 警衛的方向鍵要按兩次才穿牆，中間按了別的方向就重新問；穿過就不能再穿，退一步會還給他
   const guard=want.find(k=>GAMES[k].GHOST&&LEVELS[k].demo.some(t=>t.some(([i,d])=>i===1&&d<4)));
   if(guard!==undefined)jobs.push(async()=>{
     const G=GAMES[guard],p=await start({store:save({at:guard})});let s=G.start(),wall;
-    out:for(const turn of LEVELS[guard].demo){for(const [i,d] of turn){const n=G.step(s,i,d);if(n.bag<s.bag){wall=d;break out}await p.keyboard.press(String(i+1));await p.keyboard.press(B.ARROWS[d]);await p.waitForTimeout(90);s=n}s=G.endTurn(s).s;await p.keyboard.press('e');await p.waitForTimeout(150)}
-    const press=async key=>{await p.keyboard.press(key);await p.waitForTimeout(90);return text(p,'#line')},other=B.ARROWS[[0,1,2,3].find(d=>d!==wall&&!G.step(s,1,d))??(wall+2)%4];
+    out:for(const turn of LEVELS[guard].demo){for(const [i,d] of turn){const n=G.step(s,i,d);if(n.bag<s.bag){wall=d;break out}await p.keyboard.press(String(i+1));await p.keyboard.press(B.ARROWS[d]);await still(p,90);s=n}s=G.endTurn(s).s;await p.keyboard.press('e');await still(p,150)}
+    const press=async key=>{await p.keyboard.press(key);await still(p,90);return text(p,'#line')},other=B.ARROWS[[0,1,2,3].find(d=>d!==wall&&!G.step(s,1,d))??(wall+2)%4];
     await press('2');ok(/再按一次/.test(await press(B.ARROWS[wall])),'第一次往牆按，沒有先問');await press(other);if(await p.locator('#undo').isEnabled()&&!/再按一次/.test(await text(p,'#line'))&&G.step(s,1,B.ARROWS.indexOf(other)))await press('z');
     await press('2');ok(/再按一次/.test(await press(B.ARROWS[wall])),'按了別的方向以後，沒有重新問');ok(/從牆裡穿/.test(await press(B.ARROWS[wall])),'第二次沒有穿過去');
     await press('z');await press('2');ok(/再按一次/.test(await press(B.ARROWS[wall])),'退一步以後，沒有還給他');

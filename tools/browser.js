@@ -30,7 +30,9 @@ async function pickLevel(p,k,keep){
   for(let n=0;n<CHAPTERS&&!await p.locator(`${box} .levels [data-k="${k}"]`).count();n++){const c=await p.evaluate(b=>+document.querySelector(b+' .levels [data-k]').dataset.k,box);await p.click(`${box} .chap [data-d="${k>c?1:-1}"]`)}
   await p.click(`${box} .levels [data-k="${k}"]`);if(!keep&&await p.locator('#fin').isVisible())await p.click('#finGo');
 }
-const text=(p,q)=>p.textContent(q),still=p=>p.waitForTimeout(80);
+const text=(p,q)=>p.textContent(q);
+// 等這一步動完再按下一個鍵。只等固定的時間不夠：電腦忙的時候動得慢，太早按，遊戲不會理
+const still=async(p,ms=80)=>{await p.waitForTimeout(ms);await p.waitForFunction(()=>!document.querySelector('#end').disabled||!document.querySelector('#over').hidden)};
 const cell=(p,i)=>p.locator(`#hits [data-c="${i}"]`).dispatchEvent('click');
 // 照示範玩一關，keys 用鍵盤，不然就用點的。玩完會停在打卡單
 async function follow(p,k,keys=true){
@@ -47,7 +49,7 @@ async function follow(p,k,keys=true){
       }
       s=n;await still(p);
     }
-    if(!s.over){s=G.endTurn(s).s;if(keys)await p.keyboard.press('e');else await p.click('#end');await p.waitForTimeout(130)}
+    if(!s.over){s=G.endTurn(s).s;if(keys)await p.keyboard.press('e');else await p.click('#end');await still(p,130)}
   }
   await p.waitForSelector('#over:not([hidden])');
 }
@@ -58,4 +60,4 @@ function wanted({chapter,level}){
   if(level)return[+level-1];const all=LEVELS.map((_,k)=>k);if(chapter==='all')return all;
   const c=(chapter?+chapter:CHAPTERS)-1;return all.slice(c*SIZE,c*SIZE+SIZE);
 }
-module.exports={chromium,GAME,SIZE,LEVELS,GAMES,CHAPTERS,bestKey,introKey,ARROWS,save,open,pickLevel,text,cell,follow,pool,wanted};
+module.exports={still,chromium,GAME,SIZE,LEVELS,GAMES,CHAPTERS,bestKey,introKey,ARROWS,save,open,pickLevel,text,cell,follow,pool,wanted};

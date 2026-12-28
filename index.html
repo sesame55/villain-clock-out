@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>反派的下班時間</title>
+<meta name="description" content="回合制解謎小遊戲，七十二關。冒險者闖進公司，你要讓石像、哥布林和小鬼趕上 18:00 的末班車。">
+<meta name="theme-color" content="#f6a35c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2343264a'/%3E%3Crect x='4' y='8' width='24' height='15' rx='4' fill='%23ffd12e'/%3E%3Cpath d='M7 11h5v5H7zM14 11h5v5h-5zM21 11h4v5h-4z' fill='%237fe0cf'/%3E%3Ccircle cx='10' cy='23' r='3' fill='%232a1530'/%3E%3Ccircle cx='22' cy='23' r='3' fill='%232a1530'/%3E%3C/svg%3E">
 <meta name="claude:search" content="反派的下班時間，七十二關的回合制方格解謎小遊戲。玩家指揮石像、哥布林和小鬼走出迷宮辦公室，推寶箱引開冒險者，石像站著不動會被當成雕像，還要叫醒打瞌睡的蘑菇清潔員、請蝙蝠總機打電話把人支開，三人都要趕上六點的末班車。暖橘色夕陽、俯視的石牆辦公室和黃色公車。也可以叫做撤離解謎、反向塔防原型。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
 <style>
@@ -110,6 +113,9 @@ h1{font-size:18px;flex:1;white-space:nowrap}
 .pair{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pair .close{margin:0}.pair+.close{background:#ffc48a}#tip{min-height:2.8em;line-height:1.4}
 dialog{border:0;border-radius:18px;background:var(--paper);color:var(--ink);padding:16px 18px;width:min(560px,calc(100vw - 20px));max-width:none;max-height:calc(var(--h) - 20px);box-shadow:0 6px 0 #14081a}
 dialog::backdrop{background:#2a1530b8}
+/* 圖片有 4 MB，網路慢時要等。先蓋住，不然會看到還沒換掉的暫用圖；很快就載完的話，字不會閃出來 */
+#load{display:none}.wait #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;font-size:17px;animation:late .3s .5s both}@keyframes late{from{opacity:0}}
+#load svg{width:120px}#load b{font-size:26px;font-weight:400}.wait main,.wait dialog{visibility:hidden}.wait dialog::backdrop{background:none}
 dialog h2{font-size:22px;margin-bottom:6px}
 dialog ul{margin:0;padding-left:1.2em;font-size:15px;line-height:1.4}
 dialog li{margin:2px 0}
@@ -159,7 +165,8 @@ dialog .close{display:block;width:100%;margin-top:12px}
 @media(prefers-reduced-motion:reduce){.u,#bus,#mini,#gone{transition:none}#slip b,#fin *,.hover{animation:none}}
 </style>
 </head>
-<body>
+<body class="wait">
+<div id="load" role="status"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 60v54" stroke="#2e1833" stroke-width="8" stroke-linecap="round"/><rect x="8" y="6" width="104" height="66" rx="14" fill="#fff3dc" stroke="#2e1833" stroke-width="5"/><text x="60" y="34" font-size="20" text-anchor="middle" fill="#2e1833">末班車</text><text x="60" y="60" font-size="25" text-anchor="middle" fill="#c9213a">18:00</text></svg><b>反派的下班時間</b><span>公車快到了，圖片載入中</span></div>
 <main>
   <div id="fit"><div id="stage">
     <svg id="board" viewBox="0 -170 900 880" tabindex="0" role="application" aria-label="地圖。用 1、2、3 選員工，方向鍵移動。">
@@ -1824,7 +1831,7 @@ $('crew').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b
 $('end').onclick=()=>end();$('undo').onclick=undo;$('again').onclick=()=>reset();$('hint').onclick=hint;$('full').onclick=()=>{$('help').close();show()};
 $('oa').addEventListener('click',ev=>{if(ev.target.id==='ou')undo();if(ev.target.id==='oz')reset();if(ev.target.id==='on')enter(level+1);if(ev.target.id==='oe')ending(part(level))});
 document.addEventListener('keydown',ev=>{
-  if(ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('dialog[open]'))return;
+  if(ev.ctrlKey||ev.metaKey||ev.altKey||document.querySelector('.wait,dialog[open]'))return;
   const key=ev.key.toLowerCase(),d=['arrowup','arrowright','arrowdown','arrowleft'].indexOf(key);
   if(d>=0){ev.preventDefault();arrow(d,ev.repeat)}
   else if('123'.includes(key)){if(!ev.repeat&&!demo)pick(+key-1)}
@@ -1833,8 +1840,8 @@ document.addEventListener('keydown',ev=>{
   else if(key==='z')undo();
 });
 
-// 動作圖寫在這段程式後面，等整頁讀完再放進場景
-addEventListener('DOMContentLoaded',films);
+// 圖片和動作圖寫在這段程式後面，等整頁讀完再放進場景、拿掉載入畫面
+addEventListener('DOMContentLoaded',()=>{films();document.body.classList.remove('wait');document.querySelector('dialog[open] .go')?.focus()});
 function boot(d){let at=d.level;if(at===undefined)try{at=+localStorage.getItem('g38at')}catch{}load(INFO[at]?at:0);if(d.stat)stat=d.stat;hinted=d.hinted||0;aid=d.aid||0;draw();if(d.v===4&&d.s&&!d.s.over&&d.level===level){s=d.s;past=d.past||[];sel=-1;nextSel();draw()}else if(!seen(part(level)))opening(part(level))}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>demo||busy?{v:4,level,stat,hinted}:{v:4,level,s,past,stat,hinted,aid});
 hot?.ready?hot.ready(d=>boot(d||{})):boot(hot?.data||{});
